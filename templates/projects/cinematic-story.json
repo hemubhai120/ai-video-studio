@@ -1,0 +1,27 @@
+{
+  "_comment": "Cinematic storytelling (16:9): mix AI images and video clips, slow camera moves, long crossfades, a single narration track, score with ducking. Works for any language.",
+  "title": "__TITLE__",
+  "slug": "__SLUG__",
+  "type": "cinematic",
+  "format": "youtube",
+  "language": "en",
+  "style": "cinematic",
+  "zoom": 1.12,
+  "intro": { "template": "title-card", "duration": 5,
+             "vars": { "kicker": "", "title": "__TITLE__", "subtitle": "", "background": "images/scene_01.png", "serif": "yes" } },
+  "transition": "fade",
+  "transition_duration": 1.2,
+  "default_duration": 6,
+  "scenes": [
+    { "image": "images/scene_01.png", "motion": "pan-right" },
+    { "video": "videos/clip_01.mp4", "start": 0, "duration": 5 },
+    { "image": "images/scene_02.png", "motion": "zoom-in", "transition": "fadeblack" }
+  ],
+  "narration": "audio/narration.wav",
+  "narration_delay": 1.0,
+  "narration_fit": "extend-video",
+  "subtitles": { "mode": "whisper", "model": "small", "burn": false },
+  "music": { "file": "music/score.mp3", "volume": 0.22, "duck": true },
+  "thumbnail": { "title": "__TITLE__", "image": "images/scene_01.png" },
+  "youtube": { "title": "__TITLE__", "description": "", "tags": [] }
+}

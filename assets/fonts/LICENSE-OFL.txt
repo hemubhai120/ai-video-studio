@@ -1,0 +1,3 @@
+Noto fonts (c) Google / Noto Project Authors, licensed under the SIL Open Font License 1.1
+https://openfontlicense.org — copied from Ubuntu package fonts-noto-core.
+Used for Telugu/Hindi/English subtitles, thumbnails and HyperFrames templates.

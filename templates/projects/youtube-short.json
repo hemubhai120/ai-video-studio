@@ -1,0 +1,26 @@
+{
+  "_comment": "YouTube Short (9:16, 1080x1920, keep under 60 s). Big burned captions from each scene's 'caption' (exact Telugu text, no Whisper errors). Switch subtitles.mode to whisper if you prefer transcription.",
+  "title": "__TITLE__",
+  "slug": "__SLUG__",
+  "type": "short",
+  "format": "shorts",
+  "language": "te",
+  "style": "shorts",
+  "fit": "cover",
+  "intro": { "enabled": false, "template": "title-card", "duration": 2, "vars": { "title": "__TITLE__" } },
+  "transition": "slideup",
+  "transition_duration": 0.4,
+  "default_duration": 3,
+  "scenes": [
+    { "image": "images/scene_01.png", "motion": "zoom-in", "caption": "మొదటి వాక్యం" },
+    { "image": "images/scene_02.png", "motion": "pan-up", "caption": "రెండో వాక్యం" },
+    { "image": "images/scene_03.png", "motion": "zoom-out", "caption": "మూడో వాక్యం" }
+  ],
+  "narration": "audio/voiceover.wav",
+  "narration_fit": "extend-video",
+  "subtitles": { "mode": "captions", "language": "te", "burn": true, "style": "shorts" },
+  "music": { "file": "music/background.mp3", "volume": 0.18, "duck": true },
+  "fade": 0.2,
+  "thumbnail": { "title": "__TITLE__", "subtitle": "#Shorts", "image": "images/scene_01.png" },
+  "youtube": { "title": "__TITLE__ #shorts", "description": "", "tags": ["shorts", "telugu shorts"] }
+}

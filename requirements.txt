@@ -1,0 +1,8 @@
+# AI Video Studio — Python dependencies (install: ./setup.sh, or pip install -r requirements.txt)
+#
+# Whisper pulls in PyTorch. setup.sh first tries the small CPU-only torch wheel
+# from download.pytorch.org and falls back to the default PyPI wheel.
+openai-whisper==20250625   # speech-to-text + subtitles (Telugu, Hindi, English, ...)
+yt-dlp>=2026.12.6          # downloads (only media you are authorised to use); keep it updated
+Pillow>=10.0               # thumbnails + test assets (needs libraqm for Telugu shaping)
+numpy>=1.26                # audio alignment (sync_av.py)
