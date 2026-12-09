@@ -1,0 +1,74 @@
+<!doctype html>
+<!--
+  AI Video Studio · HyperFrames template: end-screen
+  Closing card: "thanks for watching" line, channel name, a subscribe pill and
+  a "next episode" teaser. Leaves the right/bottom area calm so YouTube end-screen
+  elements can be placed on top in YouTube Studio (keep it >= 5 s for that).
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"thanks","type":"string","label":"Thanks line","default":"చూసినందుకు ధన్యవాదాలు!"},
+  {"id":"channel","type":"string","label":"Channel name","default":"Your Channel"},
+  {"id":"cta","type":"string","label":"Button text","default":"SUBSCRIBE"},
+  {"id":"next","type":"string","label":"Next episode teaser","default":"తదుపరి ఎపిసోడ్ త్వరలో…"},
+  {"id":"accent","type":"color","label":"Accent colour","default":"#ff3b30"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Regular.ttf"); font-weight: 400; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Regular.ttf"); font-weight: 400; }
+      :root { --accent: #ff3b30; --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #0b0b14; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+              font-family: "StudioLatin", "StudioSans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #bg { position: absolute; inset: 0;
+            background: radial-gradient(circle at 20% 30%, #2b1d52 0%, transparent 55%),
+                        radial-gradient(circle at 85% 80%, #4a1430 0%, transparent 50%), #0b0b14; }
+      #stack { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+               gap: calc(var(--u) * 3); text-align: center; padding: calc(var(--u) * 6); }
+      #thanks { color: #fff; font-size: calc(var(--u) * 7); font-weight: 700; }
+      #channel { color: #cfc8ff; font-size: calc(var(--u) * 4); letter-spacing: .06em; }
+      #cta { background: var(--accent); color: #fff; font-weight: 700; font-size: calc(var(--u) * 3.6);
+             padding: calc(var(--u) * 1.4) calc(var(--u) * 4.5); border-radius: 999px; letter-spacing: .12em;
+             box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 3) rgba(255, 59, 48, .45); }
+      #next { color: #ffd58a; font-size: calc(var(--u) * 3.4); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__"
+         data-width="__W__" data-height="__H__">
+      <div id="scene" class="clip">
+        <div id="bg"></div>
+        <div id="stack">
+          <div id="thanks"></div>
+          <div id="channel"></div>
+          <div id="cta"></div>
+          <div id="next"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__;
+      const $ = (s) => document.querySelector(s);
+      document.documentElement.style.setProperty("--accent", v.accent);
+      for (const k of ["thanks", "channel", "cta", "next"]) $("#" + k).textContent = v[k];
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bg", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0)
+        .fromTo("#thanks", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 0.2)
+        .fromTo("#channel", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.7)
+        .fromTo("#cta", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.7, ease: "back.out(2)" }, 1.0)
+        .to("#cta", { scale: 1.06, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.8)
+        .fromTo("#next", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.7 }, 1.6);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

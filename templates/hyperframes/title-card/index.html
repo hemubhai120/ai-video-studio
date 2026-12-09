@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+  AI Video Studio · HyperFrames template: title-card
+  Cinematic Telugu/English title over an (optional) background image with a slow
+  push-in, light rays and a glowing accent rule. Use for story intros, episode
+  titles (Mahabharata Ep. N), chapter cards.
+
+  Rendered by scripts/hf_render.mjs, which fills __W__ / __H__ / __DURATION__ /
+  __RESOLUTION__ and passes the variables below with --variables-file.
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"title","type":"string","label":"Title","default":"మహాభారతం"},
+  {"id":"subtitle","type":"string","label":"Subtitle","default":"Episode 1 · The Beginning"},
+  {"id":"kicker","type":"string","label":"Kicker (small text above title)","default":""},
+  {"id":"background","type":"string","label":"Background image (path inside project)","default":""},
+  {"id":"accent","type":"color","label":"Accent colour","default":"#f5b942"},
+  {"id":"ground","type":"color","label":"Background colour","default":"#0d0717"},
+  {"id":"serif","type":"string","label":"Use serif title font (yes/no)","default":"yes"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSerif"; src: url("fonts/NotoSerifTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Regular.ttf"); font-weight: 400; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Regular.ttf"); font-weight: 400; }
+      :root { --accent: #f5b942; --ground: #0d0717; --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+              font-family: "StudioLatin", "StudioSans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #bg { position: absolute; inset: -4%; background-size: cover; background-position: center;
+            background-image: radial-gradient(ellipse at 60% 35%, #6b3a1f 0%, #2a1236 45%, var(--ground) 80%); }
+      #shade { position: absolute; inset: 0;
+               background: radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,.75) 100%),
+                           linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.55) 100%); }
+      #rays { position: absolute; left: 50%; top: 38%; width: 160%; height: 160%; transform: translate(-50%, -50%);
+              background: repeating-conic-gradient(from 0deg, rgba(255,214,140,.10) 0deg 4deg, rgba(0,0,0,0) 4deg 14deg);
+              mask-image: radial-gradient(circle, #000 0%, transparent 55%);
+              -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 55%); opacity: 0; }
+      #stack { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+               justify-content: center; text-align: center; padding: 0 calc(var(--u) * 8); gap: calc(var(--u) * 2.2); }
+      #kicker { color: var(--accent); font-size: calc(var(--u) * 3.2); letter-spacing: .35em; text-transform: uppercase;
+                font-weight: 700; opacity: 0; }
+      #title { color: #fff8e7; font-size: calc(var(--u) * 11); line-height: 1.25; font-weight: 700;
+               text-shadow: 0 0 calc(var(--u) * 3) rgba(255, 190, 90, .45), 0 calc(var(--u) * .5) calc(var(--u) * 1.5) rgba(0,0,0,.7);
+               opacity: 0; }
+      #title.serif { font-family: "StudioSerif", "StudioLatin", serif; }
+      #rule { width: calc(var(--u) * 34); height: calc(var(--u) * .45); border-radius: 99px;
+              background: linear-gradient(90deg, transparent, var(--accent), transparent); transform: scaleX(0); }
+      #subtitle { color: #f3e6cc; font-size: calc(var(--u) * 4.2); font-weight: 400; opacity: 0;
+                  font-family: "StudioLatin", "StudioSans", sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__"
+         data-width="__W__" data-height="__H__">
+      <div id="scene" class="clip">
+        <div id="bg"></div>
+        <div id="rays"></div>
+        <div id="shade"></div>
+        <div id="stack">
+          <div id="kicker"></div>
+          <h1 id="title"></h1>
+          <div id="rule"></div>
+          <div id="subtitle"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__;
+      const $ = (s) => document.querySelector(s);
+      document.documentElement.style.setProperty("--accent", v.accent);
+      document.documentElement.style.setProperty("--ground", v.ground);
+      $("#title").textContent = v.title;
+      $("#subtitle").textContent = v.subtitle;
+      $("#kicker").textContent = v.kicker;
+      if (v.serif === "yes") $("#title").classList.add("serif");
+      if (v.background) $("#bg").style.backgroundImage = `url("${v.background}")`;
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bg", { scale: 1.0 }, { scale: 1.12, duration: D, ease: "none" }, 0)
+        .fromTo("#rays", { opacity: 0, rotate: 0 }, { opacity: 1, rotate: 12, duration: D, ease: "sine.inOut" }, 0)
+        .fromTo("#kicker", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.3)
+        .fromTo("#title", { opacity: 0, y: 40, scale: 1.06, filter: "blur(14px)" },
+                { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 1.4, ease: "power3.out" }, 0.5)
+        .fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power2.inOut" }, 1.2)
+        .fromTo("#subtitle", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" }, 1.6)
+        .to("#stack", { opacity: 0, y: -20, duration: 0.6, ease: "power2.in" }, Math.max(D - 0.7, 2.5));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

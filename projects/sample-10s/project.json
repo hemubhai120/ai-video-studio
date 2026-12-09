@@ -1,0 +1,47 @@
+{
+  "title": "AI Video Studio – 10 second sample",
+  "slug": "sample-10s",
+  "type": "test",
+  "format": "youtube",
+  "language": "en",
+  "style": "cinematic",
+
+  "intro": {
+    "template": "title-card",
+    "duration": 2.8,
+    "vars": {
+      "kicker": "AI VIDEO STUDIO",
+      "title": "కథ ప్రారంభం",
+      "subtitle": "A 10-second pipeline test",
+      "background": "assets/images/bg_01.png"
+    }
+  },
+
+  "transition": "fade",
+  "transition_duration": 0.6,
+  "card_transition": "fadeblack",
+  "card_transition_duration": 0.8,
+  "scenes": [
+    { "image": "assets/images/test_01.png", "duration": 2.0, "motion": "zoom-in", "chapter": "Beginning" },
+    { "image": "assets/images/test_02.png", "duration": 2.0, "motion": "pan-right", "transition": "smoothleft", "chapter": "Forest" },
+    { "image": "assets/images/test_03.png", "duration": 2.0, "motion": "zoom-out", "transition": "circleopen", "chapter": "Battle" },
+    { "image": "assets/images/test_04.png", "duration": 2.0, "motion": "pan-up" }
+  ],
+
+  "narration": "assets/audio/sample_narration.wav",
+  "narration_delay": 0.3,
+  "narration_fit": "video",
+
+  "subtitles": { "mode": "whisper", "model": "small", "language": "en", "burn": true, "style": "cinematic" },
+
+  "music": { "file": "assets/music/test_music.wav", "volume": 0.25, "duck": true },
+  "sfx": ["assets/sfx/test_whoosh.wav@2.0:0.6", "assets/sfx/test_whoosh.wav@6.0:0.6"],
+
+  "thumbnail": { "title": "AI వీడియో స్టూడియో", "subtitle": "10-second sample", "image": "assets/images/bg_03.png" },
+
+  "youtube": {
+    "title": "AI Video Studio – 10 second sample",
+    "description": "Automated test render: images, Ken Burns motion, transitions, narration, Whisper subtitles, ducked music and HyperFrames title card.",
+    "tags": ["test", "ai video", "telugu"]
+  }
+}

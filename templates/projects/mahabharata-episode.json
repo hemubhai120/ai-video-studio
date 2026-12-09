@@ -1,0 +1,36 @@
+{
+  "_comment": "Mahabharata animated episode (16:9). Images per scene (AI-generated or illustrated), per-scene Telugu narration, epic music. Chapters become YouTube chapters (each should be >= 10 s).",
+  "title": "__TITLE__",
+  "slug": "__SLUG__",
+  "type": "mahabharata",
+  "format": "youtube",
+  "language": "te",
+  "style": "cinematic",
+  "zoom": 1.2,
+  "intro": {
+    "template": "title-card", "duration": 5,
+    "vars": { "kicker": "మహాభారతం · ఎపిసోడ్ 1", "title": "__TITLE__", "subtitle": "Mahabharata in Telugu",
+              "background": "images/scene_01.png", "accent": "#e8b04a", "serif": "yes" }
+  },
+  "outro": {
+    "template": "end-screen", "duration": 6,
+    "vars": { "thanks": "ధర్మో రక్షతి రక్షితః", "channel": "Your Channel", "next": "తదుపరి ఎపిసోడ్ త్వరలో…", "accent": "#c0392b" }
+  },
+  "transition": "fadeblack",
+  "transition_duration": 1.0,
+  "scene_padding": 0.8,
+  "scenes": [
+    { "image": "images/scene_01.png", "narration": "audio/scene_01.wav", "motion": "zoom-in", "chapter": "కురు వంశం" },
+    { "image": "images/scene_02.png", "narration": "audio/scene_02.wav", "motion": "pan-right", "transition": "dissolve" },
+    { "image": "images/scene_03.png", "narration": "audio/scene_03.wav", "motion": "zoom-out", "chapter": "యుద్ధ సన్నాహాలు" },
+    { "image": "images/scene_04.png", "narration": "audio/scene_04.wav", "motion": "pan-up", "transition": "fadewhite" },
+    { "image": "images/scene_05.png", "narration": "audio/scene_05.wav", "motion": "zoom-in", "chapter": "కురుక్షేత్రం" }
+  ],
+  "subtitles": { "mode": "whisper", "model": "small", "language": "te", "burn": true, "style": "cinematic",
+                 "prompt": "మహాభారతం. కృష్ణుడు, అర్జునుడు, భీముడు, ధర్మరాజు, దుర్యోధనుడు, ద్రౌపది, భీష్ముడు, కర్ణుడు, కురుక్షేత్రం." },
+  "music": { "file": "music/epic.mp3", "volume": 0.2, "duck": true },
+  "sfx": [],
+  "thumbnail": { "title": "__TITLE__", "subtitle": "మహాభారతం · Episode 1", "image": "images/scene_03.png", "color": "#FFC300" },
+  "youtube": { "title": "__TITLE__ | Mahabharata Episode 1 in Telugu", "description": "",
+               "tags": ["mahabharatam", "mahabharata telugu", "krishna", "arjuna", "telugu mythology"] }
+}

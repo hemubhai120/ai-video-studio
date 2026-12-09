@@ -1,0 +1,31 @@
+{
+  "_comment": "Hindu devotional video (16:9 by default; set format to shorts for 9:16). Opens with an animated shloka card, then deity/temple images with slow dissolves over a bhajan or narration.",
+  "title": "__TITLE__",
+  "slug": "__SLUG__",
+  "type": "devotional",
+  "format": "youtube",
+  "language": "te",
+  "style": "devotional",
+  "zoom": 1.08,
+  "intro": {
+    "template": "shloka-card", "duration": 12,
+    "vars": { "title": "__TITLE__", "symbol": "ॐ",
+              "lines": "వసుదేవ సుతం దేవం|కంస చాణూర మర్దనం|దేవకీ పరమానందం|కృష్ణం వందే జగద్గురుం",
+              "meaning": "", "background": "images/scene_01.png", "accent": "#ffb347" }
+  },
+  "transition": "dissolve",
+  "transition_duration": 1.5,
+  "default_duration": 6,
+  "scenes": [
+    { "image": "images/scene_01.png", "motion": "zoom-in", "caption": "" },
+    { "image": "images/scene_02.png", "motion": "pan-up" },
+    { "image": "images/scene_03.png", "motion": "zoom-out" }
+  ],
+  "narration": "audio/bhajan_or_narration.mp3",
+  "narration_fit": "extend-video",
+  "subtitles": { "mode": "none", "_modes": "whisper | captions (uses each scene's caption) | srt | none", "language": "te", "style": "devotional" },
+  "music": { "file": "music/tanpura.mp3", "volume": 0.12, "duck": true },
+  "sfx": [],
+  "thumbnail": { "title": "__TITLE__", "subtitle": "భక్తి", "image": "images/scene_01.png", "color": "#FFB347" },
+  "youtube": { "title": "__TITLE__", "description": "", "tags": ["devotional", "bhakti", "telugu devotional songs", "shloka"] }
+}

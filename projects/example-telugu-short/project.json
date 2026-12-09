@@ -1,0 +1,64 @@
+{
+  "_comment": "Example 9:16 Short built from the generated test assets. Re-create assets with: python3 scripts/make_test_assets.py",
+  "title": "ధర్మమే జయం",
+  "slug": "example-telugu-short",
+  "type": "short",
+  "format": "shorts",
+  "language": "te",
+  "style": "shorts",
+  "fit": "cover",
+  "intro": {
+    "enabled": false,
+    "template": "title-card",
+    "duration": 2,
+    "vars": {
+      "title": "ధర్మమే జయం"
+    }
+  },
+  "transition": "slideup",
+  "transition_duration": 0.4,
+  "default_duration": 3,
+  "scenes": [
+    {
+      "image": "assets/images/bg_01.png",
+      "motion": "zoom-in",
+      "caption": "ఒక ఊరిలో ఒక రాజు ఉండేవాడు"
+    },
+    {
+      "image": "assets/images/bg_02.png",
+      "motion": "pan-up",
+      "caption": "అతను ధర్మాన్ని ఎప్పుడూ వదల్లేదు"
+    },
+    {
+      "image": "assets/images/bg_03.png",
+      "motion": "zoom-out",
+      "caption": "ధర్మమే జయం!"
+    }
+  ],
+  "narration_fit": "extend-video",
+  "subtitles": {
+    "mode": "captions",
+    "language": "te",
+    "burn": true,
+    "style": "shorts"
+  },
+  "music": {
+    "file": "assets/music/test_music.wav",
+    "volume": 0.3,
+    "duck": true
+  },
+  "fade": 0.2,
+  "thumbnail": {
+    "title": "ధర్మమే జయం",
+    "subtitle": "#Shorts",
+    "image": "assets/images/bg_04.png"
+  },
+  "youtube": {
+    "title": "ధర్మమే జయం #shorts",
+    "description": "",
+    "tags": [
+      "shorts",
+      "telugu shorts"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ai-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable AI video production studio: FFmpeg + Whisper + HyperFrames pipelines for Telugu stories, devotional, Shorts and YouTube videos.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "doctor": "hyperframes doctor",
+    "hf:render": "node scripts/hf_render.mjs",
+    "slideshow": "node scripts/slideshow.mjs",
+    "test:studio": "bash scripts/test_studio.sh"
+  },
+  "devDependencies": {
+    "gsap": "^3.15.0",
+    "hyperframes": "^0.10.28"
+  }
+}

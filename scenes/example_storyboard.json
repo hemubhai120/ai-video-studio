@@ -1,0 +1,8 @@
+{
+  "_comment": "Reusable scene list. Render alone: python3 scripts/images_to_video.py --scenes scenes/example_storyboard.json -o output/storyboard.mp4  (paths relative to this file or the repo root)",
+  "scenes": [
+    { "image": "assets/images/bg_01.png", "duration": 3, "motion": "zoom-in", "transition": "fadeblack" },
+    { "image": "assets/images/bg_02.png", "duration": 3, "motion": "pan-left", "transition": "radial" },
+    { "image": "assets/images/bg_03.png", "duration": 3, "motion": "pan-down" }
+  ]
+}

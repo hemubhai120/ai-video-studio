@@ -1,0 +1,32 @@
+{
+  "_comment": "Telugu AI story video (16:9). Put scene images in images/, one narration file per scene in audio/ (scene length auto-fits the voice), music in music/.",
+  "title": "__TITLE__",
+  "slug": "__SLUG__",
+  "type": "telugu-story",
+  "format": "youtube",
+  "language": "te",
+  "style": "youtube",
+  "intro": {
+    "template": "title-card", "duration": 4,
+    "vars": { "kicker": "తెలుగు కథలు", "title": "__TITLE__", "subtitle": "", "background": "images/scene_01.png", "serif": "yes" }
+  },
+  "outro": {
+    "template": "end-screen", "duration": 6,
+    "vars": { "thanks": "చూసినందుకు ధన్యవాదాలు!", "channel": "Your Channel", "next": "మరిన్ని కథల కోసం సబ్‌స్క్రైబ్ చేయండి" }
+  },
+  "transition": "fade",
+  "transition_duration": 0.8,
+  "scene_padding": 0.6,
+  "scenes": [
+    { "image": "images/scene_01.png", "narration": "audio/scene_01.wav", "motion": "zoom-in", "chapter": "ప్రారంభం", "caption": "" },
+    { "image": "images/scene_02.png", "narration": "audio/scene_02.wav", "motion": "pan-right" },
+    { "image": "images/scene_03.png", "narration": "audio/scene_03.wav", "motion": "zoom-out", "chapter": "మలుపు" },
+    { "image": "images/scene_04.png", "narration": "audio/scene_04.wav", "motion": "pan-left", "chapter": "ముగింపు" }
+  ],
+  "subtitles": { "mode": "whisper", "model": "small", "language": "te", "burn": true,
+                 "prompt": "తెలుగు కథ. పాత్రల పేర్లు ఇక్కడ రాయండి." },
+  "music": { "file": "music/background.mp3", "volume": 0.15, "duck": true },
+  "sfx": [],
+  "thumbnail": { "title": "__TITLE__", "subtitle": "తెలుగు కథ", "image": "images/scene_01.png" },
+  "youtube": { "title": "__TITLE__ | Telugu Story", "description": "", "tags": ["telugu stories", "telugu kathalu", "moral stories"] }
+}
