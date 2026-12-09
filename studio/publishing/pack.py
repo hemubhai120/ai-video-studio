@@ -81,13 +81,21 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
             "qc_result": qc.get("result"), "files": {k: str(v) for k, v in copied.items()},
             "sha256": {k: sha256(v) for k, v in copied.items() if k in ("video", "thumbnail")},
             "ai_disclosure": meta.get("ai_disclosure", ""), "approval": None}
+    timing = pdir / "timing.json"
+    preview = json.loads(timing.read_text(encoding="utf-8")).get("technical_preview", True) if timing.exists() else True
+    pack["technical_preview"] = preview
     if approve:
+        if preview:
+            raise SystemExit("TECHNICAL PREVIEW (narration is not your recording) — cannot be approved for publishing")
         if qc.get("result") == "fail":
             raise SystemExit("QC result is FAIL — fix the failures before approving")
         pack["approval"] = {"approved_by": approve, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                             "sha256": pack["sha256"]}
     (out / "publish_pack.json").write_text(json.dumps(pack, ensure_ascii=False, indent=2), encoding="utf-8")
     ck = ["# Manual upload checklist", "",
+          *(["> **TECHNICAL PREVIEW — NOT FOR PUBLICATION.** The narration is a placeholder voice. Record your "
+             "narration (script_recording.md), run `voice … prep`, `build`, `render`, `qc`, `pack` again.", ""]
+            if preview else []),
           f"QC: **{qc.get('result', 'not run')}** · SEO (internal): **{score['score']}/100** · "
           f"Approval: **{'APPROVED by ' + approve if approve else 'PENDING — review, then run with --approve'}**", "",
           "## YouTube (Studio → Create → Upload)",

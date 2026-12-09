@@ -41,16 +41,50 @@ def clean(src: Path, dst: Path) -> None:
                     "-ac", "1", "-ar", "48000", str(dst)], check=True)
 
 
+def suggested_seconds(sb: dict) -> dict[str, float]:
+    """Speech time per scene if the whole script fits the target duration.
+    Share of the speech budget is proportional to the scene's characters."""
+    target = float(sb.get("target_duration_s", 120))
+    pads = 0.65 * len(sb["scenes"])                    # narration delay + scene padding (compile.py)
+    budget = max(target - pads - 1.0, 10.0)
+    chars = {s["id"]: len(s["narration"].replace(" ", "")) for s in sb["scenes"]}
+    total = sum(chars.values())
+    return {k: round(budget * v / total, 1) for k, v in chars.items()}
+
+
 def sheet(sb_path: Path) -> Path:
     sb, pdir = _load(sb_path)
+    sug = suggested_seconds(sb)
     lines = [f"# Recording sheet — {sb.get('title', sb.get('slug'))}", "",
-             "Record each line as a separate file in `raw/` (any of .wav .m4a .mp3 .ogg), named exactly as shown.",
-             "Quiet room, phone 15–20 cm from your mouth, natural pace, 1 s silence before and after.",
-             "Then run: `python3 -m studio.production.voice prep storyboard.json`", ""]
-    for s in sb["scenes"]:
-        lines += [f"## raw/{s['id']}.wav", "", s["narration"], ""]
+             f"Target video length: **{sb.get('target_duration_s', 120)} s** (YouTube Short, max 120 s). "
+             f"Total suggested speaking time: **{sum(sug.values()):.0f} s**.", "",
+             "**How to record**",
+             "- One file per scene, saved in the project's `raw/` folder with the exact file name below "
+             "(.wav preferred; .m4a/.mp3/.ogg also work).",
+             "- Quiet room, phone 15–20 cm from your mouth, same place and distance for every line.",
+             "- Leave ~1 second of silence before and after each line (it is trimmed automatically).",
+             "- Speak naturally; the suggested duration is a guide (±20 % is fine). Words in **bold** are "
+             "highlighted in the subtitles — stress them slightly.",
+             "- Then run: `python3 -m studio voice <project>/storyboard.json prep` → cleaned files in `audio/`.", "",
+             "| # | Scene | File name | Suggested duration | Beat |", "|---|---|---|---|---|"]
+    for n, s in enumerate(sb["scenes"], 1):
+        lines.append(f"| {n} | {s['id']} | `raw/{s['id']}.wav` | ≈ {sug[s['id']]} s | {s.get('beat', '')} |")
+    lines.append("")
+    for n, s in enumerate(sb["scenes"], 1):
+        text = s["narration"]
+        for e in sorted(s.get("emphasis", []), key=len, reverse=True):
+            if e and e in text and f"**{e}" not in text:
+                text = text.replace(e, f"**{e}**", 1)
+        lines += [f"## {n}. Scene {s['id']} — `raw/{s['id']}.wav` — ≈ {sug[s['id']]} s", "", f"> {text}", ""]
     out = pdir / "script_recording.md"
     out.write_text("\n".join(lines), encoding="utf-8")
+    csv = pdir / "script_recording.csv"
+    import csv as _csv
+    with open(csv, "w", encoding="utf-8-sig", newline="") as f:
+        w = _csv.writer(f)
+        w.writerow(["scene_no", "scene_id", "file_name", "suggested_seconds", "telugu_text"])
+        for n, s in enumerate(sb["scenes"], 1):
+            w.writerow([n, s["id"], f"raw/{s['id']}.wav", sug[s["id"]], s["narration"]])
     return out
 
 

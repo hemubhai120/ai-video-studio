@@ -93,9 +93,15 @@ def scene_cues(text: str, emphasis: list[str], speech_start: float, speech_len: 
     return cues
 
 
-def write_all(cues: list[dict], base: Path) -> dict:
+PREVIEW_MARK = r"{\an8\fs34\b1\c&H3C3CFF&\bord3\pos(540,150)}TECHNICAL PREVIEW · placeholder voice · NOT FOR PUBLICATION"
+
+
+def write_all(cues: list[dict], base: Path, watermark: str | None = None, total: float | None = None) -> dict:
+    """Clean SRT/VTT for upload; burn SRT (highlights + optional preview watermark)."""
     clean = [{"start": c["start"], "end": c["end"], "text": c["text"]} for c in cues]
     burn = [{"start": c["start"], "end": c["end"], "text": c["burn"]} for c in cues]
+    if watermark:   # a separate, simultaneous cue for the whole video (top of frame)
+        burn.insert(0, {"start": 0.0, "end": float(total or cues[-1]["end"]), "text": watermark})
     srt, vtt, bsrt = ms.ext(base, ".srt"), ms.ext(base, ".vtt"), ms.ext(base, ".burn.srt")
     ms.write_srt(clean, srt)
     ms.write_vtt(clean, vtt)

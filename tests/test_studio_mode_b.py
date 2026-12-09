@@ -129,3 +129,22 @@ def test_seo_score_is_internal_and_scored():
     s = pack.seo_score(meta, "shorts", True, True)
     assert s["score"] == 100 and "not a YouTube score" in s["note"]
     assert pack.seo_score({**meta, "hashtags": []}, "shorts", False, False)["score"] < 100
+
+
+# --- not-for-publication safeguards -------------------------------------------
+def test_preview_watermark_only_in_burn_file(tmp_path):
+    cues = subtitles.scene_cues(TEXT, [], 0.3, 5, None, 6)
+    files = subtitles.write_all(cues, tmp_path / "p.te", watermark=subtitles.PREVIEW_MARK, total=6.0)
+    assert "NOT FOR PUBLICATION" in Path(files["burn_srt"]).read_text(encoding="utf-8")
+    assert "NOT FOR PUBLICATION" not in Path(files["srt"]).read_text(encoding="utf-8")
+
+
+def test_recording_sheet_has_text_file_and_duration(tmp_path):
+    from studio.production import voice
+    story = sb(scene(1, TEXT), scene(2, "ఇది మన సముద్రాల్లోనే నివసించే ఆక్టోపస్!"), target=30)
+    p = tmp_path / "storyboard.json"
+    p.write_text(json.dumps(story, ensure_ascii=False), encoding="utf-8")
+    md = voice.sheet(p).read_text(encoding="utf-8")
+    assert "raw/s01.wav" in md and "raw/s02.wav" in md and "ఆక్టోపస్" in md and "≈" in md
+    sug = voice.suggested_seconds(story)
+    assert sum(sug.values()) <= 30 and sug["s01"] > sug["s02"]
