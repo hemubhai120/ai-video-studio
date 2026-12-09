@@ -21,6 +21,9 @@ HEDGES = {
     "interpretation": ["వ్యాఖ్యానం", "కొందరి అభిప్రాయం", "ఒక అభిప్రాయం", "అని భావిస్తారు"],
 }
 NEEDS_QUALIFIER_STATUS = {"disputed", "simplification", "single-source"}
+# A verified scriptural/regional/belief claim attributed once ("శాంతి పర్వం ప్రకారం…") stays attributed in
+# later scenes that continue the same account. Hypotheses, disputed and simplified claims are hedged every time.
+CARRY_TYPES = {"scriptural-account", "regional-variation", "traditional-belief"}
 NEEDS_QUALIFIER_TYPE = {"hypothesis", "popular-claim", "scriptural-account", "regional-variation",
                         "traditional-belief", "interpretation"}
 BANNED = ["షాక్ అవుతారు", "నమ్మలేరు", "ఎవరికీ తెలియని", "100% నిజం", "మిస్ అవ్వకండి", "you won't believe",
@@ -50,6 +53,7 @@ def check_claims(sb: dict, claims: dict) -> list[dict]:
     issues = []
     by_id = {c["id"]: c for c in claims.get("claims", [])}
     used = set()
+    attributed = set()   # verified source-type claims already attributed earlier in the script
     for s in sb["scenes"]:
         for cid in s.get("claims", []):
             c = by_id.get(cid)
@@ -62,7 +66,11 @@ def check_claims(sb: dict, claims: dict) -> list[dict]:
             if c["status"] in NEEDS_QUALIFIER_STATUS or c["type"] in NEEDS_QUALIFIER_TYPE:
                 key = c["type"] if c["type"] in HEDGES else c["status"]
                 phrases = HEDGES.get(key, []) + HEDGES.get(c["status"], [])
-                if not any(p in s["narration"] for p in phrases):
+                if any(p in s["narration"] for p in phrases):
+                    attributed.add(cid)
+                elif cid in attributed and c["type"] in CARRY_TYPES and c["status"] == "verified":
+                    pass   # attribution given earlier in the script carries forward
+                else:
                     issues.append(_issue("fail", "claims",
                                          f"{cid} ({c['type']}/{c['status']}) needs an attribution/hedge phrase, "
                                          f"e.g. {phrases[:3]}", s["id"]))

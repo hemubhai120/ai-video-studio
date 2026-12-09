@@ -155,3 +155,20 @@ def test_short_leading_chunk_is_merged():
     assert all(len(c) >= 8 for c in cs) and cs[0].startswith("ఎలా?")
     cs = subtitles.chunks("ఇంకా — ఎముకలే లేని దీని శరీరం, తనకంటే చాలా చిన్న సందుల్లోంచి కూడా దూరిపోగలదు.")
     assert all(len(c) >= 8 for c in cs)
+
+
+def test_scripture_attribution_carries_forward_but_hypothesis_does_not():
+    from studio.mode_b.checks import check_claims
+    claims = {"claims": [
+        {"id": "C1", "type": "scriptural-account", "status": "verified", "text": "x", "sources": [{"url": "u"}]},
+        {"id": "C2", "type": "hypothesis", "status": "disputed", "text": "y", "sources": [{"url": "u"}]}]}
+    sb = {"scenes": [
+        {"id": "s1", "narration": "శాంతి పర్వం ప్రకారం, ఒకటి.", "claims": ["C1"], "visual": {}},
+        {"id": "s2", "narration": "ఆ తర్వాత ఇది జరిగింది.", "claims": ["C1"], "visual": {}},
+        {"id": "s3", "narration": "ఒక పరికల్పన ప్రకారం ఇది.", "claims": ["C2"], "visual": {}},
+        {"id": "s4", "narration": "ఇది నిజం.", "claims": ["C2"], "visual": {}}]}
+    fails = [(i["scene"]) for i in check_claims(sb, claims) if i["level"] == "fail"]
+    assert fails == ["s4"]
+    sb["scenes"][0]["narration"] = "ఒకటి."          # never attributed -> s1 and s2 fail
+    fails = [(i["scene"]) for i in check_claims(sb, claims) if i["level"] == "fail"]
+    assert fails[:2] == ["s1", "s2"]
