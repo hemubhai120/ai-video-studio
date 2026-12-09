@@ -22,3 +22,4 @@ assets/audio/.*.raw.wav
 .env
 *.key
 credentials*.json
+*.bundle
