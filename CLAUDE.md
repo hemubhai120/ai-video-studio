@@ -155,3 +155,23 @@ subtitles/     standalone subtitle outputs (make_subtitles.py default)
 output/        renders (gitignored)
 docs/          PROJECT_FORMAT.md, WORKFLOWS.md, TOOLS_STATUS.md, samples/
 ```
+
+## 8. Phase 2 — Mode B prototype (facts & storytelling), zero additional cost
+
+Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
+`docs/STORAGE.md` (data root) and `docs/Z0_BENCHMARKS.md` (measured limits).
+
+- **Budget: ₹0.** No paid APIs/services/subscriptions/credits. Research, scripts,
+  storyboards and metadata are written by Claude interactively in this session,
+  following `studio/playbooks/*.md` — never via an API key.
+- Large files (projects, media, models, renders) live in the **data root**
+  (`HKSTORIES_DATA`, `studio.local.json`, default gitignored `data/`) — never commit them.
+- Pipeline: `python3 -m studio check|images|voice|build|render|qc|pack <storyboard.json>`.
+  `render` runs Phase 1 `scripts/produce.py` unchanged.
+- Every narrated factual sentence must link to a claim in `claims.json`; mythology,
+  beliefs, interpretations and hypotheses must carry attribution phrases (`studio check`).
+- Only commercial-safe models (see `studio/production/images.py` MODELS, Depth Anything
+  V2 **Small** only). Placeholder espeak voice must never be published (QC blocks it).
+- Tests: `python3 -m pytest -q tests/test_studio_mode_b.py`.
+- Hugging Face downloads here use `HF_HUB_DISABLE_XET=1` (set by `studio.config`) and,
+  in the cloud, `HF_TOKEN=proxy-injected` (the real token is injected by the proxy).

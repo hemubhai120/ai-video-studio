@@ -1,0 +1,131 @@
+"""Unit tests for the Phase 2 Mode B prototype (fast, offline, no models).
+
+  python3 -m pytest -q tests/test_studio_mode_b.py
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "scripts"))
+
+from studio import config  # noqa: E402
+from studio.mode_b import checks  # noqa: E402
+from studio.production import music, subtitles  # noqa: E402
+from studio.publishing import pack  # noqa: E402
+
+
+def sb(*scenes, target=60):
+    return {"slug": "t", "title": "t", "format": "shorts", "target_duration_s": target, "scenes": list(scenes)}
+
+
+def scene(i, text, claims=(), beat="fact"):
+    return {"id": f"s{i:02d}", "beat": beat, "narration": text, "claims": list(claims), "emphasis": [],
+            "visual": {"source": "generated", "asset": f"images/s{i:02d}.png"}}
+
+
+CLAIMS = {"claims": [
+    {"id": "C1", "type": "scientific-fact", "status": "verified", "text": "x", "sources": [{"url": "https://a"}]},
+    {"id": "C2", "type": "hypothesis", "status": "disputed", "text": "y", "sources": [{"url": "https://b"}]},
+    {"id": "C3", "type": "scientific-fact", "status": "unsupported", "text": "z", "sources": [{"url": "https://c"}]},
+    {"id": "C4", "type": "scriptural-account", "status": "verified", "text": "w", "sources": [{"url": "https://d"}]},
+]}
+
+
+def levels(issues, level="fail"):
+    return [i for i in issues if i["level"] == level]
+
+
+# --- storage ---------------------------------------------------------------
+def test_data_root_env_override(tmp_path, monkeypatch):
+    monkeypatch.setenv("HKSTORIES_DATA", str(tmp_path / "hdd"))
+    assert config.data_root() == (tmp_path / "hdd").resolve()
+    assert config.sub("projects", "x").is_dir()
+
+
+def test_data_root_is_gitignored():
+    out = subprocess.run(["git", "check-ignore", "data/projects/x/video.mp4", "studio.local.json"],
+                         cwd=REPO, capture_output=True, text=True)
+    assert out.returncode == 0 and len(out.stdout.split()) == 2
+
+
+# --- claims / mythology labelling -----------------------------------------
+def test_claims_pass_and_unknown_id():
+    ok = checks.check_claims(sb(scene(1, "నిజం", ["C1"])), CLAIMS)
+    assert not levels(ok)
+    bad = checks.check_claims(sb(scene(1, "నిజం", ["C9"])), CLAIMS)
+    assert any("unknown claim" in i["message"] for i in levels(bad))
+
+
+def test_unsupported_claim_blocked():
+    assert levels(checks.check_claims(sb(scene(1, "ఏదో", ["C3"])), CLAIMS))
+
+
+def test_hypothesis_needs_hedge():
+    assert levels(checks.check_claims(sb(scene(1, "కళ్లు రంగులు చూస్తాయి.", ["C2"])), CLAIMS))
+    assert not levels(checks.check_claims(sb(scene(1, "ఒక పరికల్పన ప్రకారం కళ్లు రంగులు గ్రహించవచ్చు.", ["C2"])), CLAIMS))
+
+
+def test_scripture_needs_attribution():
+    assert levels(checks.check_claims(sb(scene(1, "భీముడు బలవంతుడు.", ["C4"])), CLAIMS))
+    assert not levels(checks.check_claims(sb(scene(1, "వ్యాస మహాభారతం ప్రకారం భీముడు బలవంతుడు.", ["C4"])), CLAIMS))
+
+
+# --- script lint -----------------------------------------------------------
+def test_lint_banned_and_repeat_and_length():
+    s = sb(scene(1, "మీరు నమ్మలేరు! ఇది నిజం."), scene(2, "ఇది నిజం."), target=5)
+    iss = checks.lint_script(s)
+    msgs = " ".join(i["message"] for i in iss)
+    assert "banned" in msgs and "repeated" in msgs
+    long = sb(scene(1, " ".join(["పదం"] * 400)), target=60)
+    assert levels(checks.lint_script(long))
+
+
+# --- subtitles ---------------------------------------------------------------
+TEXT = "మూడు గుండెలు, నీలం రంగు రక్తం, ఎనిమిది చేతులు… ఇది ఏ గ్రహాంతర జీవి కాదు."
+
+
+def test_chunks_keep_all_text_and_limit_length():
+    cs = subtitles.chunks(TEXT)
+    assert " ".join(cs).split() == TEXT.split()
+    assert all(len(c) <= subtitles.MAX_CHARS + 8 for c in cs)
+
+
+def test_scene_cues_inside_scene_and_ordered():
+    cues = subtitles.scene_cues(TEXT, ["మూడు గుండెలు"], 10.3, 6.0, None, 17.0)
+    assert cues[0]["start"] == pytest.approx(10.3)
+    assert all(a["end"] <= b["start"] + 1e-6 for a, b in zip(cues, cues[1:]))
+    assert cues[-1]["end"] <= 17.0
+    assert subtitles.HIGHLIGHT in cues[0]["burn"] and subtitles.HIGHLIGHT not in cues[0]["text"]
+
+
+def test_phase1_ass_passes_highlight_tags(tmp_path):
+    """The prototype relies on Phase 1 make_subtitles.write_ass passing ASS override
+    tags through unchanged (srt mode). Lock that behaviour in."""
+    import make_subtitles as ms
+    base = tmp_path / "x.te"
+    files = subtitles.write_all(subtitles.scene_cues(TEXT, ["నీలం రంగు రక్తం"], 0.3, 5, None, 6), base)
+    assert Path(files["srt"]).name == "x.te.srt" and Path(files["burn_srt"]).name == "x.te.burn.srt"
+    assert "{\\" not in Path(files["srt"]).read_text(encoding="utf-8")
+    ass = tmp_path / "x.ass"
+    ms.write_ass(ms.parse_srt(Path(files["burn_srt"])), ass, 1080, 1920, "shorts", ms.TELUGU_FONT_FAMILY)
+    assert subtitles.HIGHLIGHT in ass.read_text(encoding="utf-8")
+
+
+# --- music / publishing ------------------------------------------------------
+def test_music_deterministic_and_bounded():
+    a, b = music.ambient(4), music.ambient(4)
+    assert a.shape == (4 * music.SR, 2) and (a == b).all() and abs(a).max() <= 0.71
+
+
+def test_seo_score_is_internal_and_scored():
+    meta = {"title": "ఆక్టోపస్ 5 రహస్యాలు: మూడు గుండెలు", "primary_keyword": "ఆక్టోపస్",
+            "description": "ఆక్టోపస్ " + "x" * 250 + " మూలాలు ?", "tags": ["a", "b", "c", "d", "e"],
+            "hashtags": ["#Shorts", "#a", "#b"], "thumbnail_text": "3 గుండెలు!"}
+    s = pack.seo_score(meta, "shorts", True, True)
+    assert s["score"] == 100 and "not a YouTube score" in s["note"]
+    assert pack.seo_score({**meta, "hashtags": []}, "shorts", False, False)["score"] < 100

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HKstories claims register",
+  "type": "object",
+  "required": ["claims"],
+  "properties": {
+    "claims": {"type": "array", "items": {
+      "type": "object", "required": ["id", "type", "status", "text", "sources"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^C[0-9]+$"},
+        "type": {"enum": ["scientific-fact", "historical-fact", "scriptural-account", "regional-variation",
+                          "traditional-belief", "interpretation", "hypothesis", "popular-claim"]},
+        "status": {"enum": ["verified", "single-source", "disputed", "simplification", "unsupported"]},
+        "text": {"type": "string", "minLength": 5},
+        "note": {"type": "string"},
+        "sources": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["url"],
+                    "properties": {"url": {"type": "string", "pattern": "^https?://"}}}}
+      }}},
+    "excluded": {"type": "array"}
+  }
+}

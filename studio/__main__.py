@@ -1,0 +1,108 @@
+"""HKstories studio CLI (Mode B prototype).
+
+  python3 -m studio where                         show the data root (large files, outside git)
+  python3 -m studio check   <storyboard.json>     claims + script lint (before producing)
+  python3 -m studio images  <storyboard.json>     generate missing scene images (free model, cached)
+  python3 -m studio voice   <storyboard.json> sheet|prep|espeak
+  python3 -m studio build   <storyboard.json>     parallax clips, cards, subtitles, music -> project.json
+  python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
+  python3 -m studio qc      <storyboard.json>     quality gate -> qc_report.md
+  python3 -m studio pack    <storyboard.json> [--approve NAME]   publishing-ready folder
+  python3 -m studio all     <storyboard.json>     check -> images -> build -> render -> qc -> pack
+
+The research / script / storyboard / publish.json files are written in a Claude
+session (interactive, Claude Pro) following studio/playbooks/*.md.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from studio import config
+
+
+def _sb(args: list[str]) -> Path:
+    if not args:
+        raise SystemExit(__doc__)
+    return Path(args[0]).resolve()
+
+
+def cmd_check(sb_path: Path) -> bool:
+    from studio.mode_b import checks
+    sb = json.loads(sb_path.read_text(encoding="utf-8"))
+    claims = json.loads((sb_path.parent / "claims.json").read_text(encoding="utf-8"))
+    issues = checks.validate_schemas(sb, claims) + checks.check_claims(sb, claims) + checks.lint_script(sb)
+    for i in issues:
+        print(f"  {i['level']:4} {i['check']:7} {i['scene'] or '':4} {i['message']}")
+    ok = not any(i["level"] == "fail" for i in issues)
+    print(f"[check] {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
+def main(argv: list[str]) -> None:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    cmd, rest = argv[0], argv[1:]
+    if cmd == "where":
+        print(config.data_root())
+        return
+    sb = _sb(rest)
+    if cmd == "check":
+        sys.exit(0 if cmd_check(sb) else 1)
+    elif cmd == "images":
+        from studio.production import images
+        images.from_storyboard(sb, "ssd-1b", 20)
+    elif cmd == "voice":
+        from studio.production import voice
+        action = rest[1] if len(rest) > 1 else "sheet"
+        if action == "espeak":
+            voice.synth(sb, "espeak")
+        else:
+            print({"sheet": voice.sheet, "prep": voice.prep}[action](sb))
+    elif cmd == "build":
+        from studio.production import compile as comp
+        comp.compile_project(sb)
+    elif cmd == "render":
+        subprocess.run([sys.executable, str(config.REPO / "scripts" / "produce.py"), str(sb.parent / "project.json"),
+                        *rest[1:]], check=True)
+        _restore_clean_captions(sb)
+    elif cmd == "qc":
+        from studio.production import qc
+        r = qc.run_qc(sb)
+        print(f"[qc] {r['result'].upper()} -> {sb.parent / 'qc_report.md'}")
+    elif cmd == "pack":
+        from studio.publishing import pack
+        approve = rest[rest.index("--approve") + 1] if "--approve" in rest else None
+        p = pack.build(sb, approve)
+        print(f"[pack] SEO(internal) {p['seo']['score']}/100, QC {p['qc_result']}, approval "
+              f"{'yes' if p['approval'] else 'pending'}")
+    elif cmd == "all":
+        if not cmd_check(sb):
+            raise SystemExit("content check failed — fix the storyboard/claims first")
+        for c in ("images", "build", "render", "qc", "pack"):
+            print(f"=== {c}")
+            main([c, str(sb)])
+    else:
+        raise SystemExit(__doc__)
+
+
+def _restore_clean_captions(sb_path: Path) -> None:
+    """produce.py copies the subtitle file it burned (with highlight tags) as the
+    upload .srt; replace it with the clean version for YouTube CC."""
+    sb = json.loads(sb_path.read_text(encoding="utf-8"))
+    project = json.loads((sb_path.parent / "project.json").read_text(encoding="utf-8"))
+    lang = sb.get("language", "te")
+    clean = sb_path.parent / "subs" / f"{sb['slug']}.{lang}.srt"
+    dst = Path(project["output_dir"]) / f"{sb['slug']}.{lang}.srt"
+    if clean.exists() and dst.exists():
+        dst.write_text(clean.read_text(encoding="utf-8"), encoding="utf-8")
+        vtt = clean.with_suffix(".vtt")
+        if vtt.exists():
+            dst.with_suffix(".vtt").write_text(vtt.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
