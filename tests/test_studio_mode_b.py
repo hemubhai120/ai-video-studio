@@ -148,3 +148,10 @@ def test_recording_sheet_has_text_file_and_duration(tmp_path):
     assert "raw/s01.wav" in md and "raw/s02.wav" in md and "ఆక్టోపస్" in md and "≈" in md
     sug = voice.suggested_seconds(story)
     assert sum(sug.values()) <= 30 and sug["s01"] > sug["s02"]
+
+
+def test_short_leading_chunk_is_merged():
+    cs = subtitles.chunks("ఎలా? ఇంకా పూర్తిగా తెలియదు. కంటిపాప ఆకారమే సహాయపడొచ్చని ఒక పరికల్పన ఉంది.")
+    assert all(len(c) >= 8 for c in cs) and cs[0].startswith("ఎలా?")
+    cs = subtitles.chunks("ఇంకా — ఎముకలే లేని దీని శరీరం, తనకంటే చాలా చిన్న సందుల్లోంచి కూడా దూరిపోగలదు.")
+    assert all(len(c) >= 8 for c in cs)

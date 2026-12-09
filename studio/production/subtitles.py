@@ -45,13 +45,21 @@ def chunks(text: str, max_chars: int = MAX_CHARS) -> list[str]:
                 cur = cand
         if cur:
             out.append(cur)
-    # merge very short tails into the previous chunk
+    # merge very short chunks (e.g. "ఎలా?", "ఇంకా —") into a neighbour so no cue flashes by
     merged: list[str] = []
+    carry = ""
     for c in out:
-        if merged and len(c) < 8 and len(merged[-1]) + len(c) + 1 <= max_chars + 8:
-            merged[-1] = f"{merged[-1]} {c}"
-        else:
-            merged.append(c)
+        c = f"{carry} {c}".strip() if carry else c
+        carry = ""
+        if len(c) < 8:
+            if merged and len(merged[-1]) + len(c) + 1 <= max_chars + 8:
+                merged[-1] = f"{merged[-1]} {c}"
+            else:
+                carry = c            # leading short chunk: join the next one
+            continue
+        merged.append(c)
+    if carry:
+        merged.append(carry)
     return merged
 
 

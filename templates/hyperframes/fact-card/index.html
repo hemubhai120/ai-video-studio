@@ -37,17 +37,20 @@
             background-image: radial-gradient(ellipse at 50% 30%, #0b4a6e 0%, var(--ground) 75%); }
       #shade { position: absolute; inset: 0;
                background: radial-gradient(ellipse at center, rgba(0,0,0,.05) 20%, rgba(0,0,0,.7) 100%); }
-      #stack { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-               justify-content: center; text-align: center; padding: 0 calc(var(--u) * 9); gap: calc(var(--u) * 3); }
+      /* top-anchored so the card never collides with burned-in subtitles in the lower third */
+      #stack { position: absolute; left: 0; right: 0; top: 19%; display: flex; flex-direction: column; align-items: center;
+               text-align: center; padding: 0 calc(var(--u) * 9); gap: calc(var(--u) * 2.6); }
+      @media (min-aspect-ratio: 1/1) { #stack { top: 9%; } }
       #kicker { color: var(--accent); font-size: calc(var(--u) * 4.4); font-weight: 700; opacity: 0;
                 padding: calc(var(--u) * .8) calc(var(--u) * 3); border: calc(var(--u) * .35) solid var(--accent);
                 border-radius: 99px; }
-      #value { color: #ffffff; font-size: calc(var(--u) * 34); line-height: 1; font-weight: 700; opacity: 0;
+      #value { color: #ffffff; font-size: calc(var(--u) * 30); line-height: 1.05; font-weight: 700; opacity: 0; white-space: nowrap;
                text-shadow: 0 0 calc(var(--u) * 5) var(--accent); }
+      #value.long { font-size: calc(var(--u) * 17); }
       #label { color: #ffffff; font-size: calc(var(--u) * 9); font-weight: 700; line-height: 1.35; opacity: 0; }
       #rule { width: calc(var(--u) * 40); height: calc(var(--u) * .5); border-radius: 99px;
               background: linear-gradient(90deg, transparent, var(--accent), transparent); transform: scaleX(0); }
-      #detail { color: #dff6ff; font-size: calc(var(--u) * 5.2); font-weight: 400; line-height: 1.5; opacity: 0; }
+      #detail { color: #dff6ff; font-size: calc(var(--u) * 4.8); max-width: calc(var(--u) * 82); font-weight: 400; line-height: 1.5; opacity: 0; }
       #source { position: absolute; left: 0; right: 0; top: 11%; text-align: center; color: rgba(223,246,255,.75);
                 font-size: calc(var(--u) * 3.2); font-weight: 400; opacity: 0; }
     </style>
@@ -80,6 +83,7 @@
       $("#detail").textContent = v.detail;
       $("#source").textContent = v.source;
       if (!v.kicker) $("#kicker").style.display = "none";
+      if ([...v.value].length > 3) $("#value").classList.add("long");
       if (v.background) $("#bg").style.backgroundImage = `url("${v.background}")`;
 
       const tl = gsap.timeline({ paused: true });

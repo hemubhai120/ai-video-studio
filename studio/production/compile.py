@@ -57,7 +57,10 @@ def render_card(s: dict, pdir: Path, length: float, fmt: str) -> Path:
     vars_ = dict(v["vars"])
     if v.get("background"):
         vars_["background"] = str(pdir / v["background"])
-    stamp = json.dumps([vars_, round(length, 2), fmt], ensure_ascii=False)
+    import hashlib
+    tpl = config.REPO / "templates" / "hyperframes" / v.get("template", "fact-card") / "index.html"
+    tpl_hash = hashlib.sha256(tpl.read_bytes()).hexdigest()[:16]      # re-render when the template changes
+    stamp = json.dumps([vars_, round(length, 2), fmt, tpl_hash], ensure_ascii=False)
     sidecar = out.with_suffix(".meta.json")
     if out.exists() and sidecar.exists() and json.loads(sidecar.read_text(encoding="utf-8")).get("stamp") == stamp:
         return out
