@@ -540,13 +540,15 @@ def hf_history_entries(inside: list[Path]) -> list[tuple[Path, int]]:
     return out
 
 
-def prune_hf_history(inside: list[Path], yes: bool) -> dict:
+def prune_hf_history(inside: list[Path], yes: bool, only: set[str] | None = None) -> dict:
+    """Delete history entries for project folders inside `inside` (only those named in
+    `only`, when given)."""
     if runtime.job_running():
         raise SystemExit("[clean] a job process is running (lock held) — nothing is deleted now")
     root = (hf_cache_root() / "history").resolve()
     gone, failed, freed = [], [], 0
     for e, size in hf_history_entries(inside):
-        if e.resolve().parent != root:
+        if e.resolve().parent != root or (only is not None and e.name not in only):
             continue
         if yes:
             errs = []

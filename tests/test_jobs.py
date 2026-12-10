@@ -311,3 +311,12 @@ def test_manual_hf_history_clean_is_dry_run_and_scoped(monkeypatch, tmp_path):
     assert jobs.main_clean(["--hf-history"]) and ours.exists()
     jobs.main_clean(["--hf-history", "--yes"])
     assert not ours.exists() and theirs.exists()
+
+
+def test_prune_only_named_entries(monkeypatch, tmp_path):
+    hf = tmp_path / "hfcache"
+    monkeypatch.setenv("HYPERFRAMES_CACHE_DIR", str(hf))
+    old = _hf_entry(hf, "old", REPO / "output" / ".hf" / "title-card-youtube")
+    new = _hf_entry(hf, "new", REPO / "output" / ".hf" / "title-card-youtube")
+    jobs.prune_hf_history([REPO / "output" / ".hf"], yes=True, only={"new"})
+    assert old.exists() and not new.exists()

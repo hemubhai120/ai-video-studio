@@ -234,8 +234,14 @@ def _run_step(step: str, out_dir: Path, env: dict) -> dict:
         bash = find_bash()
         if not bash:
             return {"status": "failed", "reason": "Git Bash not found"}
-        return _log_summary(runtime.run_monitored([bash, "scripts/test_studio.sh"], out_dir / "phase1_selftest.log",
-                                                  env={**env, "PYTHON": sys.executable}, cwd=config.REPO))
+        from studio import jobs
+        hf_out = [config.REPO / "output" / ".hf"]  # the self-test lints output/.hf, so it builds there
+        before = {e.name for e, _ in jobs.hf_history_entries(hf_out)}
+        r = _log_summary(runtime.run_monitored([bash, "scripts/test_studio.sh"], out_dir / "phase1_selftest.log",
+                                               env={**env, "PYTHON": sys.executable}, cwd=config.REPO))
+        new = {e.name for e, _ in jobs.hf_history_entries(hf_out)} - before
+        jobs.prune_hf_history(hf_out, yes=True, only=new)  # only the history this step created
+        return r
     r = _log_summary(_sample_render(out_dir, env))
     if r["status"] == "done" and not r.get("duration_ok"):
         r["status"], r["reason"] = "failed", f"sample video wrong or missing: {r.get('probe')}"
