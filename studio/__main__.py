@@ -12,6 +12,19 @@
   python3 -m studio resume  <storyboard.json> [--from STEP]   continue an interrupted run (state in jobs.json)
   python3 -m studio status  <storyboard.json>     show step states, timings and peak RAM
   python3 -m studio produce <project.json> [--draft]   Phase 1 produce.py under the job lock + memory monitor
+One video at a time (jobs in <data root>/jobs/active, see studio/jobs.py):
+  python3 -m studio job new <slug> [--from FOLDER] [--mode modeb|phase1|raw] [--input FILE ...]
+  python3 -m studio job status | run | resume [--from STEP] | park | unpark <id>
+  python3 -m studio deliver --to <folder> [--video-only]   copy + SHA-256 verify (Downloads, USB, Drive folder)
+  python3 -m studio confirm [--yes]                you have the video: allows deleting the job
+  python3 -m studio clean   --job [--yes]          delete the confirmed job (dry run by default), keep a report
+  python3 -m studio clean   --work [--yes]         delete intermediates/clips/cards of the active job
+  python3 -m studio clean   --reports [--yes]      keep only the newest 20 job reports
+  python3 -m studio clean   --legacy               LIST old projects/renders (never deletes them)
+  python3 -m studio clean   --hf-history [--yes]   HyperFrames' render history of HKstories card builds
+  python3 -m studio keep    <path> --as characters|scripts|assets   copy into keep/ (permanent)
+  python3 -m studio storage                        disk use by category
+
   python3 -m studio clean   <storyboard|project.json> [--yes]   delete the render work/ folder (dry run by default)
   python3 -m studio clean   --tmp [--yes]          delete stale studio_* temp folders
   python3 -m studio bench   [--keep]               benchmark this machine (run it on the laptop)
@@ -90,8 +103,30 @@ def main(argv: list[str]) -> None:
         from studio import bench
         bench.run(keep="--keep" in rest)
         return
+    if cmd == "job":
+        from studio import jobs
+        jobs.main_job(rest)
+        return
+    if cmd == "deliver":
+        from studio import jobs
+        jobs.main_deliver(rest)
+        return
+    if cmd == "confirm":
+        from studio import jobs
+        jobs.main_confirm(rest)
+        return
+    if cmd == "keep":
+        from studio import jobs
+        jobs.main_keep(rest)
+        return
+    if cmd == "storage":
+        from studio import jobs
+        jobs.print_storage()
+        return
     if cmd == "clean":
-        from studio import runtime
+        from studio import jobs, runtime
+        if jobs.main_clean(rest):
+            return
         yes = "--yes" in rest
         if "--tmp" in rest:
             import tempfile

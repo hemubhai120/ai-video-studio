@@ -135,7 +135,8 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
         music.write(mfile, music.ambient(total + 3, mcfg.get("generator_mood", "ocean")), "music",
                     mood=mcfg.get("generator_mood", "ocean"), seconds=round(total + 3, 1))
 
-    renders = config.sub("renders", sb["slug"])
+    from studio import jobs  # inside a job: renders stay in the job folder; otherwise <data>/renders/<slug>
+    renders = jobs.render_dir_for(pdir, sb["slug"])
     thumb = thumb_scene or next(s["id"] for s in sb["scenes"] if s["visual"]["source"] == "generated")
     thumb_img = next(s["visual"]["asset"] for s in sb["scenes"] if s["id"] == thumb)
     project = {

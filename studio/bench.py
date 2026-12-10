@@ -74,6 +74,7 @@ def run(keep: bool = False) -> Path:
     bench_dir = config.sub("bench")
     out = bench_dir / f"run_{stamp}"
     env = {"HKSTORIES_PROFILE": prof["name"]} if prof.get("name") else {}
+    env["HKSTORIES_HF_BUILD_ROOT"] = str(out / "hf")  # card builds stay in the run folder
     info = machine_info()
     results = {}
     need = float((prof.get("memory") or {}).get("min_available_gb_to_start") or 0)
@@ -117,6 +118,8 @@ def run(keep: bool = False) -> Path:
     mf = jf.with_suffix(".md")
     mf.write_text("\n".join(md) + "\n", encoding="utf-8")
     if not keep:
+        from studio import jobs as job_system
+        job_system.prune_hf_history([out], yes=True)  # HyperFrames' undo history of this run's card builds
         shutil.rmtree(out, ignore_errors=True)
     print(f"[bench] report: {mf}")
     if stopped:

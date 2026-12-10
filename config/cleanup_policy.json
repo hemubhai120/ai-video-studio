@@ -1,0 +1,11 @@
+{
+  "_comment": "Cleanup policy for one-video-at-a-time jobs (studio/jobs.py). Override any key under \"cleanup\" in studio.local.json. Legacy projects/renders are never deleted by these rules.",
+  "auto_clean_after_confirm": false,
+  "delete_work_after_render": true,
+  "after_render_paths": ["render/work"],
+  "temporary_paths": ["render/work", "project/clips", "project/cards"],
+  "keep_reports": 20,
+  "max_report_kb": 200,
+  "keep_scripts_in_report": true,
+  "min_free_disk_gb_to_start": 5
+}

@@ -195,4 +195,11 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   checksums in `config/natural_earth.json`, files in `<data root>/library/geo/natural-earth`.
   Use the India point-of-view file (`ne_10m_admin_0_countries_ind`) for India and neighbours.
 - Three.js (MIT) is an npm devDependency, for the 3D documentary style's HyperFrames templates.
+- **One video at a time** (`docs/JOBS.md`, `studio/jobs.py`): `studio job new|run|resume|status`,
+  `deliver --to <folder>` (SHA-256 verified copy), `confirm`, `clean --job|--work|--reports|--hf-history|--legacy`
+  (dry run unless `--yes`), `keep`, `storage`. Jobs live in `<data root>/jobs/active/<id>/`; the final video is
+  deleted only after a verified delivery + confirmation; legacy projects/renders are never deleted.
+- `studio validate [--only env,unit,bench,selftest,sample]` / `validate status`: RAM check before each step,
+  stops at the first problem, verdict PASSED only if all five steps are done. Tests run isolated from the
+  machine (tests/conftest.py: HKSTORIES_PROFILE=none + temp data root).
 - Tests: `python3 -m pytest -q tests` (also run by `scripts/test_studio.sh`).

@@ -13,6 +13,8 @@ moved between a PC and an external HDD and only the setting above changes):
   models/hf/         Hugging Face model cache (HF_HOME)
   renders/<slug>/    final outputs (produce.py output_dir)
   cache/images/      generation cache keyed by model+prompt+seed+size+steps
+  jobs/active/<id>/  the one video being made (studio/jobs.py); jobs/reports/ small reports
+  keep/              things marked permanent with `studio keep` (never cleaned)
 """
 from __future__ import annotations
 

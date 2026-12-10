@@ -266,7 +266,7 @@ def run_pipeline(sb_path: Path, resume: bool = True, from_step: str | None = Non
         return state
 
 
-def produce_monitored(project_json: Path, extra: list[str] | None = None) -> dict:
+def produce_monitored(project_json: Path, extra: list[str] | None = None, log_path: Path | None = None) -> dict:
     """Phase 1 scripts/produce.py under the lock + memory monitor (any project.json).
     The log goes to <data root>/logs/, never into the project folder (which may be in git)."""
     project_json = Path(project_json).resolve()
@@ -274,7 +274,7 @@ def produce_monitored(project_json: Path, extra: list[str] | None = None) -> dic
     env = {"HKSTORIES_PROFILE": prof["name"]} if prof.get("name") else {}
     with JobLock(f"produce {project_json.parent.name}"):
         r = run_monitored([sys.executable, str(config.REPO / "scripts" / "produce.py"), str(project_json),
-                           *(extra or [])], config.sub("logs") / f"produce_{project_json.parent.name}.log",
+                           *(extra or [])], log_path or config.sub("logs") / f"produce_{project_json.parent.name}.log",
                           env=env, cwd=config.REPO)
     print(f"[job] produce: {r['status']} in {r['wall_s']} s, peak {r['peak_rss_gb']} GB (log: {r['log']})")
     return r

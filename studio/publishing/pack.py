@@ -3,7 +3,8 @@
 
 Input : <project>/publish.json   metadata written in the Claude session (title,
         description, tags, hashtags, Instagram caption, thumbnail concept)
-Output: <renders>/<slug>/publish/  video, thumbnail, captions (.srt/.vtt),
+Output: <renders>/<slug>/publish/  thumbnail, captions (.srt/.vtt) (the video is NOT copied:
+        publish_pack.json points at <renders>/<slug>/<slug>.mp4, the single copy),
         youtube.txt, instagram.txt, publish_pack.json, seo_score, checklist.md
 
   python3 -m studio.publishing.pack <data>/projects/<slug>/storyboard.json
@@ -66,10 +67,14 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
              "captions_srt": pdir / "subs" / f"{slug}.{lang}.srt", "captions_vtt": pdir / "subs" / f"{slug}.{lang}.vtt"}
     copied = {}
     for k, f in files.items():
-        if f.exists():
-            dst = out / f.name
-            shutil.copyfile(f, dst)
-            copied[k] = dst
+        if not f.exists():
+            continue
+        if k == "video":  # one copy only: the pack points at the rendered video (no 100+ MB duplicate).
+            copied[k] = f   # an older publish/<slug>.mp4 copy from a previous version is left untouched.
+            continue
+        dst = out / f.name
+        shutil.copyfile(f, dst)
+        copied[k] = dst
     qc = json.loads((pdir / "qc_report.json").read_text(encoding="utf-8")) if (pdir / "qc_report.json").exists() else {}
     score = seo_score(meta, sb.get("format", "shorts"), "captions_srt" in copied, "thumbnail" in copied)
     yt = [meta["title"], "", meta["description"], "", " ".join(meta.get("hashtags", [])), "",
@@ -99,7 +104,7 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
           f"QC: **{qc.get('result', 'not run')}** · SEO (internal): **{score['score']}/100** · "
           f"Approval: **{'APPROVED by ' + approve if approve else 'PENDING — review, then run with --approve'}**", "",
           "## YouTube (Studio → Create → Upload)",
-          f"1. Upload `{files['video'].name}`. Title/description/tags: copy from `youtube.txt`.",
+          f"1. Upload `{files['video'].name}` (next to this `publish` folder). Title/description/tags: copy from `youtube.txt`.",
           f"2. Thumbnail: `{files['thumbnail'].name}`" + (" (Shorts: pick a frame or cover in the mobile app)" if sb.get('format') == 'shorts' else ""),
           f"3. Subtitles → Upload file → `{files['captions_srt'].name}` (Telugu).",
           f"4. Altered or synthetic content: **{meta.get('ai_disclosure_answer', 'Yes')}** — {meta.get('ai_disclosure', '')}",

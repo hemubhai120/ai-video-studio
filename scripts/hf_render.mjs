@@ -2,7 +2,7 @@
 /**
  * Render a HyperFrames template (templates/hyperframes/<name>) to MP4.
  *
- * Copies the template into output/.hf/<name>-<format>/, fills the size and
+ * Copies the template into output/.hf/<name>-<format>/ (or $HKSTORIES_HF_BUILD_ROOT), fills the size and
  * duration placeholders, vendors GSAP + Noto fonts (so renders work offline and
  * deterministically), copies any background image into the build, then runs
  * `hyperframes lint` and `hyperframes render --variables-file`.
@@ -69,7 +69,9 @@ export function buildProject(template, { format = "youtube", duration = 6, vars 
   const fmt = FORMATS[format];
   if (!fmt) throw new Error(`unknown format ${format}`);
   const [w, h, res] = fmt;
-  const build = join(ROOT, "output", ".hf", `${template}-${format}`);
+  // HKSTORIES_HF_BUILD_ROOT: set by `studio job` so a job's card builds stay inside the job folder
+  // (and HyperFrames' render history for them can be removed with the job). Unset = unchanged.
+  const build = join(process.env.HKSTORIES_HF_BUILD_ROOT || join(ROOT, "output", ".hf"), `${template}-${format}`);
   rmSync(build, { recursive: true, force: true });
   mkdirSync(join(build, "fonts"), { recursive: true });
   mkdirSync(join(build, "assets"), { recursive: true });

@@ -130,27 +130,40 @@ With no profile selected, Phase 1 behaves exactly as before.
 
 ## 3. Validate and benchmark the laptop (do this first)
 
-One command runs everything and writes one report:
+Only after setup printed `ALL REQUIRED SETUP STEPS PASSED.` Close the browser and other apps,
+keep the laptop on mains power. Run the steps **one at a time** (recommended on 8 GB):
 
 ```powershell
-.venv\Scripts\python -m studio validate
+.venv\Scripts\python -m studio validate --only env
+.venv\Scripts\python -m studio validate --only unit
+.venv\Scripts\python -m studio validate --only bench
+.venv\Scripts\python -m studio validate --only selftest
+.venv\Scripts\python -m studio validate --only sample
+.venv\Scripts\python -m studio validate status
 ```
 
-It takes about 10–20 minutes and runs one step at a time:
-1. environment checks;
-2. unit tests;
-3. `studio bench`;
-4. the Phase 1 self-test (`scripts/test_studio.sh` through Git Bash);
-5. the 10 s sample rendered with the laptop profile into the data root.
+(`python -m studio validate` without `--only` runs all five in order.)
 
-It records time, peak RAM, the lowest available RAM, failures and warnings.
+| Step | What | Needs free RAM to start (laptop profile) |
+|---|---|---|
+| `env` | tools, FFmpeg features, Node ≥ 22.19, Telugu shaping, Chrome, map data | – |
+| `unit` | `pytest` (isolated from this machine's profile and RAM) | 0.5 GB |
+| `bench` | 10 s sample, 60 s Ken Burns Short, 5 s HyperFrames card | 2.5 GB |
+| `selftest` | Phase 1 self-test (`scripts/test_studio.sh` in Git Bash) | 2.5 GB |
+| `sample` | the 10 s sample rendered with the laptop profile | 2.5 GB |
 
-Send back these three files from `<data root>\validation\`:
-- `validation_<time>.md`
-- `validation_<time>.json`
-- `run_<time>\sample_frame_1.5s.png`
+Rules:
+- Before a step starts, free RAM is checked (waiting up to 60 s for Windows to release memory).
+  If it is still too low, the step is **not run** (`not_run_insufficient_ram`) and nothing is retried.
+- The run stops at the first step that failed, was aborted for low memory or was not run. Nothing
+  continues automatically; fix the cause and run that step again with `--only`.
+- **Verdicts:** `PASSED` only when all five steps finished `done` (on an unmodified commit);
+  `FAILED` when a step failed; otherwise `INCOMPLETE` (also for a single-step run). Exit code 0 / 1 / 2.
+- `validate status` combines the latest result of each step, only from the same commit, profile and
+  computer, and writes `status_<time>.md`.
 
-Your home-folder path and user name are replaced with `~` and `<user>` in the report. Nothing is uploaded automatically.
+Send back from `<data root>\validation\`: the newest `status_<time>.md`, plus `validation_<time>.md`
+of any step that did not finish `done`. Paths and your user name are redacted. Nothing is uploaded.
 
 To benchmark on its own:
 
@@ -182,28 +195,25 @@ Reasons the laptop will differ:
 4. **Different tools.** The Windows FFmpeg (Gyan) build differs from the Linux one, and so does Chrome. HyperFrames may use the Intel GPU for WebGL, which could make 3D scenes *faster* than the cloud's software rendering.
 5. **Memory pressure behaves differently.** Windows starts paging earlier, so memory pressure shows up as slowness before any error.
 
-## 4. Everyday use
+## 4. Everyday use: one video at a time
+
+See `docs/JOBS.md` for details. The short version:
 
 ```powershell
-.venv\Scripts\python -m studio all     $env:USERPROFILE\HKstories-data-test\projects\<slug>\storyboard.json   # full Mode 2 run
-.venv\Scripts\python -m studio status  ...\storyboard.json        # step states, times, peak RAM
-.venv\Scripts\python -m studio resume  ...\storyboard.json        # continue after a crash / low memory / reboot
-.venv\Scripts\python -m studio resume  ...\storyboard.json --from render   # redo from a step
-.venv\Scripts\python -m studio produce projects\sample-10s\project.json    # any Phase 1 project, monitored
-.venv\Scripts\python -m studio clean   ...\storyboard.json        # dry run: shows what would be deleted
-.venv\Scripts\python -m studio clean   ...\storyboard.json --yes  # delete the render's work\ folder
-.venv\Scripts\python -m studio clean   --tmp --yes                # stale studio_* temp folders (> 24 h)
+.venv\Scripts\python -m studio job new my-video --from <folder with storyboard.json or project.json>
+.venv\Scripts\python -m studio job run          # renders inside the job folder; resume the same way
+.venv\Scripts\python -m studio deliver --to "$env:USERPROFILE\Downloads"      # copy + SHA-256 check
+.venv\Scripts\python -m studio confirm          # type the job id: you have the video
+.venv\Scripts\python -m studio clean --job      # dry run: what would be deleted
+.venv\Scripts\python -m studio clean --job --yes
+.venv\Scripts\python -m studio storage          # disk use by category
 ```
 
-**Recovery.**
-- Each step's state is saved to `<project>\jobs.json` after every step, with an atomic write.
-- Each step's log is saved in `<project>\logs\` (Mode 2), or `<data root>\logs\produce_<project>.log` for `studio produce`.
-- `resume` skips finished steps. If `storyboard.json` or `claims.json` changed, it runs every step again; each step still skips outputs it already has, so this is cheap.
-
-**Cleanup.**
-- It only deletes render `work\` folders inside the data root or `output\`, and the pipeline's own `studio_*` temp folders.
-- It is a dry run unless you pass `--yes`.
-- It never follows links, and it refuses to run while a job holds the lock.
+- Only one job is active. After a crash, reboot or low-memory stop, `studio job status` shows it and
+  `studio job resume` continues from the step that did not finish.
+- The final video is deleted only after a verified delivery **and** your confirmation.
+- Your older projects and renders (`projects\`, `renders\`, `output\`) are never deleted;
+  `studio clean --legacy` only lists them.
 
 **AI images (2D cinematic style).**
 - The laptop never generates them: `studio images` lists the missing files and stops.

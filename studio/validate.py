@@ -123,7 +123,10 @@ def _sample_render(out_dir: Path, env: dict) -> dict:
     pj.write_text(json.dumps(src, ensure_ascii=False, indent=1), encoding="utf-8")
     with runtime.JobLock("validate sample render"):
         r = runtime.run_monitored([sys.executable, str(config.REPO / "scripts" / "produce.py"), str(pj)],
-                                  out_dir / "sample_render.log", env=env, cwd=config.REPO)
+                                  out_dir / "sample_render.log", env={**env, "HKSTORIES_HF_BUILD_ROOT": str(pdir / "hf")},
+                                  cwd=config.REPO)
+    from studio import jobs
+    jobs.prune_hf_history([pdir], yes=True)  # HyperFrames' undo history of this card build
     final = out_dir / "sample" / "validation-sample-10s.mp4"
     if final.exists():
         rc, info = _cmd(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_name,width,height",
