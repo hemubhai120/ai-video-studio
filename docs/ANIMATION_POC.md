@@ -30,8 +30,7 @@ new timelines on the same rig. A human character needs its own rig (head/torso/l
 visemes for talking) — same technique, more drawing work (see char3d for an IK example).
 
 ## Lip-sync for an on-screen speaking presenter (hook)
-Mouth shapes can be driven by the narration's loudness envelope (no download), or by Rhubarb Lip Sync
-(MIT licence, ~20 MB binary, language-independent "phonetic" mode) — not installed yet; ask first.
+Integrated: **Rhubarb Lip Sync 1.13.0** (`scripts/lipsync.py`), see the next section.
 
 ## Other engines checked (licences)
 | Tool | Licence / cost | Fit here |
@@ -51,3 +50,27 @@ Mouth shapes can be driven by the narration's loudness envelope (no download), o
 - Cue times for this line were estimated from the line's pauses + letter positions; Whisper word timing
   for Telugu is currently unreliable in this container (it mis-recognises even known-good audio).
 - Each new kind of action is hand-built animation code (reusable once made).
+
+## Rhubarb Lip Sync (mouth shapes) — integrated
+- Licence: MIT (bundled LICENSE.md); dependencies Boost, BSD, CMU/Flite BSD-style. Commercial use allowed;
+  the output (mouth timings) is yours. Not committed to the repo.
+- Platforms: official builds for Windows, macOS and Linux. Not yet run on the Windows laptop.
+- Install: extract the official release folder into `<data root>/tools/` (e.g.
+  `tools/Rhubarb-Lip-Sync-1.13.0-Windows/rhubarb.exe`, from the GitHub releases page), or set
+  `HKSTORIES_RHUBARB` to the executable. In this cloud container GitHub is blocked, so the official Linux
+  build was taken from the npm package `rhubarb-lip-sync@0.0.1-alfa-3` (it contains the unmodified
+  `Rhubarb-Lip-Sync-1.13.0-Linux` folder; binary sha256 `03e82c9c…7ef7dc2`). That checksum could not be
+  compared with GitHub's release from here.
+- Use: `python3 scripts/lipsync.py voice.wav --offset 0.3 -o mouth.json` → `[[t, shape]]`, shapes A–H/X;
+  `-r phonetic` (language-independent; works on Telugu, approximate visemes). ~2 s for 17 s of audio.
+
+## Chilli 2D presenter sample (`presenter2d`, `poc/chilli_sample_build.py`)
+- Template `templates/hyperframes/presenter2d`: rigged 2D presenter in a kitchen (IK arms, head tilt,
+  eyes/lids/brows, mouth shapes A–H/X + smile, red face, sweat, tears, flames, steam, fanning), props
+  (chillies, water glass, milk glass with draining liquid), explanation bubble (tongue receptors, capsaicin,
+  water drops vs milk proteins) and Telugu labels. Vars: `mouth`, `actions` [{t, do}], `labels`.
+- Build: `python3 poc/chilli_sample_build.py <narration.wav>` → `data/poc/chilli-sample/render/`
+  (cut lines s14+s15 = 71.10–87.70 s, Rhubarb, render, synthesised SFX + music, subtitles, produce.py).
+- Result: 18.9 s, 1080×1920, 30 fps, H.264 High yuv420p, AAC 48 kHz stereo 192k, -14.1 LUFS,
+  true peak -0.7 dBTP. Lip-sync 2.1 s, animation render 32.3 s, produce 21.9 s (4 vCPU).
+- Action times are hand-placed on the narration's phrase pauses (Whisper Telugu timing is unreliable here).
