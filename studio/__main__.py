@@ -9,6 +9,8 @@
   python3 -m studio voice   <storyboard.json> full FILE --source own|ai [--tool ElevenLabs] [--test]
                                    check that FILE (one voiceover of the whole script) covers every line and
                                    cut it into one piece per scene (Whisper, on this computer)
+  python3 -m studio voice   <storyboard.json> full-again [--pauses-only]   check the same file again
+                                   (--pauses-only: low memory, cuts by pauses, no word check)
   python3 -m studio voice   <storyboard.json> full-accept [--force]  use those pieces as the scene takes
   python3 -m studio build   <storyboard.json>     parallax clips, cards, subtitles, music -> project.json
   python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
@@ -188,7 +190,12 @@ def main(argv: list[str]) -> None:
             from studio import runtime
             with runtime.JobLock(f"full voiceover check {sb.parent.name}"):
                 fullvoice.stage(sb.parent, Path(rest[2]), src, tool, "--test" in rest)
-                fullvoice.print_report(fullvoice.analyse(sb))
+                fullvoice.print_report(fullvoice.analyse(sb, method="pauses" if "--pauses-only" in rest else "words"))
+        elif action == "full-again":
+            from studio.production import fullvoice
+            from studio import runtime
+            with runtime.JobLock(f"full voiceover check {sb.parent.name}"):
+                fullvoice.print_report(fullvoice.analyse(sb, method="pauses" if "--pauses-only" in rest else "words"))
         elif action == "full-accept":
             from studio.production import fullvoice
             for r in fullvoice.accept(sb, force="--force" in rest):

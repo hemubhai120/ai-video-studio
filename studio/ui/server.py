@@ -182,7 +182,7 @@ def full_summary(job: jobs.Job, pdir: Path) -> dict | None:
     if not rep:
         return None
     out = {k: rep.get(k) for k in ("status", "file", "source", "tool", "test", "seconds", "coverage", "counts",
-                                   "scenes", "error", "all_covered", "transcribe", "forced")}
+                                   "scenes", "error", "all_covered", "transcribe", "forced", "method", "low_memory")}
     out["running"] = running
     if rep.get("status") in ("queued", "transcribing") and not running:
         # the check process ended without writing a result (killed, crashed)
@@ -237,6 +237,19 @@ def start_run(job: jobs.Job) -> dict:
                job=job.id, started=time.time(), log=log)
     fh.close()
     return {"started": True, "preview": not meta["publishable"], "reasons": meta["reasons"]}
+
+
+def _start_full(job: jobs.Job, sbp: Path, method: str) -> None:
+    log = sbp.parent / fullvoice.FULL_DIR / "analyse.log"
+    cmd = [sys.executable, "-m", "studio.production.fullvoice", "analyse", str(sbp)]
+    if method == "pauses":
+        cmd.append("--pauses-only")
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", **runtime.UTF8_ENV}
+    fh = open(log, "w", encoding="utf-8")
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+    FULL.update(proc=_spawn(cmd, cwd=config.REPO, stdout=fh, stderr=subprocess.STDOUT, env=env,
+                            creationflags=flags), job=job.id, started=time.time(), log=log)
+    fh.close()
 
 
 def progress(job: jobs.Job) -> dict:
@@ -491,15 +504,26 @@ def create_app(port: int = 8765) -> FastAPI:
             _cli(fullvoice.stage, sbp.parent, held / tmp.name, voice_source, tool, test in ("1", "true", "yes"))
         finally:
             shutil.rmtree(held, ignore_errors=True)
-        log = sbp.parent / fullvoice.FULL_DIR / "analyse.log"
-        cmd = [sys.executable, "-m", "studio.production.fullvoice", "analyse", str(sbp)]
-        env = {**os.environ, "PYTHONUNBUFFERED": "1", **runtime.UTF8_ENV}
-        fh = open(log, "w", encoding="utf-8")
-        flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
-        FULL.update(proc=_spawn(cmd, cwd=config.REPO, stdout=fh, stderr=subprocess.STDOUT, env=env,
-                                creationflags=flags), job=job.id, started=time.time(), log=log)
-        fh.close()
+        _start_full(job, sbp, "words")
         return {"started": True, "file": tmp.name, "bytes": size}
+
+    @app.post("/api/full/again")
+    async def full_again(request: Request):
+        """Check the already uploaded voiceover again: method 'words' (Whisper, after closing other
+        programs) or 'pauses' (cut by pauses only — little memory, no word check)."""
+        job = _job()
+        _busy()
+        if runtime.job_running():
+            raise UIError("Another studio process holds the one-job lock. Wait for it to finish.", 409)
+        sbp, _ = _sb(job)
+        rep = fullvoice.load_report(sbp.parent)
+        if not rep or rep.get("status") == "accepted" or not any((sbp.parent / fullvoice.FULL_DIR).glob("source.*")):
+            raise UIError("Upload the voiceover file first.")
+        method = (await request.json()).get("method", "words")
+        if method not in ("words", "pauses"):
+            raise UIError("method must be 'words' or 'pauses'")
+        _start_full(job, sbp, method)
+        return {"started": True, "method": method}
 
     @app.get("/api/full")
     def full_state():

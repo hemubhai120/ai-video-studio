@@ -398,33 +398,58 @@ function startFullPoll() {
   };
   fullPoll = setInterval(tick, 2000); tick();
 }
-const COV = {ok: ["ok", "covered"], check: ["warn", "check"], missing: ["bad", "missing"]};
+const COV = {ok: ["ok", "covered"], check: ["warn", "check"], missing: ["bad", "missing"], unchecked: ["info", "not checked"]};
+async function fullAgain(method) {
+  $("full-msg").className = "msg"; $("full-msg").textContent = method === "pauses" ? "Cutting by pauses…" : "Checking again…";
+  try { await post("/api/full/again", {method}); startFullPoll(); }
+  catch (e) { $("full-msg").className = "msg err"; $("full-msg").textContent = e.message; }
+}
+function againButtons(f) {
+  return `<div class="row" style="margin-top:8px">
+    <button id="btn-again-words">Check again (word check)</button>
+    <button id="btn-again-pauses">Cut by pauses only (little memory, no word check)</button></div>
+    <p class="small">Same file, no new upload. "Cut by pauses only" puts each cut in the pause nearest to where the line should start; it cannot tell whether a line is missing, so you must listen to every piece.</p>`;
+}
+function bindAgain() {
+  if ($("btn-again-words")) $("btn-again-words").onclick = () => fullAgain("words");
+  if ($("btn-again-pauses")) $("btn-again-pauses").onclick = () => fullAgain("pauses");
+}
 function renderFull(f) {
   const log = $("full-log");
   if (!f || !f.status) { $("full-res").innerHTML = ""; return; }
   if (f.running) {
     $("full-msg").className = "msg"; $("full-msg").textContent = `Checking ${f.file}… transcribing on this computer (${Math.round(f.elapsed_s || 0)} s; about 1–3 minutes for a 2-minute voiceover on the laptop).`;
-    log.classList.remove("hidden"); log.textContent = (f.log || []).join("\n");
+    log.textContent = (f.log || []).join("\n"); log.classList.toggle("hidden", !log.textContent.trim());
   } else log.classList.add("hidden");
-  if (f.status === "failed") { $("full-msg").className = "msg err"; $("full-msg").textContent = "The check failed: " + (f.error || "see the log"); log.classList.remove("hidden"); log.textContent = (f.log || []).join("\n"); }
+  if (f.status === "failed") {
+    $("full-msg").className = "msg err";
+    $("full-msg").textContent = f.low_memory
+      ? `Not enough free memory for the word check: ${f.low_memory.free_gb} GB free, ${f.low_memory.need_gb} GB needed (the same safety limit as producing the video). Close other programs — browser tabs, apps — and press "Check again", or use "Cut by pauses only".`
+      : "The check failed: " + (f.error || "see the log");
+    log.textContent = (f.log || []).join("\n"); log.classList.toggle("hidden", !log.textContent.trim() || !!f.low_memory);
+    $("full-res").innerHTML = f.running ? "" : againButtons(f); bindAgain(); return;
+  }
   if (!["analysed", "accepted"].includes(f.status)) { $("full-res").innerHTML = ""; return; }
   const c = f.counts || {};
   const src = f.source === "ai" ? `AI voice (${esc(f.tool || "")})` : "own voice";
+  const paused = f.method === "pauses";
   if (f.status === "accepted") { $("full-msg").className = "msg ok"; $("full-msg").textContent = `Submitted: ${f.file} (${src}) is now the narration of all lines. Listen to each line below and verify it.`; }
   else { $("full-msg").className = f.all_covered ? "msg ok" : "msg warn";
-         $("full-msg").textContent = f.all_covered ? `All ${f.scenes.length} lines found in ${f.file} (${src}${f.test ? ", TEST" : ""}). Listen to the pieces, then submit.`
+         if (paused) { $("full-msg").className = "msg warn"; $("full-msg").textContent = `Cut by pauses only — the words were NOT checked. Listen to all ${f.scenes.length} pieces: each must hold exactly its line.`; }
+         else $("full-msg").textContent = f.all_covered ? `All ${f.scenes.length} lines found in ${f.file} (${src}${f.test ? ", TEST" : ""}). Listen to the pieces, then submit.`
            : `${c.ok || 0} of ${f.scenes.length} lines found; ${c.check || 0} to check, ${c.missing || 0} missing. Listen to the flagged lines.`; }
-  const rows = f.scenes.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td><span class="pill ${COV[r.status][0]}">${COV[r.status][1]}</span> ${Math.round(r.coverage * 100)} %</td>
+  const rows = f.scenes.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td><span class="pill ${COV[r.status][0]}">${COV[r.status][1]}</span> ${r.coverage === null ? "" : Math.round(r.coverage * 100) + " %"}</td>
     <td>${r.start.toFixed(1)}–${r.end.toFixed(1)} s${r.at_pause ? "" : ' <span class="pill warn" title="no pause found here">cut</span>'}</td>
     <td class="te small">${r.missing_words.length ? "not recognised: " + esc(r.missing_words.slice(0, 10).join(" ")) : ""}</td>
     <td>${f.status === "analysed" ? `<audio controls preload="none" src="/api/full/${r.id}/audio?v=${Date.now()}"></audio>` : ""}</td></tr>`).join("");
-  const flagged = (c.check || 0) + (c.missing || 0);
-  $("full-res").innerHTML = `<p class="small">Overall ${Math.round((f.coverage || 0) * 100)} % of the script's letters recognised. Recognition of Telugu is not perfect — a word marked "not recognised" may still be spoken correctly: listen to it.</p>
+  const flagged = (c.check || 0) + (c.missing || 0) + (c.unchecked || 0);
+  $("full-res").innerHTML = (paused ? `<p class="small">No word check was done (cut by pauses only).</p>` : `<p class="small">Overall ${Math.round((f.coverage || 0) * 100)} % of the script's letters recognised. Recognition of Telugu is not perfect — a word marked "not recognised" may still be spoken correctly: listen to it.</p>`) + `
     <table class="cov"><tr><th>#</th><th>scene</th><th>coverage</th><th>piece</th><th>words</th><th>listen</th></tr>${rows}</table>` +
     (f.status === "analysed" ? `<div class="row" style="margin-top:10px">
-      ${flagged ? `<label style="margin:0;color:var(--ink)"><input type="checkbox" id="full-force"> I listened to the flagged lines — the words are spoken</label>` : ""}
+      ${flagged ? `<label style="margin:0;color:var(--ink)"><input type="checkbox" id="full-force"> ${paused ? "I listened to every piece — each holds exactly its line" : "I listened to the flagged lines — the words are spoken"}</label>` : ""}
       <button class="primary" id="btn-full-ok">Submit — use these pieces for all ${f.scenes.length} lines</button></div>
-      <p class="small">This replaces the current take of every line. Lines that are really missing: fix the voiceover and upload it again, or switch to "Line by line" afterwards and record just those lines.</p>` : "");
+      <p class="small">This replaces the current take of every line. Lines that are really missing: fix the voiceover and upload it again, or switch to "Line by line" afterwards and record just those lines.</p>` + againButtons(f) : "");
+  bindAgain();
   const b = $("btn-full-ok");
   if (b) b.onclick = async () => {
     const force = !!($("full-force") && $("full-force").checked);

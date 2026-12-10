@@ -86,6 +86,15 @@ def test_cut_still_in_pause_when_a_scene_is_not_recognised(tmp_path):
     assert spans[1][1] - 0.2 < pieces[2]["start"] < spans[2][0]
 
 
+def test_pause_cuts_without_transcript(tmp_path):
+    sb = {"scenes": SB["scenes"] + [{"id": "d", "narration": "ఎనిమిది చేతులు. ప్రతి చేతికి మెదడు."}]}
+    _, spans, total = fake_words(sb)
+    f = voiceover(tmp_path / "vo.wav", spans, total)
+    pieces = fullvoice.pause_cuts(sb, fullvoice.duration(f), fullvoice.silences(f))
+    for i in range(1, len(spans)):
+        assert spans[i - 1][1] < pieces[i]["start"] < spans[i][0], (pieces, spans)
+
+
 # ------------------------------------------------------------------ UI flow
 @pytest.fixture
 def sync_spawn(monkeypatch):
@@ -98,7 +107,11 @@ def sync_spawn(monkeypatch):
 
     def spawn(cmd, **kw):
         assert cmd[2:4] == ["studio.production.fullvoice", "analyse"]
-        fullvoice.analyse(Path(cmd[4]), words=state["words"])
+        method = "pauses" if "--pauses-only" in cmd else "words"
+        try:
+            fullvoice.analyse(Path(cmd[4]), words=None if method == "pauses" else state["words"], method=method)
+        except SystemExit:
+            pass                                   # the real process exits with an error; the report says why
         return Done()
     monkeypatch.setattr(server, "_spawn", spawn)
     return state
@@ -193,6 +206,26 @@ def test_changed_voice_source_cancels_confirmation(client, job, tmp_path, sync_s
     assert r.status_code == 400
 
 
+def test_low_memory_then_cut_by_pauses(client, job, tmp_path, sync_spawn, monkeypatch):
+    from studio import runtime
+    monkeypatch.setattr(runtime, "wait_for_memory", lambda need, **kw: (False, 1.0))
+    sb = json.loads(job.entry().read_text(encoding="utf-8"))
+    assert upload_full(client, tmp_path, sync_spawn, sb).status_code == 200
+    sync_spawn["words"] = None                     # force the real transcription path -> RAM check
+    assert client.post("/api/full/again", json={"method": "words"}, headers=H).status_code == 200
+    f = client.get("/api/full").json()
+    assert f["status"] == "failed" and f["low_memory"]["free_gb"] == 1.0 and "Check again" in f["error"]
+    # same file, no word check, little memory
+    assert client.post("/api/full/again", json={"method": "pauses"}, headers=H).status_code == 200
+    f = client.get("/api/full").json()
+    assert f["status"] == "analysed" and f["method"] == "pauses" and f["counts"]["unchecked"] == 2
+    r = client.post("/api/full/accept", json={}, headers=H)
+    assert r.status_code == 400 and "listen to every piece" in r.json()["error"]
+    assert client.post("/api/full/accept", json={"force": True}, headers=H).status_code == 200
+    assert provenance.status(job.project, ["s01", "s02"]) == {"s01": "full", "s02": "full"}
+    assert client.post("/api/full/again", json={"method": "pauses"}, headers=H).status_code == 400   # accepted
+
+
 def test_full_check_refused_while_production_runs(client, job, tmp_path, sync_spawn, monkeypatch):
     monkeypatch.setattr(server, "_running", lambda: True)
     sb = json.loads(job.entry().read_text(encoding="utf-8"))
@@ -205,7 +238,7 @@ def test_cli_full_and_accept(job, tmp_path, monkeypatch, capsys):
     words, spans, total = fake_words(sb)
     f = voiceover(tmp_path / "vo.wav", spans, total)
     real = fullvoice.analyse
-    monkeypatch.setattr(fullvoice, "analyse", lambda p, words_=None, model="small": real(p, words=words))
+    monkeypatch.setattr(fullvoice, "analyse", lambda p, words_=None, model="small", method="words": real(p, words=words))
     from studio import __main__ as cli
     cli.main(["voice", str(sbp), "full", str(f), "--source", "own"])
     assert "ok 2" in capsys.readouterr().out

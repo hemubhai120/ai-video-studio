@@ -20,8 +20,16 @@ order, "check" when only part was, "missing" when (almost) nothing was. Always l
 the pieces; you still verify each line yourself before the final confirmation.
 Nothing is sent anywhere; the transcription runs on this computer.
 
+Low memory: the word check needs the profile's free-RAM minimum (2.5 GB on the laptop).
+If that is not free, "cut by pauses only" (method "pauses") needs almost no memory: it
+places the cuts in the pauses that best match where each line should start (by its share
+of the script's letters). It CANNOT tell whether a line is missing — every line is
+"not checked" and you must listen to all pieces before submitting.
+
   python -m studio voice <storyboard.json> script                 # the whole script to copy
   python -m studio voice <storyboard.json> full <file> --source own|ai [--tool ElevenLabs] [--test]
+  python -m studio voice <storyboard.json> full <file> ... --pauses-only   # low memory: no word check
+  python -m studio voice <storyboard.json> full-again [--pauses-only]       # same file, check again
   python -m studio voice <storyboard.json> full-accept [--force]  # apply the pieces to the scenes
 """
 from __future__ import annotations
@@ -227,6 +235,78 @@ def cut_points(al: dict, total: float, sil: list[tuple[float, float]]) -> list[d
             for i, sc in enumerate(scenes)]
 
 
+def speech_map(total: float, sil: list[tuple[float, float]]):
+    """Convert 'speech time' (the file without its pauses) to file time."""
+    segs, t = [], 0.0                     # (file_start, file_end) of every stretch of speech
+    for a, b in sorted(sil):
+        if a > t:
+            segs.append((t, a))
+        t = max(t, b)
+    if t < total:
+        segs.append((t, total))
+    speech = sum(b - a for a, b in segs)
+
+    def to_file(x: float) -> float:
+        for a, b in segs:
+            if x <= b - a:
+                return a + x
+            x -= b - a
+        return total
+    return speech, to_file
+
+
+def pause_cuts(sb: dict, total: float, sil: list[tuple[float, float]], min_pause: float = 0.25) -> list[dict]:
+    """Cuts WITHOUT a transcript: line j should start after its share of the script's letters
+    (measured in speech time, so pauses do not shift the estimate). Choose one pause per
+    boundary, in order, maximising (pause length) minus (distance from the estimate)^2
+    (dynamic programming). Every line gets status 'unchecked'."""
+    scenes = sb["scenes"]
+    n = len(scenes)
+    chars = [max(len(_norm(s["narration"])), 1) for s in scenes]
+    inner = [(a, b) for a, b in sil if a > 0.05 and b < total - 0.05]     # not the lead-in / tail
+    cand = [x for x in inner if x[1] - x[0] >= min_pause]
+    if len(cand) < n - 1:
+        cand = inner
+    speech, to_file = speech_map(total, sil)
+    est, acc = [], 0
+    for c in chars[:-1]:
+        acc += c
+        est.append(to_file(speech * acc / sum(chars)))
+    sigma = max(2.0, 0.05 * total)
+    mids = [(a + b) / 2 for a, b in cand]
+    m = len(cand)
+    if m < n - 1:                       # not enough pauses: cut at the estimates
+        cuts = est
+        snapped = [False] * (n - 1)
+    else:
+        def score(j, i):
+            return 3.0 * min(cand[i][1] - cand[i][0], 1.5) - ((mids[i] - est[j]) / sigma) ** 2
+        NEG = float("-inf")
+        dp = [[NEG] * m for _ in range(n - 1)]
+        back = [[-1] * m for _ in range(n - 1)]
+        for i in range(m):
+            dp[0][i] = score(0, i)
+        for j in range(1, n - 1):
+            best, arg = NEG, -1
+            for i in range(m):
+                if i - 1 >= 0 and dp[j - 1][i - 1] > best:
+                    best, arg = dp[j - 1][i - 1], i - 1
+                if best > NEG:
+                    dp[j][i] = best + score(j, i)
+                    back[j][i] = arg
+        i = max(range(m), key=lambda k: dp[n - 2][k])
+        idx = []
+        for j in range(n - 2, -1, -1):
+            idx.append(i)
+            i = back[j][i]
+        idx.reverse()
+        cuts = [round(mids[i], 3) for i in idx]
+        snapped = [True] * (n - 1)
+    bounds = [0.0] + [round(c, 3) for c in cuts] + [total]
+    return [{"id": s["id"], "start": bounds[k], "end": bounds[k + 1], "at_pause": True if k == 0 else snapped[k - 1]}
+            for k, s in enumerate(scenes)]
+
+
 def split(media: Path, pieces: list[dict], out_dir: Path) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -292,11 +372,20 @@ def _prompt(sb: dict) -> str:
     return ", ".join(out)
 
 
+class LowMemory(SystemExit):
+    def __init__(self, need: float, free: float):
+        self.need, self.free = need, free
+        super().__init__(f"[fullvoice] only {free:.1f} GB RAM free — the word check (Whisper) needs {need:.1f} GB "
+                         "free. Close other programs (browser tabs, apps) and press 'Check again', or use 'Cut by "
+                         "pauses only' (needs little memory, but cannot check the words)")
+
+
 def _transcribe_monitored(pdir: Path, src: Path, out: Path, model: str, prompt: str, language: str) -> dict:
     from studio import runtime
-    ok, av = runtime.wait_for_memory(runtime._mem_cfg()["min_available_gb_to_start"], wait_s=60)
+    need = runtime._mem_cfg()["min_available_gb_to_start"]
+    ok, av = runtime.wait_for_memory(need, wait_s=30)
     if not ok:
-        raise SystemExit(f"[fullvoice] only {av:.1f} GB RAM free — close other programs and try again")
+        raise LowMemory(need, av)
     res = runtime.run_monitored([sys.executable, "-m", "studio.production.fullvoice", "transcribe", str(src),
                                  str(out), "--model", model, "--prompt", prompt, "--language", language],
                                 _dir(pdir) / "transcribe.log", cwd=config.REPO)
@@ -306,8 +395,9 @@ def _transcribe_monitored(pdir: Path, src: Path, out: Path, model: str, prompt: 
     return {k: res[k] for k in ("status", "wall_s", "peak_rss_gb", "min_available_gb")}
 
 
-def analyse(sb_path: Path, words: list[dict] | None = None, model: str = "small") -> dict:
-    """Transcribe (unless words are given), align, cut at pauses, write the pieces and the report."""
+def analyse(sb_path: Path, words: list[dict] | None = None, model: str = "small", method: str = "words") -> dict:
+    """Transcribe (unless words are given), align, cut at pauses, write the pieces and the report.
+    method "pauses": no transcription — cut by pauses only (low memory), every line 'unchecked'."""
     from studio import runtime
     sb = json.loads(sb_path.read_text(encoding="utf-8"))
     pdir = sb_path.parent
@@ -318,9 +408,24 @@ def analyse(sb_path: Path, words: list[dict] | None = None, model: str = "small"
     if src is None:
         raise SystemExit("[fullvoice] the full voiceover file is missing")
     total = duration(src)
-    rep.update(status="transcribing", seconds=round(total, 2), started=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    for k in ("error", "low_memory", "scenes", "counts", "coverage", "transcribe", "transcribe_retry"):
+        rep.pop(k, None)
+    rep.update(status="transcribing" if method == "words" else "cutting", method=method, seconds=round(total, 2),
+               started=time.strftime("%Y-%m-%dT%H:%M:%S"))
     _write(report_path(pdir), rep)
     try:
+        if method == "pauses":
+            pieces = pause_cuts(sb, total, silences(src))
+            split(src, pieces, _dir(pdir) / "pending")
+            rows = [{"id": pc["id"], "coverage": None, "status": "unchecked", "missing_words": [],
+                     "words": len(s["narration"].split()), "start": pc["start"], "end": pc["end"],
+                     "seconds": round(pc["end"] - pc["start"], 2), "at_pause": pc["at_pause"]}
+                    for pc, s in zip(pieces, sb["scenes"])]
+            rep.update(status="analysed", scenes=rows, counts={"ok": 0, "check": 0, "missing": 0,
+                                                              "unchecked": len(rows)},
+                       coverage=None, all_covered=False, finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
+            _write(report_path(pdir), rep)
+            return rep
         if words is None:
             out = _dir(pdir) / "transcript.json"
             lang, prompt = sb.get("language", "te"), _prompt(sb)
@@ -351,6 +456,8 @@ def analyse(sb_path: Path, words: list[dict] | None = None, model: str = "small"
                    finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
     except BaseException as e:
         rep.update(status="failed", error=str(e.code if isinstance(e, SystemExit) else e))
+        if isinstance(e, LowMemory):
+            rep["low_memory"] = {"need_gb": e.need, "free_gb": round(e.free, 2)}
         _write(report_path(pdir), rep)
         raise
     _write(report_path(pdir), rep)
@@ -370,6 +477,9 @@ def accept(sb_path: Path, force: bool = False) -> list[dict]:
     if [r["id"] for r in rep["scenes"]] != voice.scene_ids(sb):
         raise SystemExit("[fullvoice] the storyboard changed after the check — upload the voiceover again")
     bad = [r["id"] for r in rep["scenes"] if r["status"] != "ok"]
+    if bad and not force and rep.get("method") == "pauses":
+        raise SystemExit("[fullvoice] cut by pauses only: no line was checked — listen to every piece, then "
+                         "accept (force)")
     if bad and not force:
         raise SystemExit("[fullvoice] not all lines were found in the voiceover: " + ", ".join(bad)
                          + " — listen to them; if the words are there, accept anyway (force), otherwise fix the "
@@ -410,6 +520,7 @@ def main(argv: list[str] | None = None) -> None:
     a = sub.add_parser("analyse")
     a.add_argument("storyboard", type=Path)
     a.add_argument("--model", default="small")
+    a.add_argument("--pauses-only", action="store_true")
     args = ap.parse_args(argv)
     if args.cmd == "transcribe":
         words = transcribe(args.media, args.model, args.language, args.prompt or None)
@@ -418,18 +529,23 @@ def main(argv: list[str] | None = None) -> None:
     else:
         from studio import runtime
         with runtime.JobLock(f"full voiceover check {args.storyboard.parent.name}"):
-            rep = analyse(args.storyboard.resolve(), model=args.model)
+            rep = analyse(args.storyboard.resolve(), model=args.model,
+                          method="pauses" if args.pauses_only else "words")
         print_report(rep)
 
 
 def print_report(rep: dict) -> None:
-    print(f"[fullvoice] {rep['file']} · {rep.get('seconds')} s · overall {rep.get('coverage', 0) * 100:.0f} % recognised")
+    cov = rep.get("coverage")
+    print(f"[fullvoice] {rep['file']} · {rep.get('seconds')} s · "
+          + (f"overall {cov * 100:.0f} % recognised" if cov is not None else "cut by pauses only — NOT checked"))
     for r in rep.get("scenes", []):
         miss = f" · not found: {' '.join(r['missing_words'][:8])}" if r["missing_words"] else ""
-        print(f"  {r['id']:<14} {r['status']:<8} {r['coverage'] * 100:5.0f} %  {r['start']:7.2f}–{r['end']:7.2f} s{miss}")
+        pc = f"{r['coverage'] * 100:5.0f} %" if r["coverage"] is not None else "    — "
+        print(f"  {r['id']:<14} {r['status']:<9} {pc}  {r['start']:7.2f}–{r['end']:7.2f} s{miss}")
     c = rep.get("counts", {})
     print(f"[fullvoice] ok {c.get('ok', 0)} · check {c.get('check', 0)} · missing {c.get('missing', 0)}"
-          " — listen to the pieces in fullvoice/pending/, then: studio voice <sb> full-accept [--force]")
+          + (f" · not checked {c['unchecked']}" if c.get("unchecked") else "")
+          + " — listen to the pieces in fullvoice/pending/, then: studio voice <sb> full-accept [--force]")
 
 
 if __name__ == "__main__":
