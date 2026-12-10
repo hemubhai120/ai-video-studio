@@ -174,3 +174,16 @@ Same character, clothing, kitchen, palette and style; narration still only the s
   masked by the voice in the final mix and are silent; all gulps are still visible).
 - `poc/checks/timing_report.py` writes one timeline (narration, subtitles, actions with timing source,
   effects, music) plus the audio facts (source hash, sample identity, loudness, measured ducking).
+
+## Full video (after v6 approval)
+
+`python3 poc/chilli_full_build.py [--plan-only]` builds all 16 lines (narration 94.03 s, clip 102.4 s) into
+`<data root>/poc/chilli-full/` with the approved v6 rig. Cold open (bite) before the first word (T0 4.75 s); the user's
+recording is the only voice, sample-identical, no inserted pauses. s14+s15 reuse the approved sample plan
+(`chilli_sample_build.plan(opening=False, ending=False)`). New close-up panels in `presenter2d` (`panel` action):
+thermometer + heat sensors (37→43 °C, alarm bell), capsaicin molecule, Nobel 2021 medal, world map with the route
+America→Goa (Natural Earth, from the job's `maps/`), pepper→chilli, India map with Andhra Pradesh and a Guntur pin,
+curd-rice question; X-ray brain on the head (fooled / burning); open-palm "stop"; timed source credits.
+Effects: crunch, swallow, fire whoosh (cold open + reheat), alarm beeps (in the pause after "అలారం"), audible gulps.
+Checks: `CHILLI_OUT=data/poc/chilli-full python3 poc/checks/audio_sync_report.py` / `timing_report.py`, plus
+`frames.cjs` + `frame_report.py` and `tween_overlaps.cjs` with `data/poc/chilli-full/vars.json`.

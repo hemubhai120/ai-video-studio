@@ -118,6 +118,10 @@ def main(out: Path) -> None:
         if k.startswith("unlabel"):
             continue
         name = ("label: " + k.split(":")[1]) if k.startswith("label") else k
+        if k in ("tw", "set"):        # generic state changes: say what changes
+            name = ("set " if k == "set" else "") + ", ".join(f"{kk}→{vv}" for kk, vv in x.get("v", {}).items())
+        elif k == "panel":
+            name = "close-up panel: " + "+".join(g[2:] for g in x.get("show", []))
         rows.append((x["t"], "", f"{name} ({x.get('src', '?')})", "", ""))
     for name, t, vol in T["sfx"]:
         rows.append((t, "", "", f"{name} (vol {vol})", ""))
