@@ -300,3 +300,69 @@ def test_pause_only_never_marks_recognised(client, job, tmp_path, sync_spawn):
     assert client.post("/api/full/again", json={"method": "pauses"}, headers=H).status_code == 200
     rep = fullvoice.load_report(job.project)
     assert {r["status"] for r in rep["scenes"]} == {"unchecked"} and all(r["coverage"] is None for r in rep["scenes"])
+
+
+def test_voice_package_round_trip_keeps_confirmation(client, job, tmp_path, sync_spawn):
+    """Laptop: submit + verify + confirm, download the voice package. Production computer: import
+    into its own job copy -> still publishable (same files, same digest)."""
+    from studio.production import voicepack
+    sb = json.loads(job.entry().read_text(encoding="utf-8"))
+    upload_full(client, tmp_path, sync_spawn, sb)
+    assert client.post("/api/full/accept", json={}, headers=H).status_code == 200
+    for sid in ("s01", "s02"):
+        assert client.post(f"/api/scene/{sid}/verify", json={"verified": True}, headers=H).status_code == 200
+    assert client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H).status_code == 200
+    r = client.get("/download/voice")
+    assert r.status_code == 200
+    pkg = tmp_path / "pkg.zip"
+    pkg.write_bytes(r.content)
+    # simulate the other computer: wipe this job's narration, import the package
+    import shutil
+    for d in ("audio", "raw", "fullvoice"):
+        shutil.rmtree(job.project / d)
+    res = voicepack.import_(job.entry(), pkg)
+    assert res["publishable"] and res["same_as_exported"] and res["source"] == "ai"
+    # a source project is never written
+    from studio import config
+    src_sb = config.data_root() / "projects" / "mini" / "storyboard.json"
+    before = sorted(p.name for p in src_sb.parent.rglob("*"))
+    with pytest.raises(SystemExit, match="never into a source project"):
+        voicepack.import_(src_sb, pkg)
+    assert sorted(p.name for p in src_sb.parent.rglob("*")) == before
+
+
+def test_voice_package_rejects_tampering(client, job, tmp_path, sync_spawn):
+    import zipfile
+    from studio.production import voicepack
+    sb = json.loads(job.entry().read_text(encoding="utf-8"))
+    upload_full(client, tmp_path, sync_spawn, sb)
+    client.post("/api/full/accept", json={}, headers=H)
+    pkg = tmp_path / "p.zip"
+    voicepack.export(job.entry(), pkg)
+    before = provenance.load(job.project)
+    # changed audio -> SHA mismatch, nothing imported
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(pkg) as zi, zipfile.ZipFile(bad, "w") as zo:
+        for i in zi.infolist():
+            data = zi.read(i.filename)
+            zo.writestr(i.filename, data + b"x" if i.filename == "audio/s01.wav" else data)
+    with pytest.raises(SystemExit, match="SHA-256"):
+        voicepack.import_(job.entry(), bad)
+    # path outside the allowed names
+    evil = tmp_path / "evil.zip"
+    with zipfile.ZipFile(pkg) as zi, zipfile.ZipFile(evil, "w") as zo:
+        m = json.loads(zi.read("manifest.json"))
+        m["files"]["../../x.txt"] = "0"
+        zo.writestr("manifest.json", json.dumps(m))
+        for i in zi.infolist():
+            if i.filename != "manifest.json":
+                zo.writestr(i.filename, zi.read(i.filename))
+        zo.writestr("../../x.txt", b"x")
+    with pytest.raises(SystemExit, match="unexpected files"):
+        voicepack.import_(job.entry(), evil)
+    # other storyboard lines
+    other = dict(sb, scenes=[dict(sb["scenes"][0], narration="వేరే"), sb["scenes"][1]])
+    job.entry().write_text(json.dumps(other, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(SystemExit, match="different storyboard"):
+        voicepack.import_(job.entry(), pkg)
+    assert provenance.load(job.project) == before

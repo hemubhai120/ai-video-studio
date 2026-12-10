@@ -587,6 +587,17 @@ def create_app(port: int = 8765) -> FastAPI:
             raise HTTPException(404)
         return FileResponse(f)
 
+    @app.get("/download/voice")
+    def dl_voice():
+        """Voice package: the job's narration (cleaned takes + provenance + full voiceover and cut
+        times) for producing the video on another computer (studio voice import-voice)."""
+        job = _job()
+        sbp, _ = _sb(job)
+        from studio.production import voicepack
+        out = job.dir / "logs" / f"{job.render_slug()}_voice-package.zip"
+        _cli(voicepack.export, sbp, out)
+        return FileResponse(out, media_type="application/zip", filename=out.name)
+
     @app.get("/guide")
     def guide():
         job = _job()

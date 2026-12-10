@@ -215,4 +215,6 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   whole script to copy, one file (own voice or AI tool, e.g. ElevenLabs used by the user — no API), local Whisper
   (RAM-monitored subprocess) + letter alignment -> coverage per line, cuts at pauses, submit -> takes of kind "full".
   AI-voice takes get their own declaration + AI-voice disclosure in the pack; the studio cannot check tool licences.
+  Voice package (`studio/production/voicepack.py`, UI "Download voice package", `studio voice <sb> export-voice|import-voice`):
+  laptop does voice + review + confirmation, the cloud imports (SHA-256 + same storyboard lines, active job only) and produces.
   Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).

@@ -159,6 +159,24 @@ python -m studio voice <storyboard.json> full <file> --source own|ai [--tool Ele
 python -m studio voice <storyboard.json> full-accept [--force]
 ```
 
+## Voice on the laptop, video in the cloud (voice package)
+
+The laptop has too little free RAM for producing (2.5 GB needed). Split the work:
+
+1. Laptop browser studio: upload the voiceover (or record), review and correct the cuts, confirm
+   each piece by listening, **Submit**, verify every line, give the voice confirmation.
+   (On the laptop use *Cut by pauses only* if the word check has not enough memory.)
+2. **Download voice package (.zip)** (step 2, under the confirmation): the 16 cleaned lines
+   byte-for-byte, `takes.json` (sources, your verifications and confirmation), the full voiceover
+   and its cut times, and `manifest.json` with SHA-256 of every file.
+3. Send the zip to Claude (attach it in the chat). In the cloud:
+   `python -m studio voice <job storyboard> import-voice <zip>` checks every SHA-256, that the
+   storyboard lines are identical, accepts only those file names, and replaces the narration of
+   the **active job** only (never a source project). It verifies/confirms nothing itself: the
+   normal rules decide, so unverified or test audio still gives only a watermarked preview.
+4. Claude produces the video there (`studio job resume --from build`), checks sync, and sends the
+   preview; you approve; the MP4 and publishing pack come back as files.
+
 ## Windows (PowerShell, in the repository folder)
 
 ```powershell

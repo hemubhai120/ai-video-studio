@@ -15,6 +15,8 @@
   python3 -m studio voice   <storyboard.json> full-cuts T2 ... Tn   correct the start times of lines 2..n
   python3 -m studio voice   <storyboard.json> full-listened ID ...  you listened: the piece is exactly that line
   python3 -m studio voice   <storyboard.json> full-accept          use those pieces as the scene takes
+  python3 -m studio voice   <storyboard.json> export-voice OUT.zip   the job's narration as a voice package
+  python3 -m studio voice   <storyboard.json> import-voice PKG.zip   replace the active job's narration by a package
   python3 -m studio build   <storyboard.json>     parallax clips, cards, subtitles, music -> project.json
   python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
   python3 -m studio qc      <storyboard.json>     quality gate -> qc_report.md
@@ -199,6 +201,16 @@ def main(argv: list[str]) -> None:
             from studio import runtime
             with runtime.JobLock(f"full voiceover check {sb.parent.name}"):
                 fullvoice.print_report(fullvoice.analyse(sb, method="pauses" if "--pauses-only" in rest else "words"))
+        elif action == "export-voice":
+            from studio.production import voicepack
+            m = voicepack.export(sb, Path(rest[2]))
+            print(f"[voicepack] {len(m['files'])} files -> {rest[2]} · publishable now: {m['voice']['publishable']}")
+        elif action == "import-voice":
+            from studio.production import voicepack
+            r = voicepack.import_(sb, Path(rest[2]))
+            print(f"[voicepack] imported {r['imported']} files · voice {r['source']} {r['tools']} · states "
+                  f"{r['counts']} · publishable: {r['publishable']}"
+                  + ("" if r["publishable"] else " — " + "; ".join(r["reasons"][:5])))
         elif action == "full-review":
             from studio.production import fullvoice
             fullvoice.print_report(fullvoice.load_report(sb.parent) or {"file": "-", "scenes": []}, detail=True)
