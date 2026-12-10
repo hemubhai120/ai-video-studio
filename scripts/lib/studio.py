@@ -11,7 +11,7 @@ import shlex
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "output"
@@ -186,15 +186,37 @@ def fit_filter(w: int, h: int, mode: str = "cover") -> str:
             f"crop={w}:{h},setsar=1")
 
 
-def ass_escape_path(path: str | Path) -> str:
-    """Escape a path for use as a filter option value inside an -vf/-filter_complex
-    graph (ass=filename=...). FFmpeg unescapes twice: once when it splits the graph
-    into filters, once when it splits the filter's key=value options, so each special
-    character needs two levels. Forward slashes are used on every OS (FFmpeg on
-    Windows accepts C:/...), which keeps the drive-letter colon the only special case."""
-    s = Path(path).resolve().as_posix()
+def ffmpeg_abs_path(path: str | Path, windows: bool | None = None, pathmod=None) -> str:
+    """Absolute path with forward slashes, for FFmpeg filter options (FFmpeg on Windows
+    accepts C:/...).
+
+    POSIX: Path.resolve() (unchanged behaviour). Windows: os.path.abspath, NOT resolve():
+    on Windows resolve() goes through ntpath.realpath, which for a path that does not exist
+    rebuilds it with ntpath.join, and join reads any segment that looks like "<letter>:..."
+    as a new drive and drops everything before it ("/x/a:b/c.ass" -> "a:b/c.ass").
+    abspath only normalises the string (and adds the current drive), so every segment is
+    kept. `windows`/`pathmod` exist so tests can run the Windows branch on any OS."""
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        pm = pathmod or os.path
+        return PureWindowsPath(pm.abspath(str(path))).as_posix()
+    return Path(path).resolve().as_posix()
+
+
+def ass_escape(s: str) -> str:
+    """Two-level escaping of a filter option value inside an -vf/-filter_complex graph.
+    FFmpeg unescapes twice: once when it splits the graph into filters, once when it splits
+    the filter's key=value options. ':' -> '\\:' -> '\\\\:'; ',' '[' ']' ';' need only the graph level."""
     level1 = "".join("\\" + c if c in "\\:'" else c for c in s)            # option value
     return "".join("\\" + c if c in "\\'[],;" else c for c in level1)      # filter graph
+
+
+def ass_escape_path(path: str | Path) -> str:
+    """Escape a path for use as a filter option value (ass=filename=..., fontsdir=...):
+    absolute, forward slashes on every OS (the drive-letter colon is then the only Windows
+    special case), two escaping levels."""
+    return ass_escape(ffmpeg_abs_path(path))
 
 
 def write_json(path: str | Path, data) -> Path:

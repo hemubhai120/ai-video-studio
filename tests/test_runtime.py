@@ -262,6 +262,45 @@ def test_escape_uses_forward_slashes_and_two_levels():
     assert esc.endswith(r"/x/a\\:b/c\,d.ass"), esc
 
 
+def test_ass_escape_two_levels_exact():
+    # Windows drive colon, space, comma, apostrophe, brackets, semicolon, forward slashes
+    assert lib.ass_escape("C:/Users/A B/data/x,y'z [1];.ass") == \
+        r"C\\:/Users/A B/data/x\,y\\\'z \[1\]\;.ass"
+    assert lib.ass_escape("/x/a:b/c,d.ass") == r"/x/a\\:b/c\,d.ass"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX absolute path")
+def test_escape_posix_absolute_path_exact():
+    assert lib.ass_escape_path(Path("/x/a:b/c,d.ass")) == r"/x/a\\:b/c\,d.ass"
+    assert lib.ffmpeg_abs_path("/x/a:b/../c,d.ass") == "/x/c,d.ass"
+
+
+def test_windows_branch_keeps_every_segment():
+    """Regression (Windows validation on 5a4fee2): resolve() lost '/x/' because ntpath.join
+    treats the segment 'a:b' as a drive. The Windows branch must keep every segment."""
+    import ntpath
+    rooted = lib.ffmpeg_abs_path("/x/a:b/c,d.ass", windows=True, pathmod=ntpath)
+    assert rooted.endswith("/x/a:b/c,d.ass"), rooted            # Windows adds the current drive (C:)
+    assert lib.ass_escape(rooted).endswith(r"/x/a\\:b/c\,d.ass")
+
+
+def test_windows_drive_paths():
+    import ntpath
+    p = r"C:\Users\A B\HKstories-data-test\jobs\x,y.ass"
+    assert lib.ffmpeg_abs_path(p, windows=True, pathmod=ntpath) == "C:/Users/A B/HKstories-data-test/jobs/x,y.ass"
+    assert lib.ass_escape(lib.ffmpeg_abs_path(p, windows=True, pathmod=ntpath)) == \
+        r"C\\:/Users/A B/HKstories-data-test/jobs/x\,y.ass"
+    assert lib.ffmpeg_abs_path("D:/a/../b/s.ass", windows=True, pathmod=ntpath) == "D:/b/s.ass"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="real Windows paths")
+def test_escape_real_windows_drive_path():
+    drive = os.path.splitdrive(os.getcwd())[0]                  # e.g. "C:"
+    assert lib.ass_escape_path(drive + r"\Users\A B\x,y.ass") == \
+        drive[0] + r"\\:/Users/A B/x\,y.ass"
+    assert lib.ass_escape_path(Path("/x/a:b/c,d.ass")) == drive[0] + r"\\:/x/a\\:b/c\,d.ass"
+
+
 def test_local_config_with_utf8_bom_is_accepted(tmp_path, monkeypatch):
     """Windows PowerShell 5.1 / Notepad write UTF-8 with a BOM."""
     (tmp_path / "config" / "profiles").mkdir(parents=True)
