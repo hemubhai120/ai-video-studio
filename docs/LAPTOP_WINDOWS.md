@@ -39,42 +39,73 @@ git pull --ff-only
 
 ## 1. Install (first time)
 
-PowerShell, in the PR folder. First run a report-only check, which changes nothing:
+PowerShell, in the PR folder. First a report-only check (changes nothing), then the install.
+Use a test data root **on a drive that exists** (the laptop has only `C:`); quote it if the path has a space:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -Check
-powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -DataRoot "D:\HKstories-data-test"
+powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -DataRoot "$env:USERPROFILE\HKstories-data-test"
 ```
 
-Use a test data root (above) for validation, so no existing HKstories data is touched.
+Without `-DataRoot` the default is `%USERPROFILE%\HKstories-data-test`.
 
-The script installs the following with winget:
-- Python 3.12, Node.js LTS, Git, FFmpeg (Gyan build), and eSpeak NG (test voice only).
+**Fail-fast.** Every required step is checked after it runs, by a real test and not only by the exit
+code. The first failure prints `[FAIL] <reason>` and the script stops with exit code 1; nothing after
+it runs. `[ok]` is printed only after the check passed, and the last line is
+`ALL REQUIRED SETUP STEPS PASSED.` only when every step passed. Re-running is safe: finished steps are
+detected and skipped.
 
-It then sets up:
-- a `.venv` with CPU-only PyTorch;
-- the Python and npm packages;
-- the Chrome that HyperFrames renders with;
-- test media;
-- the Natural Earth map data (about 27 MB, public domain).
+| Step | What it does | Verified by |
+|---|---|---|
+| 1. Data root | refuses a drive that does not exist (e.g. `D:` on this laptop), creates the folder | folder exists **and** a test file can be written and removed |
+| 2. `studio.local.json` | created if missing. If it exists and its `data_root` is invalid (or you pass `-DataRoot`), a backup `studio.local.json.bak-<time>` is made first, then only `data_root` (and a missing `profile`) is changed; other settings are kept | – |
+| 3. Git + Git Bash, FFmpeg, eSpeak NG (winget) | installs only what is missing | each tool runs; FFmpeg has `libass`, `libharfbuzz`, `libfreetype`, `libx264` |
+| 4. Node.js ≥ 22.19 | HyperFrames refuses older Node (22.13.1 fails). Upgrades `OpenJS.NodeJS.LTS`; with nvm-windows it tells you the `nvm` commands | `node --version` after a PATH refresh, plus which `node.exe` is used |
+| 5. `.venv` | reused if it works; CPU PyTorch, `requirements*.txt` | all key packages import; `studio where` accepts the data root |
+| 6. `npm ci` | Node packages incl. HyperFrames | HyperFrames CLI present |
+| 7. Chrome for HyperFrames | `hyperframes browser ensure` downloads chrome-headless-shell (~100 MB, from Google's Chrome for Testing storage) | a real **1-second render** (`<data root>\setup-check\chrome_test_card.mp4`) with a duration check |
+| 8. Telugu shaping for thumbnails | installs FriBiDi (below) | a **real Telugu render** with raqm vs basic layout, image saved to `<data root>\setup-check\telugu_shaping_test.png` |
+| 9. Whisper models | `base small` by default | model loads |
+| 10. Test media | `make_test_assets.py` (only missing files) | the files exist |
+| 11. Map data | Natural Earth (27 MB, public domain) | SHA-256 of every file |
 
-Finally it writes `studio.local.json` (never committed):
+**Never touched:** `.env`, keys, credentials, your projects and media. Nothing is deleted.
 
-```json
-{ "data_root": "D:\\HKstories-data", "profile": "hp-15s-du3563tu" }
-```
+### Telugu text in thumbnails (Pillow + raqm + FriBiDi)
+
+Pillow's Windows wheels contain libraqm and HarfBuzz but **not FriBiDi**, which Pillow loads at run time
+(`fribidi.dll`, `fribidi-0.dll` or `libfribidi-0.dll` on the DLL search path). Without it Pillow
+silently falls back to basic layout, and Telugu conjuncts break (ధర్మాన్ని → ధర్‌మాన్‌ని).
+Video subtitles are not affected (FFmpeg/libass shapes them).
+
+`python -m studio windeps install-fribidi` fixes this inside `.venv` only:
+- downloads `fribidi-1.0.18` (win-64) from conda-forge (`config/windows_deps.json`), LGPL-2.1-or-later;
+- verifies the package SHA-256 **and** the DLL SHA-256 before writing anything;
+- writes `.venv\fribidi\fribidi-0.dll`, its licence `COPYING-fribidi.txt` and `SOURCE.json`;
+- adds `.venv\Lib\site-packages\hkstories_dll_path.pth`, which puts that folder on `PATH` for
+  this venv's Python only. No system or user settings change. Undo: delete `.venv\fribidi` and the `.pth` file.
+
+`python -m studio windeps telugu-test --out <png>` proves it: it renders
+`ప్రారంభం క్షేత్రం ధర్మాన్ని శ్రీ` with raqm and with basic layout and passes only if raqm is active
+**and** the two renderings differ. Open the PNG: the top line must show joined conjuncts, the bottom
+line shows the broken form for comparison. Telugu thumbnails count as supported on a machine only
+after this test passed there.
+
+### If a step fails
+
+| `[FAIL]` at | Do this |
+|---|---|
+| Data root drive does not exist | use a folder on `C:` (`-DataRoot "$env:USERPROFILE\HKstories-data-test"`) |
+| Node.js still old | install the LTS `.msi` from nodejs.org, close **all** PowerShell windows, open a new one, re-run. With nvm-windows: `nvm install 22.21.0`, `nvm use 22.21.0` |
+| Chrome render | check the internet connection and that antivirus/firewall lets `node.exe` reach `storage.googleapis.com`; re-run. Fallback: `winget install --id Google.Chrome -e` (HyperFrames then uses installed Chrome in slower screenshot mode; setup prints a warning) |
+| Telugu shaping | send the JSON line printed above the failure |
+| FFmpeg lacks a library | `winget install --id Gyan.FFmpeg -e --force`, new PowerShell window, re-run |
 
 Projects, media, models and renders live in the data root, outside git (`docs/STORAGE.md`).
-Re-check the installation at any time:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -Check
-```
-
-**Things the first run must confirm.** They cannot be tested from the cloud:
-1. **FFmpeg build features.** It must include `libass`, `libharfbuzz`, `libfreetype` and `libx264`, otherwise Telugu subtitle burn-in breaks. `-Check` reports each one.
-2. **Pillow raqm.** Telugu text in thumbnails needs Pillow's raqm. On Windows, Pillow's raqm needs `fribidi.dll` next to Python or on `PATH`. If `-Check` reports raqm missing, thumbnails will shape Telugu incorrectly. Video subtitles are not affected, because they use FFmpeg. The fix will be documented after the first run.
-3. **Chrome for HyperFrames.** `hyperframes browser ensure` downloads it. HyperFrames tries the Intel GPU for WebGL automatically and falls back to software rendering.
+Run `validate` (section 3) only after setup printed `ALL REQUIRED SETUP STEPS PASSED.`
+`validate` itself also stops before any test or render if a blocking dependency
+(Node version, Chrome, Telugu shaping, FFmpeg libraries, map data, Git Bash, eSpeak NG) is missing,
+and exits with code 1.
 
 ## 2. What the laptop profile changes
 
@@ -154,7 +185,7 @@ Reasons the laptop will differ:
 ## 4. Everyday use
 
 ```powershell
-.venv\Scripts\python -m studio all     D:\HKstories-data\projects\<slug>\storyboard.json   # full Mode 2 run
+.venv\Scripts\python -m studio all     $env:USERPROFILE\HKstories-data-test\projects\<slug>\storyboard.json   # full Mode 2 run
 .venv\Scripts\python -m studio status  ...\storyboard.json        # step states, times, peak RAM
 .venv\Scripts\python -m studio resume  ...\storyboard.json        # continue after a crash / low memory / reboot
 .venv\Scripts\python -m studio resume  ...\storyboard.json --from render   # redo from a step

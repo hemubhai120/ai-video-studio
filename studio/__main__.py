@@ -17,6 +17,7 @@
   python3 -m studio bench   [--keep]               benchmark this machine (run it on the laptop)
   python3 -m studio validate [--skip bench,phase1_selftest,...]   full machine check -> one report to send back
   python3 -m studio profile                        show the selected hardware profile
+  python3 -m studio windeps install-fribidi|telugu-test [--out PNG]   Windows: Pillow Telugu shaping
   python3 -m studio geo     fetch|verify           Natural Earth map data (public domain) in the data root
 
 Hardware profile: env HKSTORIES_PROFILE or "profile" in studio.local.json
@@ -67,6 +68,10 @@ def main(argv: list[str]) -> None:
     if cmd == "geo":
         from studio import geo
         geo.main(rest)
+        return
+    if cmd == "windeps":
+        from studio import windeps
+        windeps.main(rest)
         return
     if cmd == "validate":
         from studio import validate

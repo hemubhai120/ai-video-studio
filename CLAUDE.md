@@ -184,7 +184,9 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   (FFmpeg thread flags in `run()`, Whisper cap) and `hardwareProfile()` in
   `scripts/hf_render.mjs` (Chrome workers). `hp-15s-du3563tu` = the user's Windows
   laptop (i3, 8 GB, no NVIDIA): provisional until `python -m studio validate` (env checks, tests, bench, self-test, sample render -> one report) is run there.
-  See `docs/LAPTOP_WINDOWS.md`; installer `setup_windows.ps1` (untested on Windows).
+  See `docs/LAPTOP_WINDOWS.md`; installer `setup_windows.ps1` (fail-fast; not yet run successfully on Windows).
+  Windows Pillow has no FriBiDi: `python -m studio windeps install-fribidi` (verified conda-forge DLL, venv only)
+  and `windeps telugu-test` (real raqm-vs-basic render) before claiming Telugu thumbnails work there.
 - `studio/runtime.py`: one job at a time (lock in the data root), memory monitor
   (stop a step below the profile's threshold), resumable steps in `<project>/jobs.json`
   (`studio all|resume|status`), `studio produce` for Phase 1 projects, `studio clean`

@@ -71,28 +71,31 @@ def environment() -> dict:
     for tool in ("ffmpeg", "ffprobe", "node", "git"):
         rc, out = _cmd([tool, "-version" if tool.startswith("ff") else "--version"])
         add(tool, rc == 0, out.splitlines()[0] if out else "not found")
+    rc, out = _cmd(["node", "-e", "const [a,b]=process.versions.node.split('.').map(Number);"
+                    "console.log(process.version);process.exit(a>22||(a===22&&b>=19)?0:1)"])
+    add("Node.js >= 22.19 (HyperFrames)", rc == 0, out or "node not found")
     rc, conf = _cmd(["ffmpeg", "-hide_banner", "-buildconf"])
     for lib in ("libass", "libharfbuzz", "libfreetype", "libx264"):
         add(f"ffmpeg --enable-{lib}", f"enable-{lib}" in conf,
             "present" if f"enable-{lib}" in conf else "missing: Telugu subtitle burn-in / H.264 need it")
-    rc, out = _cmd([sys.executable, "-c", "from PIL import features, __version__ as v; "
-                    "print(v, 'raqm' if features.check('raqm') else 'NO-raqm')"])
-    add("Pillow raqm (Telugu thumbnails)", rc == 0 and "NO-raqm" not in out, out, level="warn")
+    rc, out = _cmd([sys.executable, "-m", "studio", "windeps", "telugu-test"])
+    add("Pillow Telugu shaping (raqm + FriBiDi, real render)", rc == 0,
+        out.splitlines()[-1] if out else "test did not run")
     fonts = sorted(p.name for p in (config.REPO / "assets" / "fonts").glob("*Telugu*.ttf"))
     add("Telugu fonts in assets/fonts", bool(fonts), ", ".join(fonts) or "missing")
     hf = ["node", str(config.REPO / "node_modules" / "hyperframes" / "bin" / "hyperframes.mjs")]
     rc, out = _cmd([*hf, "--version"])
     add("HyperFrames", rc == 0, out.splitlines()[-1] if out else "not installed (npm ci)")
     rc, out = _cmd([*hf, "browser", "path"], timeout=120)
-    add("Chrome for HyperFrames", rc == 0, out.splitlines()[-1] if out else "", level="warn")
+    add("Chrome for HyperFrames", rc == 0, out.splitlines()[-1] if out else "")
     rc, out = _cmd([sys.executable, "-m", "studio", "geo", "verify"])
-    add("Natural Earth map data", rc == 0, f"{out.count(': OK')} files OK" if rc == 0 else out[-200:], level="warn")
+    add("Natural Earth map data", rc == 0, f"{out.count(': OK')} files OK" if rc == 0 else out[-200:])
     for mod in ("whisper", "psutil", "jsonschema", "cv2", "soundfile", "transformers", "pytest"):
         rc, out = _cmd([sys.executable, "-c", f"import {mod}"])
         add(f"python: {mod}", rc == 0, "ok" if rc == 0 else out.splitlines()[-1] if out else "missing")
     add("espeak-ng (test voice only)", bool(shutil.which("espeak-ng") or shutil.which("espeak")),
-        shutil.which("espeak-ng") or "missing: sample narration cannot be generated", level="warn")
-    add("Git Bash (Phase 1 self-test)", bool(find_bash()), find_bash() or "missing", level="warn")
+        shutil.which("espeak-ng") or "missing: sample narration cannot be generated")
+    add("Git Bash (Phase 1 self-test)", bool(find_bash()), find_bash() or "missing")
     rc, br = _cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"])
     rc2, sha = _cmd(["git", "rev-parse", "--short", "HEAD"])
     env["git"] = {"branch": br, "commit": sha}
@@ -143,6 +146,14 @@ def run(skip: set[str] | None = None) -> Path:
     report["environment"] = environment()
     for c in report["environment"]["checks"]:
         print(f"    {c['result']:4} {c['check']}: {c['detail'][:90]}")
+    blocking = [c["check"] for c in report["environment"]["checks"] if c["result"] == "FAIL"]
+    if blocking:
+        report["blocked_by"] = blocking
+        for name in ("unit_tests", "bench", "phase1_selftest", "sample_render"):
+            report[name] = {"status": "not run", "reason": "blocking dependency failed"}
+        print(f"[validate] STOPPED: {len(blocking)} blocking dependency check(s) failed: {', '.join(blocking)}.\n"
+              "[validate] Fix them (re-run setup_windows.ps1), then run validate again. No tests or renders were run.")
+        skip = set(report)  # write the report below, run nothing
 
     steps = [
         ("unit_tests", lambda: runtime.run_monitored([sys.executable, "-m", "pytest", "-q", "tests"],
@@ -157,7 +168,7 @@ def run(skip: set[str] | None = None) -> Path:
     ]
     for i, (name, fn) in enumerate(steps, start=2):
         if name in skip:
-            report[name] = {"status": "skipped", "reason": "--skip"}
+            report.setdefault(name, {"status": "skipped", "reason": "--skip"})
             continue
         print(f"[validate] {i}/5 {name} ...", flush=True)
         r = fn()
@@ -182,12 +193,15 @@ def run(skip: set[str] | None = None) -> Path:
     print(f"[validate] report: {mf}\n[validate] send back: {mf.name} and {jf.name}"
           + (f" (and the frame {Path(report['sample_render']['frame']).name})"
              if report.get("sample_render", {}).get("frame") else ""))
+    if report.get("blocked_by"):
+        raise SystemExit(1)  # blocked: non-zero exit so scripts never read it as success
     return mf
 
 
 def _markdown(r: dict) -> str:
     env = r["environment"]
     md = [f"# HKstories validation {r['date']} — profile `{r['profile']}`", "",
+          *([f"**STOPPED — blocking checks failed: {', '.join(r['blocked_by'])}**", ""] if r.get("blocked_by") else []),
           f"Git: `{env['git']['branch']}` @ `{env['git']['commit']}`", ""]
     md += [f"- {k}: {v}" for k, v in env["machine"].items()]
     md += ["", "## Environment", "", "| Check | Result | Detail |", "|---|---|---|"]

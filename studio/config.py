@@ -34,7 +34,14 @@ def data_root() -> Path:
             cfg = json.loads(local.read_text(encoding="utf-8-sig"))  # tolerate a BOM (Windows editors)
             if cfg.get("data_root"):
                 root = Path(cfg["data_root"]).expanduser()
-    root.mkdir(parents=True, exist_ok=True)
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+    except OSError as e:  # e.g. a D:\ drive that does not exist on this machine
+        raise SystemExit(f"[studio] data root '{root}' cannot be created ({e.strerror or e}). "
+                         "Fix \"data_root\" in studio.local.json (or HKSTORIES_DATA) — "
+                         "setup_windows.ps1 -DataRoot <folder> corrects it.") from None
+    if not root.is_dir():
+        raise SystemExit(f"[studio] data root '{root}' is not a folder")
     return root.resolve()
 
 
