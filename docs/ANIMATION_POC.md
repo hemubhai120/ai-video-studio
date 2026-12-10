@@ -154,3 +154,23 @@ no inserted silence, starts at 4.2 s). 22.0 s, 1080×1920, 30 fps, −14.2 LUFS,
 - **Checks** (`poc/checks/`): every frame is stepped in Chromium (glass rim 7–18 px from the mouth while
   drinking, levels only fall, arms move only inside planned actions); no overlapping tweens on the same
   property (a v5 draft had one that made a one-frame camera jump at 1.93 s); audio/sync report as before.
+
+## Sample v6 (after the v5 review)
+
+Same character, clothing, kitchen, palette and style; narration still only the supplied recording
+(sample-identical, no inserted silence, no denoise needed: floor ≈ −71 dBFS). 24.15 s incl. a 2.5 s end card.
+
+- **Pickup:** the hand slows as it reaches the plate, opens (fingers towards the chilli), closes on it
+  (knuckle lines while holding), lifts it straight up, then brings it to the chest.
+- **Bite:** lips and teeth are drawn in front of the chilli while it is in the mouth (tip hidden inside),
+  the jaw closes on the chomp, the chilli is pulled away showing a pale jagged bite mark with seeds,
+  held towards the camera while he chews, put back on the plate (bitten), then the swallow.
+- **Drinks:** the hand travels on an arc; the level drops in sips that end on each swallow; a bulge runs
+  down the throat on every swallow; tilt grows gradually; water/milk stay visually distinct.
+- **Magnifier:** contents 1.32× larger, tags 34–40 px (was 28–30), bubble 6 % larger; still never
+  touches the face (closest 72 px) or a label.
+- **End card:** HKstories, chilli + milk icons, "కారం మంటకు — పాలు!", Subscribe pill (gentle pulse).
+- **Effects:** crunch, swallow, whoosh, gulps (first water gulp, first milk gulp — later gulps were
+  masked by the voice in the final mix and are silent; all gulps are still visible).
+- `poc/checks/timing_report.py` writes one timeline (narration, subtitles, actions with timing source,
+  effects, music) plus the audio facts (source hash, sample identity, loudness, measured ducking).

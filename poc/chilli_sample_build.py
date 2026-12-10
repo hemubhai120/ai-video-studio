@@ -34,7 +34,7 @@ import lipsync  # noqa: E402
 
 SR = 48000
 IDS = ["s14", "s15"]
-T0, TAIL = 4.2, 1.6                 # cold open (bite) before the narration; relaxed ending after the last word
+T0, TAIL = 4.2, 3.7                 # cold open (bite) before the narration; relaxed ending after the last word
 GAPS: dict[int, float] = {}         # optional: lengthen the pause after phrase i (off: the recording's own timing)
 LABELS = {"tip": {"text": "చిట్కా 💡", "color": "#f29e1f"}, "water": {"text": "నీళ్ళు? ✗", "color": "#c0392b"},
           "nomix": {"text": "క్యాప్సైసిన్ నీటిలో కలవదు", "color": "#2f80ed"}, "still": {"text": "మంట తగ్గలేదు ✗", "color": "#c0392b"},
@@ -69,8 +69,8 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     X = lambda name, t, vol: sfx.append((name, round(t, 3), vol))
     sh = lambda tw, d: (tw[0] + d, tw[1])
     # cold open (before the narration): pick up a red chilli, hold it up to the viewer, bite, chew, swallow, react
-    A(.35, "pick", "open"); A(1.35, "toward", "open", dur=.95)
-    chomp = 3.2
+    A(.35, "pick", "open"); A(1.95, "toward", "open", dur=.7)
+    chomp = 3.45
     chew = [round(chomp + .17 * (k + 1), 3) for k in range(4)]
     sw = round(chomp + .85, 3)
     A(chomp, "bite", "open", chew=chew, swallow=sw); X("crunch", chomp, 1.0); X("swallow", sw, .55)
@@ -81,11 +81,11 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     # P2 "కారం ఎక్కువైతే నీళ్ళు తాగకండి —" — reaches for the water anyway (water: quick gulps, clear blue glass)
     tg = max(w(1, "నీళ్ళు")[0] - .2, c[0]["start"] + 1.4)
     A((tg, "word:నీళ్ళు"), "grab", which="water"); A(tg - .1, "unlabel:tip", "word:నీళ్ళు"); A(w(1, "నీళ్ళు"), "label:water")
-    td, dd = c[1]["end"] - .25, 1.8
-    gl = [round(td + .65 + .28 * k, 3) for k in range(3)]
-    # sound only on gulps that stay audible in the final mix (measured: the 3rd gulp and the glass set-down
-    # were masked by the voice, so they are silent; the gulp is still visible)
-    A(td, "drink", which="water", dur=dd, gulps=gl); [X("gulp", g, .5) for g in gl[:2]]
+    td, dd = c[1]["end"] - .25, 1.95
+    gl = [round(td + .75 + .28 * k, 3) for k in range(3)]
+    # sound only on gulps that stay audible in the final mix (measured: the later gulps and a glass set-down
+    # were masked by the voice, so they are silent; every gulp is still visible)
+    A(td, "drink", which="water", dur=dd, gulps=gl); X("gulp", gl[0], .5)
     # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — the close-up opens beside him: water runs past, capsaicin stays
     A(c[2]["start"] - .35, "unlabel:water"); A(c[2]["start"] - .3, "bubbleOn"); A(c[2]["start"] - .1, "zoomBubble", dur=c[2]["end"] - c[2]["start"] + .2)
     A(c[2]["start"] - .1, "wash", dur=c[3]["start"] - c[2]["start"] + .4); A(w(2, "క్యాప్సైసిన్"), "label:nomix")
@@ -98,7 +98,7 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); A(w(4, "పాలు"), "label:milk")
     t_dr = w(4, "తాగండి")
     td2, dd2 = max(tm + .9, t_dr[0]), 2.3
-    gl2 = [round(td2 + .8 + .6 * k, 3) for k in range(2)]
+    gl2 = [round(td2 + .9 + .6 * k, 3) for k in range(2)]
     A((td2, t_dr[1] if td2 == t_dr[0] else "after:grab"), "drink", which="milk", dur=dd2, gulps=gl2); X("gulp", gl2[0], .5)
     # P6 "పరిశోధనల్లో ... తగ్గించాయి —" — close-up: proteins latch on to capsaicin, then carry it away; he calms down
     A(c[5]["start"] - .1, "unlabel:milk"); A(c[5]["start"] - .1, "zoomBubble", dur=c[5]["end"] - c[5]["start"] - .2)
@@ -111,6 +111,7 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     A(c[6]["start"], "relax"); A(c[6]["start"], "look", x=.85, y=.65, dur=.35); A(sh(w(6, "ప్రోటీన్లు"), .2), "look", x=0, y=0, dur=.35)
     A(sh(w(6, "ప్రోటీన్లు"), -.3), "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein"); A(w(6, "శాస్త్రవేత్తలు"), "nod")
     A(c[6]["end"] - .1, "thumb")
+    A(c[6]["end"] + 1.2, "endcard", "after:thumb")      # short HKstories end card after the thumbs-up has been held
     return sorted(act, key=lambda a: a["t"]), sorted(sfx, key=lambda s: s[1])
 
 
@@ -219,10 +220,12 @@ def main() -> None:
     tmp = final.with_name("mastered.mp4")
     lv = loudness.master(final, out / "render" / "work" / "mixed.mp4", tmp)
     tmp.replace(final)
-    print(json.dumps({"project": str(pdir), "narration": narr["kind"], "clip_s": dur, "phrases": len(c), "segments": len(segs),
-                      "inserted_pauses_s": round(sum(a for _, a in inserted), 2), "mouth_cues": len(mouth),
-                      "lipsync_s": round(lip_s, 1), "animation_render_s": round(render_s, 1), "produce_s": round(produce_s, 1),
-                      "loudness": lv}, ensure_ascii=False))
+    summary = {"project": str(pdir), "narration": narr["kind"], "clip_s": dur, "phrases": len(c), "segments": len(segs),
+               "inserted_pauses_s": round(sum(a for _, a in inserted), 2), "mouth_cues": len(mouth),
+               "lipsync_s": round(lip_s, 1), "animation_render_s": round(render_s, 1), "produce_s": round(produce_s, 1),
+               "loudness": lv}
+    (out / "build.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    print(json.dumps(summary, ensure_ascii=False))
 
 
 if __name__ == "__main__":
