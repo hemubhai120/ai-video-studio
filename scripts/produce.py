@@ -230,7 +230,7 @@ def produce(project_file: str, skip_intro: bool = False, draft: bool = False) ->
     final = str(pr.out / f"{pr.slug}.mp4")
     render_final.render(mixed, final, pr.format, cfg.get("fit", "cover"), ass,
                         pr.path(cfg.get("logo")), cfg.get("logo_pos", "br"),
-                        fade=float(cfg.get("fade", 0.5)), crf=28 if draft else None)
+                        logo_width=float(cfg.get("logo_width", 0.12)), fade=float(cfg.get("fade", 0.5)), crf=28 if draft else None)
 
     # 7. thumbnail
     thumb = None

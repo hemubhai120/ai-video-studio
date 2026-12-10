@@ -196,3 +196,15 @@ def test_depth_cache_survives_copy_with_new_file_times(tmp_path):
     assert parallax.depth_map(img).shape == (2, 2)                 # loaded from cache, no model
     img.write_bytes(b"another image")                              # a different picture: not valid
     assert not parallax.depth_cache_valid(img)
+
+
+def test_branding_badge_fields(tmp_path):
+    from PIL import Image
+    from studio.production import branding
+    assert branding.project_fields({}, tmp_path) == {}
+    f = branding.project_fields({"branding": {"text": "HKstories", "position": "tl", "width": 0.24}}, tmp_path)
+    assert f == {"logo": "branding/logo.png", "logo_pos": "tl", "logo_width": 0.24}
+    im = Image.open(tmp_path / f["logo"])
+    assert im.mode == "RGBA" and im.width > 2 * im.height and im.getpixel((0, 0))[3] == 0
+    with pytest.raises(ValueError):
+        branding.project_fields({"branding": {"text": "x", "position": "middle"}}, tmp_path)

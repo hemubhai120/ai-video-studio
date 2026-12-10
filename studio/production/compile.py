@@ -162,6 +162,8 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
                       "image": thumb_img},
         "youtube": sb.get("youtube", {"title": sb["title"]}),
     }
+    from studio.production import branding
+    project.update(branding.project_fields(sb, pdir))
     out = pdir / "project.json"
     out.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
     (pdir / "timing.json").write_text(json.dumps(

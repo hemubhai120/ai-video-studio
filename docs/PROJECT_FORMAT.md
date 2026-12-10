@@ -28,7 +28,7 @@ first, then the repository root. Keys starting with `_` are comments.
 | `subtitles` | `{mode: none}` | See below |
 | `music` | — | `{file, volume (0.18), duck (true), fade_in (1.5), fade_out (2.5), start (0)}` |
 | `sfx` | `[]` | `"file@seconds[:volume]"` — times on the **final** timeline (intro included) |
-| `logo` / `logo_pos` | — / `br` | Watermark image, position `tl tr bl br` |
+| `logo` / `logo_pos` / `logo_width` | — / `br` / `0.12` | Watermark image, position `tl tr bl br`, width as a fraction of the video width |
 | `fade` | `0.5` | Fade from/to black at start/end |
 | `thumbnail` | — | `{title, subtitle, image | at (seconds), color, position (bottom/top)}` |
 | `youtube` | — | `{title, description, tags}` → report with chapters appended |
