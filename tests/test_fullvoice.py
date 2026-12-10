@@ -251,3 +251,11 @@ def test_cli_full_and_accept(job, tmp_path, monkeypatch, capsys):
 
 def test_full_dir_not_copied_into_new_job():
     assert "fullvoice" in server.JOB_EXCLUDE
+
+
+def test_devanagari_transcript_matches_telugu_script():
+    """Whisper often writes Telugu speech in Devanagari letters: folded onto the Telugu block."""
+    sb = {"scenes": [{"id": "a", "narration": "నాలుగో రహస్యం దీని చేతులు"}]}
+    words = [{"w": "नालुगो", "start": 0.0, "end": 0.5}, {"w": "रहस्यं", "start": 0.5, "end": 1.0},
+             {"w": "दीनि", "start": 1.0, "end": 1.3}, {"w": "चेतुलु", "start": 1.3, "end": 1.8}]
+    assert fullvoice.align(sb, words)["scenes"][0]["coverage"] == 1.0

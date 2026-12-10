@@ -69,10 +69,16 @@ def script_info(sb: dict) -> dict:
 
 
 def _norm_char(c: str) -> str:
-    """Letters and combining marks only (Telugu vowel signs / virama are marks); Latin lower case."""
-    if unicodedata.category(c)[0] in ("L", "M", "N"):
-        return c.lower()
-    return ""
+    """Letters and combining marks only (Telugu vowel signs / virama are marks); Latin lower case.
+    Indian scripts share one layout in Unicode (Devanagari U+0900, Bengali U+0980, ... Telugu U+0C00,
+    Kannada U+0C80, Malayalam U+0D00: same offset = same sound). Whisper often writes Telugu speech
+    in Devanagari or Kannada letters, so every such letter is folded onto the Telugu block."""
+    if unicodedata.category(c)[0] not in ("L", "M", "N"):
+        return ""
+    o = ord(c)
+    if 0x0900 <= o <= 0x0D7F:
+        return chr(0x0C00 + (o & 0x7F))
+    return c.lower()
 
 
 def _norm(text: str) -> str:
