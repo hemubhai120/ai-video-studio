@@ -87,20 +87,18 @@ def test_telugu_test_fails_without_raqm(monkeypatch):
 
 
 def test_validate_stops_on_blocking_failure(tmp_path, monkeypatch):
-    monkeypatch.setenv("HKSTORIES_DATA", str(tmp_path))
     monkeypatch.setattr(validate, "environment", lambda: {
         "machine": {"cpu": "test"}, "git": {"branch": "b", "commit": "c"}, "checks": [
-        {"check": "Node.js >= 22.19 (HyperFrames)", "result": "FAIL", "detail": "v22.13.1"},
-        {"check": "FFmpeg", "result": "PASS", "detail": "ok"}]})
+            {"check": "Node.js >= 22.19 (HyperFrames)", "result": "FAIL", "detail": "v22.13.1"},
+            {"check": "FFmpeg", "result": "PASS", "detail": "ok"}]})
     ran = []
-    monkeypatch.setattr(validate.runtime, "run_monitored", lambda *a, **k: ran.append(a) or {"status": "ok"})
-    monkeypatch.setattr(validate, "_sample_render", lambda *a, **k: ran.append(a) or {"status": "ok"})
-    with pytest.raises(SystemExit) as e:
-        validate.run()
-    assert e.value.code == 1 and ran == []
-    rep = json.loads(next((tmp_path / "validation").glob("validation_*.json")).read_text(encoding="utf-8"))
-    assert rep["blocked_by"] == ["Node.js >= 22.19 (HyperFrames)"]
-    assert rep["unit_tests"]["status"] == "not run" and rep["sample_render"]["status"] == "not run"
+    monkeypatch.setattr(validate.runtime, "run_monitored", lambda *a, **k: ran.append(a) or {"status": "done"})
+    monkeypatch.setattr(validate, "_sample_render", lambda *a, **k: ran.append(a) or {"status": "done"})
+    assert validate.run() == 1 and ran == []
+    rep = json.loads(next(config.sub("validation").glob("validation_*.json")).read_text(encoding="utf-8"))
+    assert rep["verdict"] == "FAILED" and rep["stopped_by"] == ["env", "failed"]
+    assert rep["steps"]["env"]["blocked_by"] == ["Node.js >= 22.19 (HyperFrames)"]
+    assert all(rep["steps"][s]["status"] == "not_run" for s in ("unit", "bench", "selftest", "sample"))
 
 
 def test_data_root_uncreatable_gives_clear_error(tmp_path, monkeypatch):

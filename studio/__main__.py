@@ -15,7 +15,8 @@
   python3 -m studio clean   <storyboard|project.json> [--yes]   delete the render work/ folder (dry run by default)
   python3 -m studio clean   --tmp [--yes]          delete stale studio_* temp folders
   python3 -m studio bench   [--keep]               benchmark this machine (run it on the laptop)
-  python3 -m studio validate [--skip bench,phase1_selftest,...]   full machine check -> one report to send back
+  python3 -m studio validate [--only env,unit,bench,selftest,sample]   machine check, one step at a time
+  python3 -m studio validate status                combined PASSED / FAILED / INCOMPLETE verdict
   python3 -m studio profile                        show the selected hardware profile
   python3 -m studio windeps install-fribidi|telugu-test [--out PNG]   Windows: Pillow Telugu shaping
   python3 -m studio geo     fetch|verify           Natural Earth map data (public domain) in the data root
@@ -75,9 +76,16 @@ def main(argv: list[str]) -> None:
         return
     if cmd == "validate":
         from studio import validate
-        skip = set(rest[rest.index("--skip") + 1].split(",")) if "--skip" in rest else set()
-        validate.run(skip)
-        return
+        if rest[:1] == ["status"]:
+            sys.exit(validate.status())
+        if "--only" in rest:
+            only = validate.parse_steps(rest[rest.index("--only") + 1])
+        elif "--skip" in rest:
+            skip = set(validate.parse_steps(rest[rest.index("--skip") + 1]))
+            only = [s for s in validate.STEPS if s not in skip]
+        else:
+            only = list(validate.STEPS)
+        sys.exit(validate.run(only))
     if cmd == "bench":
         from studio import bench
         bench.run(keep="--keep" in rest)

@@ -73,14 +73,17 @@ _PROFILE_CACHE: dict | None = None
 
 def hardware_profile() -> dict:
     """The selected hardware profile (config/profiles/<name>.json), or {} when none is
-    selected. Selection: env HKSTORIES_PROFILE, else "profile" in studio.local.json.
+    selected. Selection: env HKSTORIES_PROFILE (the value "none" = no profile), else
+    "profile" in studio.local.json.
     With no profile every setting below is left to FFmpeg's defaults (unchanged
     Phase 1 behaviour)."""
     global _PROFILE_CACHE
     if _PROFILE_CACHE is None:
         name = os.environ.get("HKSTORIES_PROFILE", "").strip()
         local = ROOT / "studio.local.json"
-        if not name and local.exists():
+        if name.lower() == "none":  # explicit: no profile, ignore studio.local.json (used by the tests)
+            name, local = "", None
+        if not name and local is not None and local.exists():
             name = (json.loads(local.read_text(encoding="utf-8-sig")).get("profile") or "").strip()
         _PROFILE_CACHE = {}
         if name:

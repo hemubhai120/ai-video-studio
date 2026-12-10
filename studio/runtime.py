@@ -50,6 +50,17 @@ def available_gb() -> float:
     return psutil.virtual_memory().available / GB
 
 
+def wait_for_memory(need_gb: float, wait_s: float = 60, poll_s: float = 2.0) -> tuple[bool, float]:
+    """Wait up to wait_s for at least need_gb of free RAM (Windows needs a moment to give
+    memory back after a heavy step). Returns (ok, available_gb). Never starts anything."""
+    deadline = time.time() + max(0.0, wait_s)
+    av = available_gb()
+    while av < need_gb and time.time() < deadline:
+        time.sleep(poll_s)
+        av = available_gb()
+    return av >= need_gb, av
+
+
 def _mem_cfg() -> dict:
     m = {"min_available_gb_to_start": 0, "warn_available_gb": 0, "abort_available_gb": 0,
          "abort_after_seconds": 10, "sample_seconds": 1.0}

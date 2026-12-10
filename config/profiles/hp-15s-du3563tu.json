@@ -17,5 +17,9 @@
     "abort_after_seconds": 10,
     "sample_seconds": 1.0
   },
+  "validation": {
+    "min_available_gb": {"env": 0, "unit": 0.5, "bench": 2.5, "selftest": 2.5, "sample": 2.5},
+    "wait_for_memory_seconds": 60
+  },
   "cleanup": {"tmp_max_age_hours": 24}
 }

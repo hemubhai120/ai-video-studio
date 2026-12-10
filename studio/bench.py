@@ -76,8 +76,22 @@ def run(keep: bool = False) -> Path:
     env = {"HKSTORIES_PROFILE": prof["name"]} if prof.get("name") else {}
     info = machine_info()
     results = {}
+    need = float((prof.get("memory") or {}).get("min_available_gb_to_start") or 0)
+    stopped = None
     with runtime.JobLock("bench"):
         for name, cmd in jobs(out):
+            if stopped:  # never continue after a failed / aborted / skipped job
+                results[name] = {"status": "not_run", "reason": stopped, "wall_s": None, "peak_rss_gb": None,
+                                 "min_available_gb": None, "vs_cloud_time": None}
+                continue
+            ok, av = runtime.wait_for_memory(need, 60) if need else (True, runtime.available_gb())
+            if not ok:
+                results[name] = {"status": "not_run_insufficient_ram", "reason": f"{av:.2f} GB free, needs {need} GB",
+                                 "wall_s": None, "peak_rss_gb": None, "min_available_gb": round(av, 2),
+                                 "vs_cloud_time": None}
+                stopped = f"stopped after {name}: not enough free RAM"
+                print(f"[bench] {name}: NOT RUN — only {av:.2f} GB RAM free, needs {need} GB", flush=True)
+                continue
             print(f"[bench] {name} ...", flush=True)
             r = runtime.run_monitored(cmd, out / f"{name}.log", env=env, cwd=config.REPO)
             ref = CLOUD_REFERENCE.get(name, {})
@@ -85,6 +99,8 @@ def run(keep: bool = False) -> Path:
             results[name] = r
             print(f"[bench] {name}: {r['status']} {r['wall_s']} s, peak {r['peak_rss_gb']} GB, "
                   f"min available {r['min_available_gb']} GB", flush=True)
+            if r["status"] != "done":
+                stopped = f"stopped after {name} was {r['status']}"
     report = {"date": stamp, "machine": info, "results": results, "cloud_reference": CLOUD_REFERENCE}
     jf = bench_dir / f"bench_{info['profile']}_{stamp}.json"
     jf.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -103,4 +119,6 @@ def run(keep: bool = False) -> Path:
     if not keep:
         shutil.rmtree(out, ignore_errors=True)
     print(f"[bench] report: {mf}")
+    if stopped:
+        raise SystemExit(f"[bench] INCOMPLETE: {stopped}. Later jobs were not run.")
     return mf

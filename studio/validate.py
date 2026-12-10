@@ -1,24 +1,35 @@
-"""Validate this machine end to end and write ONE report to send back
-(`python -m studio validate`). Built for the Windows laptop; works on Linux too.
+"""Validate this machine, one step at a time, and write a report to send back.
 
-Runs, one after another (never in parallel), each under the memory monitor:
-  1. environment   tool versions, FFmpeg build features (libass/harfbuzz/freetype/x264),
-                   Pillow raqm, fonts, HyperFrames + its Chrome, Natural Earth checksums,
-                   git branch/commit, selected hardware profile
-  2. unit_tests    python -m pytest -q tests
-  3. bench         python -m studio bench (3 jobs; its own report is linked)
-  4. phase1_selftest  bash scripts/test_studio.sh (Git Bash on Windows)
-  5. sample_render the 10 s sample rendered with the hardware profile into the data root
-                   (never into projects/ or output/), then probed and one frame saved
+  python -m studio validate                       all five steps, in order
+  python -m studio validate --only unit           any subset: env,unit,bench,selftest,sample
+  python -m studio validate status                combined verdict from the latest result of each step
 
-Writes <data root>/validation/validation_<time>.md and .json (+ logs, sample frame).
-Home-folder paths are replaced with "~" in the report, so it can be shared.
-Nothing is uploaded anywhere; nothing in the repository or existing configuration is changed.
+Steps (never in parallel; each heavy step under the memory monitor):
+  env       tool versions, FFmpeg features, Node >= 22.19, Telugu shaping (real render), fonts,
+            HyperFrames + Chrome, Natural Earth checksums, Python packages, Git Bash, eSpeak NG
+  unit      python -m pytest -q tests  (tests are isolated from this machine's profile and RAM)
+  bench     python -m studio bench (3 jobs)
+  selftest  bash scripts/test_studio.sh (Git Bash on Windows)
+  sample    the 10 s sample rendered with the hardware profile into the data root
+
+Rules:
+  * Before each step the free RAM is checked against the profile ("validation" ->
+    "min_available_gb"); if it stays too low the step is NOT run ("not_run_insufficient_ram").
+  * The run stops at the first step that is failed, aborted or not run. Nothing is retried
+    or continued automatically; later steps are reported as "not_run".
+  * Verdict: PASSED only when all five steps finished "done" (in this run, or for `status`
+    as the latest results on the same commit, profile and machine); FAILED when a step
+    failed; otherwise INCOMPLETE. Exit code 0 / 1 / 2.
+
+Writes <data root>/validation/validation_<time>.md/.json and one result file per step in
+validation/steps/. Home-folder paths and the user name are redacted. Nothing is uploaded.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -127,98 +138,241 @@ def _sample_render(out_dir: Path, env: dict) -> dict:
     return r
 
 
-def run(skip: set[str] | None = None) -> Path:
-    skip = skip or set()
+STEPS = ["env", "unit", "bench", "selftest", "sample"]
+ALIASES = {"environment": "env", "unit_tests": "unit", "phase1_selftest": "selftest", "sample_render": "sample"}
+TITLES = {"env": "environment checks", "unit": "unit tests", "bench": "benchmark",
+          "selftest": "Phase 1 self-test", "sample": "10 s sample render"}
+
+
+def parse_steps(spec: str) -> list[str]:
+    out = []
+    for raw in spec.split(","):
+        name = ALIASES.get(raw.strip(), raw.strip())
+        if not name:
+            continue
+        if name not in STEPS:
+            raise SystemExit(f"[validate] unknown step '{raw}' (steps: {', '.join(STEPS)})")
+        out.append(name)
+    return [s for s in STEPS if s in out]
+
+
+def needs_gb(step: str) -> float:
+    prof = config.profile()
+    v = (prof.get("validation") or {}).get("min_available_gb") or {}
+    if step in v:
+        return float(v[step])
+    if step in ("env", "unit"):
+        return 0.0
+    return float((prof.get("memory") or {}).get("min_available_gb_to_start") or 0)
+
+
+def context() -> dict:
+    rc, sha = _cmd(["git", "rev-parse", "--short", "HEAD"])
+    rc2, dirty = _cmd(["git", "status", "--porcelain", "--untracked-files=no"])
+    rc3, br = _cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"])
+    return {"commit": (sha + ("-modified" if dirty else "")) if rc == 0 else "unknown", "branch": br,
+            "profile": config.profile().get("name", "default"),
+            "machine_id": hashlib.sha256(platform.node().encode()).hexdigest()[:12]}
+
+
+def verdict(statuses: dict[str, str]) -> str:
+    vals = [statuses.get(s, "not_requested") for s in STEPS]
+    if any(v == "failed" for v in vals):
+        return "FAILED"
+    return "PASSED" if all(v == "done" for v in vals) else "INCOMPLETE"
+
+
+def _log_summary(r: dict) -> dict:
+    log = Path(r["log"]) if r.get("log") else None
+    if log and log.exists():
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+        r["log_tail"] = _redact("\n".join(lines[-25:]))
+        r["warnings"] = [_redact(x)[:200] for x in lines if re.search(r"\b(WARN|warning|Warning)\b", x)][:20]
+        counts = [x.strip() for x in lines if re.search(r"\d+ (passed|failed)", x)]
+        r["summary"] = _redact(counts[-1])[:160] if counts else ""
+    return r
+
+
+def _run_step(step: str, out_dir: Path, env: dict) -> dict:
+    if step == "env":
+        e = environment()
+        failed = [c["check"] for c in e["checks"] if c["result"] == "FAIL"]
+        for c in e["checks"]:
+            print(f"    {c['result']:4} {c['check']}: {c['detail'][:90]}")
+        return {"status": "failed" if failed else "done", "blocked_by": failed, "environment": e,
+                "summary": f"{len(failed)} blocking check(s) failed: {', '.join(failed)}" if failed
+                else f"{len(e['checks'])} checks passed"}
+    if step == "unit":
+        return _log_summary(runtime.run_monitored([sys.executable, "-m", "pytest", "-q", "tests"],
+                                                  out_dir / "unit_tests.log", env=env, cwd=config.REPO))
+    if step == "bench":
+        before = set(config.sub("bench").glob("bench_*.json"))
+        r = _log_summary(runtime.run_monitored([sys.executable, "-m", "studio", "bench"], out_dir / "bench.log",
+                                               env=env, cwd=config.REPO))
+        new = sorted(set(config.sub("bench").glob("bench_*.json")) - before)
+        if new:
+            b = json.loads(new[-1].read_text(encoding="utf-8"))
+            r["jobs"] = {k: {x: v.get(x) for x in ("status", "wall_s", "peak_rss_gb", "min_available_gb")}
+                         for k, v in b["results"].items()}
+            js = [v["status"] for v in r["jobs"].values()]
+            r["summary"] = ", ".join(f"{k}: {v['status']}" for k, v in r["jobs"].items())
+            if "failed" in js:
+                r["status"] = "failed"
+            elif "aborted_low_memory" in js:
+                r["status"] = "aborted_low_memory"
+            elif "not_run_insufficient_ram" in js:
+                r["status"] = "not_run_insufficient_ram"
+            elif any(x != "done" for x in js):
+                r["status"] = "failed"
+            md = new[-1].with_suffix(".md")
+            r["report"] = md.read_text(encoding="utf-8") if md.exists() else ""
+        return r
+    if step == "selftest":
+        bash = find_bash()
+        if not bash:
+            return {"status": "failed", "reason": "Git Bash not found"}
+        return _log_summary(runtime.run_monitored([bash, "scripts/test_studio.sh"], out_dir / "phase1_selftest.log",
+                                                  env={**env, "PYTHON": sys.executable}, cwd=config.REPO))
+    r = _log_summary(_sample_render(out_dir, env))
+    if r["status"] == "done" and not r.get("duration_ok"):
+        r["status"], r["reason"] = "failed", f"sample video wrong or missing: {r.get('probe')}"
+    elif r["status"] == "done":
+        r["summary"] = f"10.0 s video OK ({r.get('probe', '')[:100]})"
+    return r
+
+
+def run(only: list[str] | None = None) -> int:
+    """Run the requested steps (default: all). Returns the exit code (0 PASSED, 1 FAILED, 2 INCOMPLETE)."""
+    requested = only or list(STEPS)
     if runtime.job_running():
         raise SystemExit("[validate] a job is running — wait for it to finish")
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir = config.sub("validation") / f"run_{stamp}"
     out_dir.mkdir(parents=True, exist_ok=True)
+    steps_dir = config.sub("validation", "steps")
     prof = config.profile()
     env = {"HKSTORIES_PROFILE": prof["name"]} if prof.get("name") else {}
     if sys.platform == "win32":  # winget's eSpeak NG is not always on PATH
         extra = [d for d in ESPEAK_DIRS if Path(d).exists()]
         if extra:
             os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), *extra])
-    report: dict = {"date": stamp, "profile": prof.get("name", "default")}
-
-    print("[validate] 1/5 environment", flush=True)
-    report["environment"] = environment()
-    for c in report["environment"]["checks"]:
-        print(f"    {c['result']:4} {c['check']}: {c['detail'][:90]}")
-    blocking = [c["check"] for c in report["environment"]["checks"] if c["result"] == "FAIL"]
-    if blocking:
-        report["blocked_by"] = blocking
-        for name in ("unit_tests", "bench", "phase1_selftest", "sample_render"):
-            report[name] = {"status": "not run", "reason": "blocking dependency failed"}
-        print(f"[validate] STOPPED: {len(blocking)} blocking dependency check(s) failed: {', '.join(blocking)}.\n"
-              "[validate] Fix them (re-run setup_windows.ps1), then run validate again. No tests or renders were run.")
-        skip = set(report)  # write the report below, run nothing
-
-    steps = [
-        ("unit_tests", lambda: runtime.run_monitored([sys.executable, "-m", "pytest", "-q", "tests"],
-                                                     out_dir / "unit_tests.log", env=env, cwd=config.REPO)),
-        ("bench", lambda: runtime.run_monitored([sys.executable, "-m", "studio", "bench"],
-                                                out_dir / "bench.log", env=env, cwd=config.REPO)),
-        ("phase1_selftest", lambda: (runtime.run_monitored(
-            [find_bash(), "scripts/test_studio.sh"], out_dir / "phase1_selftest.log",
-            env={**env, "PYTHON": sys.executable}, cwd=config.REPO) if find_bash()
-            else {"status": "skipped", "reason": "Git Bash not found"})),
-        ("sample_render", lambda: _sample_render(out_dir, env)),
-    ]
-    for i, (name, fn) in enumerate(steps, start=2):
-        if name in skip:
-            report.setdefault(name, {"status": "skipped", "reason": "--skip"})
-            continue
-        print(f"[validate] {i}/5 {name} ...", flush=True)
-        r = fn()
-        log = Path(r["log"]) if r.get("log") else None
-        if log and log.exists():
-            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-            r["log_tail"] = _redact("\n".join(lines[-25:]))
-            r["warnings"] = [_redact(x)[:200] for x in lines if re.search(r"\b(WARN|warning|Warning)\b", x)][:20]
-            counts = [x.strip() for x in lines if re.search(r"\d+ passed", x)]
-            r["summary"] = _redact(counts[-1])[:120] if counts else ""
-        report[name] = r
-        print(f"    {r.get('status')}  {r.get('wall_s', '')} s  peak {r.get('peak_rss_gb', '')} GB  "
-              f"min available {r.get('min_available_gb', '')} GB", flush=True)
-
-    bench_md = sorted(config.sub("bench").glob("bench_*.md"))
-    if bench_md and "bench" not in skip:
-        report["bench"]["report"] = bench_md[-1].read_text(encoding="utf-8")
+    wait_s = float((prof.get("validation") or {}).get("wait_for_memory_seconds", 60))
+    ctx = context()
+    report: dict = {"date": stamp, **ctx, "requested": requested, "machine": bench.machine_info(), "steps": {}}
+    stopped_by = None
+    for i, step in enumerate(requested, start=1):
+        print(f"[validate] {i}/{len(requested)} {step} ({TITLES[step]})", flush=True)
+        if stopped_by:
+            r = {"status": "not_run", "reason": f"stopped after '{stopped_by[0]}' was {stopped_by[1]}"}
+        else:
+            need = needs_gb(step)
+            ok, avail = runtime.wait_for_memory(need, wait_s) if need else (True, runtime.available_gb())
+            if not ok:
+                r = {"status": "not_run_insufficient_ram", "available_gb": round(avail, 2), "needs_gb": need,
+                     "reason": f"only {avail:.2f} GB RAM free after waiting {wait_s:.0f} s, this step needs {need} GB. "
+                               f"Close other apps, then: python -m studio validate --only {step}"}
+            else:
+                r = _run_step(step, out_dir, env)
+                r["available_gb_at_start"] = round(avail, 2)
+        r["needs_gb"] = r.get("needs_gb", needs_gb(step))
+        report["steps"][step] = r
+        print(f"    -> {r['status']}  {r.get('wall_s', '')} s  peak {r.get('peak_rss_gb', '–')} GB  "
+              f"{r.get('summary') or r.get('reason') or ''}"[:200], flush=True)
+        (steps_dir / f"{step}_{stamp}.json").write_text(
+            _redact(json.dumps({"step": step, "date": stamp, **ctx, "result": r}, ensure_ascii=False, indent=2,
+                               default=str)) + "\n", encoding="utf-8")
+        if r["status"] != "done" and not stopped_by:
+            stopped_by = (step, r["status"])
+    statuses = {s: report["steps"].get(s, {}).get("status", "not_requested") for s in STEPS}
+    report["verdict"] = verdict(statuses)
+    if report["verdict"] == "PASSED" and ctx["commit"].endswith("-modified"):
+        report["verdict"] = "INCOMPLETE"
+        report["note"] = "tracked files have local changes: the results do not describe a commit"
+    report["stopped_by"] = list(stopped_by) if stopped_by else None
     jf = out_dir.parent / f"validation_{stamp}.json"
     jf.write_text(_redact(json.dumps(report, ensure_ascii=False, indent=2, default=str)) + "\n", encoding="utf-8")
     mf = jf.with_suffix(".md")
     mf.write_text(_markdown(report), encoding="utf-8")
+    print(f"[validate] VERDICT: {report['verdict']}"
+          + (f" (stopped at '{stopped_by[0]}': {stopped_by[1]})" if stopped_by else "")
+          + ("" if report["verdict"] != "INCOMPLETE" or stopped_by else
+             f" (this run covered only: {', '.join(requested)}; `python -m studio validate status` combines runs)"))
     print(f"[validate] report: {mf}\n[validate] send back: {mf.name} and {jf.name}"
-          + (f" (and the frame {Path(report['sample_render']['frame']).name})"
-             if report.get("sample_render", {}).get("frame") else ""))
-    if report.get("blocked_by"):
-        raise SystemExit(1)  # blocked: non-zero exit so scripts never read it as success
-    return mf
+          + (f" (and the frame {Path(report['steps']['sample']['frame']).name})"
+             if report["steps"].get("sample", {}).get("frame") else ""))
+    return {"PASSED": 0, "FAILED": 1, "INCOMPLETE": 2}[report["verdict"]]
+
+
+def status() -> int:
+    """Combine the latest result of every step. PASSED only if all five latest results are
+    "done" on the same commit, profile and machine (and the commit has no local changes)."""
+    steps_dir = config.sub("validation", "steps")
+    latest: dict[str, dict] = {}
+    for f in sorted(steps_dir.glob("*_*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if d.get("step") in STEPS and d["date"] >= latest.get(d["step"], {}).get("date", ""):
+            latest[d["step"]] = d
+    ctx = context()
+    statuses, notes = {}, []
+    for s in STEPS:
+        d = latest.get(s)
+        if not d:
+            statuses[s] = "never_run"
+            continue
+        same = all(d.get(k) == ctx[k] for k in ("commit", "profile", "machine_id"))
+        statuses[s] = d["result"]["status"] if same else "stale"
+        if not same:
+            notes.append(f"{s}: last run on commit {d.get('commit')} / profile {d.get('profile')} — run it again")
+    v = verdict(statuses)
+    if v == "PASSED" and ctx["commit"].endswith("-modified"):
+        v = "INCOMPLETE"
+        notes.append("the working copy has local changes to tracked files: results do not describe a commit")
+    lines = [f"# HKstories combined validation status — {v}", "",
+             f"Commit `{ctx['commit']}`, profile `{ctx['profile']}`", "",
+             "| Step | Status | Run at | Time (s) | Peak RAM (GB) | Summary |", "|---|---|---|---|---|---|"]
+    for s in STEPS:
+        r = (latest.get(s) or {}).get("result", {})
+        lines.append(f"| {s} | {statuses[s]} | {(latest.get(s) or {}).get('date', '–')} | {r.get('wall_s', '–')} | "
+                     f"{r.get('peak_rss_gb', '–')} | {(r.get('summary') or r.get('reason') or '').replace('|', '/')[:100]} |")
+    lines += ["", *(f"- {n}" for n in notes)]
+    text = _redact("\n".join(lines)) + "\n"
+    out = config.sub("validation") / f"status_{datetime.now().strftime('%Y%m%d-%H%M%S')}.md"
+    out.write_text(text, encoding="utf-8")
+    print(text + f"\n[validate] written: {out}")
+    return {"PASSED": 0, "FAILED": 1, "INCOMPLETE": 2}[v]
 
 
 def _markdown(r: dict) -> str:
-    env = r["environment"]
-    md = [f"# HKstories validation {r['date']} — profile `{r['profile']}`", "",
-          *([f"**STOPPED — blocking checks failed: {', '.join(r['blocked_by'])}**", ""] if r.get("blocked_by") else []),
-          f"Git: `{env['git']['branch']}` @ `{env['git']['commit']}`", ""]
-    md += [f"- {k}: {v}" for k, v in env["machine"].items()]
-    md += ["", "## Environment", "", "| Check | Result | Detail |", "|---|---|---|"]
-    md += [f"| {c['check']} | {c['result']} | {c['detail'].replace('|', '/')[:120]} |" for c in env["checks"]]
-    md += ["", "## Runs", "", "| Step | Status | Result | Time (s) | Peak RAM (GB) | Min available RAM (GB) |",
-           "|---|---|---|---|---|---|"]
-    for name in ("unit_tests", "bench", "phase1_selftest", "sample_render"):
-        s = r.get(name, {})
-        md.append(f"| {name} | {s.get('status')} | {s.get('summary') or s.get('reason') or ''} | {s.get('wall_s', '–')} | "
-                  f"{s.get('peak_rss_gb', '–')} | {s.get('min_available_gb', '–')} |")
-    sr = r.get("sample_render", {})
+    md = [f"# HKstories validation {r['date']} — {r['verdict']}", "",
+          f"Profile `{r['profile']}`, commit `{r['commit']}` ({r['branch']}). Steps requested: {', '.join(r['requested'])}.",
+          ""]
+    if r.get("stopped_by"):
+        md += [f"**Stopped at `{r['stopped_by'][0]}` ({r['stopped_by'][1]}). Later steps were not run; "
+               "nothing was retried automatically.**", ""]
+    if r.get("note"):
+        md += [f"Note: {r['note']}.", ""]
+    if r["verdict"] != "PASSED":
+        md += ["PASSED requires all five steps (env, unit, bench, selftest, sample) to finish `done`.", ""]
+    md += [f"- {k}: {v}" for k, v in r["machine"].items()]
+    md += ["", "## Steps", "", "| Step | Status | Needs free RAM (GB) | Free at start (GB) | Time (s) | Peak RAM (GB) | "
+           "Min free (GB) | Result |", "|---|---|---|---|---|---|---|---|"]
+    for name in STEPS:
+        s = r["steps"].get(name, {"status": "not_requested"})
+        md.append(f"| {name} | {s.get('status')} | {s.get('needs_gb', '–')} | {s.get('available_gb_at_start', s.get('available_gb', '–'))} | "
+                  f"{s.get('wall_s', '–')} | {s.get('peak_rss_gb', '–')} | {s.get('min_available_gb', '–')} | "
+                  f"{(s.get('summary') or s.get('reason') or '').replace('|', '/')[:140]} |")
+    env = r["steps"].get("env", {}).get("environment")
+    if env:
+        md += ["", "## Environment", "", "| Check | Result | Detail |", "|---|---|---|"]
+        md += [f"| {c['check']} | {c['result']} | {c['detail'].replace('|', '/')[:120]} |" for c in env["checks"]]
+    b = r["steps"].get("bench", {})
+    if b.get("report"):
+        md += ["", "## Benchmark", "", b["report"]]
+    sr = r["steps"].get("sample", {})
     if sr.get("probe"):
-        md += ["", f"Sample render probe: `{_redact(sr['probe'])}` — duration OK: {sr.get('duration_ok')}"]
-    if r.get("bench", {}).get("report"):
-        md += ["", "## Benchmark", "", _redact(r["bench"]["report"])]
-    for name in ("unit_tests", "phase1_selftest", "sample_render"):
-        s = r.get(name, {})
+        md += ["", f"Sample render probe: `{sr['probe']}` — duration OK: {sr.get('duration_ok')}"]
+    for name in ("unit", "selftest", "sample"):
+        s = r["steps"].get(name, {})
         if s.get("log_tail"):
             md += ["", f"## {name} — last lines", "", "```", s["log_tail"], "```"]
     return _redact("\n".join(md)) + "\n"
