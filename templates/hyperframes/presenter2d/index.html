@@ -67,6 +67,7 @@
           <g id="plateChillies">
             <path d="M712,1090 C735,1070 775,1068 800,1082 C780,1086 740,1090 712,1090 Z" fill="#d81f1f"/>
             <path id="plateTop" d="M725,1080 C750,1060 790,1062 810,1074" stroke="#d81f1f" stroke-width="14" fill="none" stroke-linecap="round"/>
+            <path id="plateBit" d="M740,1077 C758,1064 782,1064 796,1069" stroke="#d81f1f" stroke-width="14" fill="none" stroke-linecap="round" opacity="0"/>
             <path d="M706,1088 L696,1078" stroke="#2f8a3a" stroke-width="6" stroke-linecap="round"/>
           </g>
           <!-- presenter -->
@@ -123,7 +124,7 @@
             </g>
           </g>
           <!-- props (glasses on the counter or in hand) -->
-          <g id="water"><g clip-path="url(#glassW)"><g id="wLiqG"><rect id="wLiq" x="-120" y="-30" width="240" height="200" fill="#6cc6ff" opacity=".85"/></g></g>
+          <g id="water"><g clip-path="url(#glassW)"><g id="wLiqG"><rect id="wLiq" x="-120" y="-30" width="240" height="200" fill="#6cc6ff" opacity=".85"/></g><g id="wBub"><circle r="4" fill="#e8f8ff"/><circle r="3" fill="#e8f8ff"/><circle r="5" fill="#e8f8ff"/><circle r="3" fill="#e8f8ff"/></g></g>
             <rect x="-38" y="-60" width="76" height="120" rx="8" fill="#ffffff" fill-opacity=".25" stroke="#e6f6ff" stroke-width="6"/>
             <rect x="-26" y="-50" width="8" height="90" rx="4" fill="#fff" opacity=".7"/></g>
           <g id="milk"><g clip-path="url(#glassM)"><g id="mLiqG"><rect id="mLiq" x="-120" y="-30" width="240" height="200" fill="#fffdf6"/></g></g>
@@ -228,7 +229,7 @@
       const S = { t: 0, rR: 0, rToMouth: 0, rX: 0, holdChilli: 0, bitten: 0, holdW: 0, holdM: 0, lift: 0, show: 0, tilt: 0, lvlW: 1, lvlM: 1,
                   lTip: 0, lFan: 0, lThumb: 0, lShock: 0, lPoint: 0, lChin: 0, lWipe: 0, wipeX: 0, burn: 0, fire: 0, steam: 0, sweat: 0, tears: 0,
                   calm: 0, shake: 0, no: 0, nod: 0, jump: 0, shock: 0, override: 0, ovShape: 0, cheek: 0, gulp: 0, back: 0, must: 0, crumb: 0,
-                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1, bind: 0, relax: 0, toward: 0, fx: 560, fy: 700, bz: 0, lBrow: 0, browX: 0, pant: 0, grin: 0 };
+                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1, bind: 0, relax: 0, toward: 0, fx: 560, fy: 700, bz: 0, lBrow: 0, browX: 0, pant: 0, grin: 0, pan: 0, sav: 0 };
       const OV = ["X", "D", "F", "E", "smile", "A", "B", "chew"];
       const shapes = {}; document.querySelectorAll(".ms").forEach((m) => shapes[m.dataset.s] = m);
       function lip(t) { let s = "X"; for (let i = 0; i < MOUTH.length && MOUTH[i][0] <= t; i++) s = MOUTH[i][1]; return s; }
@@ -240,8 +241,8 @@
       const P_ = (q) => [q.x, q.y];
       function apply() {
         const t = S.t;
-        const cs = 1 + .16 * S.cam, cx = S.fx, cy = S.fy;
-        $("#cam").setAttribute("transform", `translate(${(540 - cx * cs + (1 - S.cam) * (cx - 540) + Math.sin(t * .5) * 8).toFixed(1)} ${(960 - cy * cs + (1 - S.cam) * (cy - 960)).toFixed(1)}) scale(${cs.toFixed(4)})`);
+        const cs = 1 + .16 * S.cam, cx = S.fx, cy = S.fy, kc = clamp(S.cam);
+        $("#cam").setAttribute("transform", `translate(${(540 - cx * cs + (1 - kc) * (cx - 540) + Math.sin(t * .5) * 8 + S.pan).toFixed(1)} ${(960 - cy * cs + (1 - kc) * (cy - 960)).toFixed(1)}) scale(${cs.toFixed(4)})`);
         $("#cloud").setAttribute("transform", `translate(${(t * 12) % 120} 0)`);
         const env = speechEnv(t), acc = accent(t);
         // body: breathing, weight shift, lean towards the counter, jump
@@ -273,11 +274,11 @@
         $("#chkL").setAttribute("opacity", (S.cheek * .9).toFixed(2)); $("#chkR").setAttribute("opacity", (S.cheek * .9).toFixed(2));
         $("#chkL").setAttribute("transform", `translate(472 688) scale(${(1 + .25 * S.cheek).toFixed(3)}) translate(-472 -688)`);
         $("#chkR").setAttribute("transform", `translate(608 688) scale(${(1 + .25 * S.cheek).toFixed(3)}) translate(-608 -688)`);
-        $("#adam").setAttribute("transform", `translate(0 ${(-10 * S.gulp).toFixed(1)})`);
+        $("#adam").setAttribute("transform", `translate(0 ${(-18 * S.gulp).toFixed(1)})`);
         $("#must").setAttribute("opacity", S.must.toFixed(2));
         // eyes: look target + small saccades, blinks, shock, squint
         const k = Math.floor(t * 1.6), sx = (((k * 0.618) % 1) - .5) * 5, sy = (((k * 0.414) % 1) - .5) * 3;
-        const lid = Math.min(1, Math.max(blinkAt(t), heat * .45 * (1 - S.shock), S.happy * .25, S.back * .5));
+        const lid = Math.min(1, Math.max(blinkAt(t), heat * .45 * (1 - S.shock), S.happy * .25, S.back * .5, S.sav * .85));
         document.querySelectorAll(".lid").forEach((l) => l.setAttribute("transform", `translate(0 ${(-34 * (1 - lid)).toFixed(1)}) scale(1 ${Math.max(lid, .001).toFixed(3)})`));
         document.querySelectorAll(".pup").forEach((p) => p.setAttribute("transform", `translate(${(S.lx * 9 + sx).toFixed(1)} ${(S.ly * 8 + sy + heat * 2).toFixed(1)}) scale(${(1 - .3 * S.shock - .15 * heat).toFixed(2)})`));
         const es = (1 + .28 * S.shock).toFixed(3); $("#eL").setAttribute("transform", `scale(${es})`); $("#eR").setAttribute("transform", `scale(${es})`);
@@ -325,9 +326,9 @@
         AR.hand.setAttribute("cx", hW[0].toFixed(1)); AR.hand.setAttribute("cy", hW[1].toFixed(1)); AR.hand.setAttribute("r", (30 + 14 * S.toward).toFixed(1)); AR.fin.setAttribute("d", "");
         // props follow the hand
         const ch = $("#heldChilli"); ch.setAttribute("opacity", S.holdChilli);
-        ch.setAttribute("transform", `translate(${hW[0].toFixed(1)} ${hW[1].toFixed(1)}) rotate(${(chA + 100 * S.toward).toFixed(1)}) scale(${(1 + .9 * S.toward).toFixed(3)})`);
+        ch.setAttribute("transform", `translate(${hW[0].toFixed(1)} ${hW[1].toFixed(1)}) rotate(${(chA + 100 * S.toward).toFixed(1)}) scale(${(1.3 + .8 * S.toward).toFixed(3)})`);
         $("#chTip").setAttribute("opacity", (1 - S.bitten).toFixed(2)); $("#chBite").setAttribute("opacity", S.bitten.toFixed(2));
-        $("#plateTop").setAttribute("opacity", (1 - S.holdChilli).toFixed(2));
+        $("#plateTop").setAttribute("opacity", ((1 - S.holdChilli) * (1 - S.bitten)).toFixed(2)); $("#plateBit").setAttribute("opacity", ((1 - S.holdChilli) * S.bitten).toFixed(2));
         crumbs.forEach((c) => { const kk = S.crumb; const on = kk > 0 && kk < 1;
           c.e.setAttribute("cx", (mouthW[0] + c.vx * 70 * kk).toFixed(1)); c.e.setAttribute("cy", (mouthW[1] - 30 * c.vy * kk + 220 * kk * kk).toFixed(1));
           c.e.setAttribute("opacity", on ? (1 - kk).toFixed(2) : 0); });
@@ -337,10 +338,12 @@
           $(liq + "G").setAttribute("transform", `rotate(${(-a).toFixed(1)})`);
           const surf = 60 - 112 * lvl - (lvl > .04 ? 38 * S.tilt * (hold > .5 ? 1 : 0) : 0);
           $(liq).setAttribute("y", surf.toFixed(1)); $(liq).setAttribute("opacity", lvl > .02 ? .9 : 0); };
-        glass("water", S.holdW, S.lvlW, P.water, "#wLiq"); glass("milk", S.holdM, S.lvlM, P.milk, "#mLiq");
+        glass("water", S.holdW, S.lvlW, P.water, "#wLiq");
+        document.querySelectorAll("#wBub circle").forEach((b, i) => { const kk = (t * .7 + i * .27) % 1, top = 60 - 112 * S.lvlW;
+          b.setAttribute("cx", [-18, 6, 20, -4][i]); b.setAttribute("cy", (55 - kk * (55 - top)).toFixed(1)); b.setAttribute("opacity", S.lvlW > .1 ? (.8 * (1 - kk)).toFixed(2) : 0); }); glass("milk", S.holdM, S.lvlM, P.milk, "#mLiq");
         // ---- explanation bubble (tongue close-up) ----
         $("#bubble").setAttribute("opacity", S.bub.toFixed(2));
-        $("#bubble").setAttribute("transform", `translate(${(250 + 15 * S.bz).toFixed(1)} ${(470 + 30 * S.bz).toFixed(1)}) scale(${((.6 + .4 * S.bub) * (1 + .22 * S.bz)).toFixed(3)}) translate(-250 -470)`);
+        $("#bubble").setAttribute("transform", `translate(${(235 + 12 * S.bz).toFixed(1)} ${(470 + 24 * S.bz).toFixed(1)}) scale(${((.6 + .4 * S.bub) * (1 + .12 * S.bz)).toFixed(3)}) translate(-250 -470)`);
         $("#bubHandle").setAttribute("opacity", (1 - clamp(S.bz * 1.5)).toFixed(2));   // no magnifier handle across the face while zoomed
         gates.forEach((gg, i) => { const o = 1 - S.carry; gg.l.setAttribute("transform", `rotate(${(-28 * o).toFixed(1)} -16 6)`); gg.r.setAttribute("transform", `rotate(${(28 * o).toFixed(1)} 16 6)`);
           const c = S.carry > .6 ? "#35b779" : "#ff3b30"; gg.l.setAttribute("fill", c); gg.r.setAttribute("fill", c);
@@ -376,29 +379,30 @@
       const pop = (k, t) => labEls[k] && tl.fromTo(labEls[k], { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .35, ease: "back.out(2.5)" }, t);
       const hide = (k, t) => labEls[k] && tl.to(labEls[k], { opacity: 0, duration: .25 }, t);
       const ov = (i, t) => tl.set(S, { override: 1, ovShape: i }, t);
-      const gulp = (t) => tl.to(S, { gulp: 1, cheek: .8, duration: .13, ease: "power2.out" }, t).to(S, { gulp: 0, cheek: .3, duration: .2, ease: "power2.in" }, t + .13);
+      const gulp = (t) => tl.to(S, { gulp: 1, cheek: .8, duration: .13, ease: "power2.out" }, t).to(S, { gulp: 0, cheek: .3, duration: .13, ease: "power2.in" }, t + .13);
       const A = {
         look: (t, a) => tl.to(S, { lx: a.x || 0, ly: a.y || 0, duration: a.dur || .25, ease: "power2.out" }, t),
-        tip: (t, a) => tl.to(S, { lTip: 1, bulb: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { lTip: 0, bulb: 0, duration: .35 }, t + (a.dur || 1.1)),
+        tip: (t, a) => tl.to(S, { bulb: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { bulb: 0, duration: .35 }, t + (a.dur || 1.1)),
         // reach the plate, lift the chilli to the mouth, open wide, chomp, chew, put it back, swallow
         // pick a chilli from the plate and hold it up at the chest, looking at it
-        pick: (t) => tl.set(S, { rX: 0 }, t).to(S, { lx: .8, ly: .7, duration: .3 }, t).to(S, { rR: 1, lean: 1, duration: .5, ease: "power2.inOut" }, t)
+        pick: (t) => tl.set(S, { rX: 0 }, t).to(S, { lx: .8, ly: .7, duration: .3 }, t).to(S, { cam: 1.6, fx: 700, fy: 960, duration: .9, ease: "sine.inOut" }, t - .25).to(S, { rR: 1, lean: 1, duration: .5, ease: "power2.inOut" }, t)
                        .set(S, { holdChilli: 1 }, t + .5).to(S, { show: 1, lean: 0, duration: .5, ease: "power2.inOut" }, t + .5)
                        .to(S, { lx: .5, ly: .4, duration: .3 }, t + .6),
         // from the chest to the mouth, open wide, chomp, chew, put the rest back on the plate, swallow
         bite: (t, a) => { const chew = a.chew || [], sw = a.swallow || t + 1;
           tl.to(S, { rToMouth: 1, duration: .45, ease: "power2.inOut" }, t - .5).to(S, { lx: -.1, ly: .8, duration: .3 }, t - .5)
-            .to(S, { cam: 1, duration: .8, ease: "power2.inOut" }, t - .8);
+            .to(S, { cam: 2.2, fx: 560, fy: 710, duration: .7, ease: "power2.inOut" }, t - .8);
           ov(1, t - .25); tl.set(S, { ovShape: 5, bitten: 1 }, t).to(S, { crumb: 1, duration: .7, ease: "none" }, t).set(S, { crumb: 0 }, t + .72)
             .to(S, { jump: .2, duration: .08, yoyo: true, repeat: 1 }, t);
-          chew.forEach((c, i) => tl.set(S, { ovShape: i % 2 ? 5 : 7 }, c).to(S, { cheek: 1, duration: .1 }, c).to(S, { cheek: .4, duration: .12 }, c + .12));
-          tl.to(S, { rToMouth: 0, show: 0, duration: .55, ease: "power2.inOut" }, t + .25).set(S, { holdChilli: 0 }, t + .8)
-            .to(S, { rR: 0, duration: .45, ease: "power2.inOut" }, t + .8).to(S, { lx: 0, ly: 0, duration: .3 }, t + .5);
+          chew.forEach((c, i) => tl.set(S, { ovShape: i % 2 ? 5 : 7 }, c).to(S, { cheek: 1, duration: .07 }, c).to(S, { cheek: .4, duration: .08 }, c + .08));
+          tl.to(S, { rToMouth: 0, show: 1, duration: .45, ease: "power2.inOut" }, t + .2).to(S, { lx: .5, ly: .45, duration: .3 }, t + .45)
+            .to(S, { show: 0, duration: .4, ease: "power2.inOut" }, t + .75).set(S, { holdChilli: 0 }, t + 1.15)
+            .to(S, { rR: 0, duration: .45, ease: "power2.inOut" }, t + 1.15).to(S, { lx: 0, ly: 0, duration: .3 }, t + 1.0);
           gulp(sw); tl.set(S, { ovShape: 5 }, sw).set(S, { override: 0, cheek: 0 }, sw + .25); },
         burn: (t) => tl.to(S, { shock: 1, duration: .15, ease: "power3.out" }, t).to(S, { jump: 1, duration: .14, yoyo: true, repeat: 1, ease: "power2.out" }, t)
                        .to(S, { burn: 1, fire: 1, steam: 1, tears: 1, duration: .6, ease: "power2.out" }, t + .05)
                        .to(S, { shake: 1, duration: .1 }, t + .1).to(S, { shake: 0, duration: .3 }, t + .6)
-                       .to(S, { shock: .25, duration: .4 }, t + .75).to(S, { cam: .45, duration: .8, ease: "power2.inOut" }, t + .6),
+                       .to(S, { shock: .25, duration: .4 }, t + .75).to(S, { cam: .45, fx: 560, fy: 700, duration: .9, ease: "power2.inOut" }, t + .6),
         grab: (t, a) => { const w = a.which === "milk" ? 2 : 1;
           tl.set(S, { rX: w }, t).to(S, { lx: .9, ly: .8, duration: .25 }, t).to(S, { rR: 1, lean: 1, duration: .45, ease: "power2.inOut" }, t)
             .set(S, w === 2 ? { holdM: 1 } : { holdW: 1 }, t + .45).to(S, { lift: 1, lean: .2, duration: .35, ease: "power2.out" }, t + .45)
@@ -414,28 +418,29 @@
             .set(S, { ovShape: 1 }, t + dur - .45).set(S, { override: 0 }, t + dur - .1)
             .set(S, a.which === "milk" ? { holdM: 0 } : { holdW: 0 }, t + dur - .05).to(S, { rR: 0, lean: 0, duration: .4 }, t + dur - .05)
             .to(S, { cam: .3, duration: .7, ease: "power2.inOut" }, t + dur - .3);
-          if (a.which === "milk") tl.to(S, { must: 1, duration: .2 }, t + dur - .45); },
+          if (a.which === "milk") tl.to(S, { must: 1, duration: .2 }, t + dur - .45).to(S, { sav: 1, duration: .3 }, t + .5).to(S, { sav: 0, duration: .3 }, t + dur - .45)
+            .to(S, { calm: .45, duration: dur - .6, ease: "power1.inOut" }, t + .5); },
         stillHot: (t) => tl.to(S, { fire: 1.35, steam: 1.2, sweat: 1, shock: .5, duration: .35 }, t).to(S, { shake: 1, duration: .15 }, t).to(S, { shake: 0, shock: 0, duration: .3 }, t + .7),
         fan: (t, a) => tl.to(S, { lFan: 1, duration: .3 }, t).to(S, { lFan: 0, duration: .3 }, t + (a.dur || 1.6)),
-        sweat: (t) => tl.to(S, { sweat: 1, duration: .4 }, t),
+        sweat: (t) => tl.to(S, { sweat: 1, duration: .35 }, t),
         no: (t) => tl.to(S, { no: 1, duration: .15 }, t).to(S, { no: 0, duration: .25 }, t + .7),
         nod: (t) => tl.to(S, { nod: 1, duration: .16, yoyo: true, repeat: 3, ease: "sine.inOut" }, t),
         point: (t, a) => tl.to(S, { lPoint: 1, lx: -.8, ly: -.6, duration: .35, ease: "back.out(1.6)" }, t).to(S, { lPoint: 0, lx: 0, ly: 0, duration: .35 }, t + (a.dur || 1.2)),
         think: (t, a) => tl.to(S, { lChin: 1, think: 1, lx: -.5, ly: -.8, duration: .35 }, t).to(S, { lChin: 0, think: 0, lx: 0, ly: 0, duration: .35 }, t + (a.dur || 1.2)),
         wipe: (t) => tl.to(S, { lWipe: 1, wipeX: 0, duration: .25 }, t).to(S, { wipeX: 1, duration: .35, ease: "power1.inOut" }, t + .25)
                        .to(S, { must: 0, duration: .25 }, t + .3).to(S, { lWipe: 0, duration: .3 }, t + .62),
-        calm: (t, a) => tl.to(S, { calm: 1, duration: a.dur || 1.2, ease: "power2.out" }, t).to(S, { cam: 0, duration: .9, ease: "power2.inOut" }, t + .2).to(S, { happy: 1, duration: .4 }, t + (a.dur || 1.2) * .7),
-        thumb: (t) => tl.to(S, { lThumb: 1, happy: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { jump: .35, duration: .16, yoyo: true, repeat: 1 }, t + .1),
-        bubbleOn: (t) => tl.to(S, { bub: 1, duration: .4, ease: "back.out(1.8)" }, t),
-        bubbleOff: (t) => tl.to(S, { bub: 0, duration: .3 }, t),
+        calm: (t, a) => tl.to(S, { calm: 1, duration: a.dur || 1.2, ease: "power2.out" }, t).to(S, { cam: 0, duration: .9, ease: "power2.inOut" }, t + .4).to(S, { happy: 1, duration: .4 }, t + (a.dur || 1.2) * .7),
+        thumb: (t) => tl.to(S, { lThumb: 1, happy: 1, lx: 0, ly: 0, duration: .45, ease: "power2.out" }, t),
+        bubbleOn: (t) => tl.to(S, { pan: 110, duration: .5, ease: "power2.inOut" }, t - .2).to(S, { bub: 1, duration: .4, ease: "back.out(1.8)" }, t),
+        bubbleOff: (t) => tl.to(S, { bub: 0, duration: .3 }, t).to(S, { pan: 0, duration: .7, ease: "power2.inOut" }, t + .2),
         wash: (t, a) => tl.to(S, { wash: 1, duration: .3 }, t).to(S, { wash: 0, duration: .3 }, t + (a.dur || 2.2)),
         bind: (t, a) => tl.to(S, { bind: 1, duration: a.dur || 1.3, ease: "none" }, t),
         carry: (t, a) => tl.to(S, { carry: 1, duration: a.dur || 2.2, ease: "power1.inOut" }, t),
         relax: (t) => tl.to(S, { relax: 1, duration: .8, ease: "sine.inOut" }, t),
         // hold the chilli out towards the viewer with a cheeky grin, camera follows it
-        toward: (t, a) => tl.to(S, { toward: 1, show: 0, grin: 1, lx: 0, ly: 0, fx: 600, fy: 860, duration: .55, ease: "power2.inOut" }, t)
-                             .to(S, { cam: 1, duration: .7, ease: "sine.inOut" }, t).to(S, { toward: 0, show: 1, grin: 0, duration: .45, ease: "power2.inOut" }, t + (a.dur || 1.0))
-                             .to(S, { fx: 560, fy: 700, duration: .6, ease: "sine.inOut" }, t + (a.dur || 1.0)),
+        toward: (t, a) => tl.to(S, { toward: 1, show: 0, grin: 1, lx: 0, ly: 0, duration: .55, ease: "power2.inOut" }, t)
+                             .to(S, { cam: 2.2, fx: 640, fy: 780, duration: .8, ease: "sine.inOut" }, t - .1).to(S, { toward: 0, show: 1, grin: 0, duration: .45, ease: "power2.inOut" }, t + (a.dur || 1.0))
+                             ,
         brow: (t) => tl.to(S, { lBrow: 1, browX: 0, duration: .3, ease: "power2.out" }, t).to(S, { browX: 1, duration: .4, ease: "power1.inOut" }, t + .3)
                        .to(S, { sweat: .6, duration: .3 }, t + .5).to(S, { lBrow: 0, duration: .35, ease: "power2.inOut" }, t + .72),
         pant: (t, a) => tl.to(S, { pant: 1, duration: .3 }, t).to(S, { pant: 0, duration: .4 }, t + (a.dur || 2)),

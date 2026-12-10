@@ -50,55 +50,71 @@ def find_project() -> Path:
 
 def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     """Actions + sound effects (clip times). Cold open without narration, then everything on the recording's
-    own phrase/word times. Arms move only for these actions; every effect sits on its action's frame."""
-    w = lambda i, word, f=0.0: ns.word_time(c, i, word, f)
+    own timing. Every action records what its time is based on ("src"):
+      open    - cold open before the narration (no speech to match; fixed by design)
+      phrase  - a phrase start/end measured from the narration waveform (verified)
+      word:X  - a word inside a phrase, placed by letter position (ESTIMATED, about +-0.2 s)
+      after:Y - follows the end of another action
+    Arms move only for these actions; every effect sits on its action's frame."""
     act, sfx = [], []
-    A = lambda t, do, **k: act.append({"t": round(t, 3), "do": do, **k})
+
+    def w(i, word):
+        return ns.word_time(c, i, word), f"word:{word}"
+
+    def A(t, do, src="phrase", **k):
+        if isinstance(t, tuple):
+            t, src = t
+        act.append({"t": round(t, 3), "do": do, "src": src, **k})
+
     X = lambda name, t, vol: sfx.append((name, round(t, 3), vol))
-    # cold open (before the narration): pick up a chilli, hold it out to the viewer, bite, chew, swallow, react
-    A(.35, "pick"); A(1.35, "toward", dur=.9)
+    sh = lambda tw, d: (tw[0] + d, tw[1])
+    # cold open (before the narration): pick up a red chilli, hold it up to the viewer, bite, chew, swallow, react
+    A(.35, "pick", "open"); A(1.35, "toward", "open", dur=.95)
     chomp = 3.2
     chew = [round(chomp + .17 * (k + 1), 3) for k in range(4)]
     sw = round(chomp + .85, 3)
-    A(chomp, "bite", chew=chew, swallow=sw); X("crunch", chomp, 1.0)
-    A(sw + .05, "burn"); X("fire", sw + .05 - .28, .45)          # whoosh swells to its peak on the burn
-    A(sw + .3, "pant", dur=max(1.0, c[1]["end"] - sw - .6))
-    # P1 "ఇప్పుడు ఆ చిట్కా." — still burning, one finger up for "the tip"
+    A(chomp, "bite", "open", chew=chew, swallow=sw); X("crunch", chomp, 1.0); X("swallow", sw, .55)
+    A(sw + .05, "burn", "open"); X("fire", sw + .05 - .28, .45)        # whoosh swells to its peak on the burn
+    A(sw + .3, "pant", "open", dur=max(1.0, c[1]["end"] - sw - .6))
+    # P1 "ఇప్పుడు ఆ చిట్కా." — still burning; the tip is shown as an icon + label, no hand gesture
     A(c[0]["start"] - .1, "tip", dur=1.0); A(w(0, "చిట్కా"), "label:tip")
-    # P2 "కారం ఎక్కువైతే నీళ్ళు తాగకండి —" — reaches for the water anyway
-    tg = max(w(1, "నీళ్ళు") - .2, c[0]["start"] + 1.4)
-    A(tg, "grab", which="water"); A(tg - .1, "unlabel:tip"); A(w(1, "నీళ్ళు"), "label:water")
-    td = c[1]["end"] - .25; dd = 2.0
-    gl = [round(td + .7 + .33 * k, 3) for k in range(3)]
-    A(td, "drink", which="water", dur=dd, gulps=gl); [X("gulp", g, .38) for g in gl]
-    # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — close-up grows: water runs past, capsaicin stays
+    # P2 "కారం ఎక్కువైతే నీళ్ళు తాగకండి —" — reaches for the water anyway (water: quick gulps, clear blue glass)
+    tg = max(w(1, "నీళ్ళు")[0] - .2, c[0]["start"] + 1.4)
+    A((tg, "word:నీళ్ళు"), "grab", which="water"); A(tg - .1, "unlabel:tip", "word:నీళ్ళు"); A(w(1, "నీళ్ళు"), "label:water")
+    td, dd = c[1]["end"] - .25, 1.8
+    gl = [round(td + .65 + .28 * k, 3) for k in range(3)]
+    # sound only on gulps that stay audible in the final mix (measured: the 3rd gulp and the glass set-down
+    # were masked by the voice, so they are silent; the gulp is still visible)
+    A(td, "drink", which="water", dur=dd, gulps=gl); [X("gulp", g, .5) for g in gl[:2]]
+    # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — the close-up opens beside him: water runs past, capsaicin stays
     A(c[2]["start"] - .35, "unlabel:water"); A(c[2]["start"] - .3, "bubbleOn"); A(c[2]["start"] - .1, "zoomBubble", dur=c[2]["end"] - c[2]["start"] + .2)
     A(c[2]["start"] - .1, "wash", dur=c[3]["start"] - c[2]["start"] + .4); A(w(2, "క్యాప్సైసిన్"), "label:nomix")
     # P4 "అందుకే నీళ్ళు మంటను పెద్దగా తగ్గించవు." — still hot: panting, sweat, wipes his forehead, shakes his head
-    A(c[3]["start"] - .1, "unlabel:nomix"); A(c[3]["start"], "stillHot"); A(c[3]["start"], "sweat")
-    A(c[3]["start"] + .1, "pant", dur=c[3]["end"] - c[3]["start"]); A(w(3, "మంటను") - .2, "brow")
+    A(c[3]["start"] - .1, "unlabel:nomix"); A(c[3]["start"], "stillHot")
+    A(c[3]["start"] + .1, "pant", dur=c[3]["end"] - c[3]["start"]); A(sh(w(3, "మంటను"), -.2), "brow")
     A(w(3, "మంటను"), "label:still"); A(w(3, "తగ్గించవు"), "no")
-    # P5 "బదులుగా పాలు తాగండి." — picks up the milk, shows it, drinks it, puts it down
+    # P5 "బదులుగా పాలు తాగండి." — picks up the milk (lifted into view), drinks slowly (eyes closed, flames shrink), milk moustache
     tm = c[4]["start"] - .1
-    A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); A(w(4, "పాలు"), "label:milk"); A(w(4, "పాలు") - .1, "show")
-    td2 = max(tm + .9, w(4, "తాగండి"))
-    gl2 = [round(td2 + .7 + .33 * k, 3) for k in range(3)]
-    A(td2, "drink", which="milk", dur=dd, gulps=gl2); [X("gulp", g, .38) for g in gl2]
+    A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); A(w(4, "పాలు"), "label:milk")
+    t_dr = w(4, "తాగండి")
+    td2, dd2 = max(tm + .9, t_dr[0]), 2.3
+    gl2 = [round(td2 + .8 + .6 * k, 3) for k in range(2)]
+    A((td2, t_dr[1] if td2 == t_dr[0] else "after:grab"), "drink", which="milk", dur=dd2, gulps=gl2); X("gulp", gl2[0], .5)
     # P6 "పరిశోధనల్లో ... తగ్గించాయి —" — close-up: proteins latch on to capsaicin, then carry it away; he calms down
     A(c[5]["start"] - .1, "unlabel:milk"); A(c[5]["start"] - .1, "zoomBubble", dur=c[5]["end"] - c[5]["start"] - .2)
     A(c[5]["start"], "bind", dur=1.4); A(c[5]["start"] + 1.35, "carry", dur=1.6)
     A(w(5, "పరిశోధనల్లో"), "credit"); A(w(5, "నీళ్ళ"), "label:better")
-    A(c[5]["start"] + .3, "calm", dur=max(1.0, w(5, "తగ్గించాయి") - c[5]["start"] - .3))
-    A(max(td2 + dd + .2, w(5, "మంటను")), "wipe"); A(w(5, "తగ్గించాయి"), "nod")
-    # P7 "పాలలోని ప్రోటీన్లు ... అనుకుంటున్నారు." — glances at the empty milk glass, back to the viewer, relaxes, thumbs up
-    A(c[6]["start"] + .6, "bubbleOff")        # science done: close the close-up so the ending is just him
-    A(c[6]["start"], "relax"); A(c[6]["start"], "look", x=.85, y=.65, dur=.35); A(w(6, "ప్రోటీన్లు") + .2, "look", x=0, y=0, dur=.35)
-    A(w(6, "ప్రోటీన్లు") - .3, "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein"); A(w(6, "శాస్త్రవేత్తలు"), "nod")
+    tc = max(c[5]["start"] + .3, td2 + dd2 + .05)        # the milk drink already starts the calming; full calm after it
+    A((tc, "after:drink"), "calm", dur=max(1.0, w(5, "తగ్గించాయి")[0] - tc)); A(w(5, "తగ్గించాయి"), "nod")
+    # P7 "పాలలోని ప్రోటీన్లు ... అనుకుంటున్నారు." — close-up closes, he relaxes, glances at the empty glass, back to the viewer, thumbs up
+    A(c[6]["start"] + .6, "bubbleOff")
+    A(c[6]["start"], "relax"); A(c[6]["start"], "look", x=.85, y=.65, dur=.35); A(sh(w(6, "ప్రోటీన్లు"), .2), "look", x=0, y=0, dur=.35)
+    A(sh(w(6, "ప్రోటీన్లు"), -.3), "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein"); A(w(6, "శాస్త్రవేత్తలు"), "nod")
     A(c[6]["end"] - .1, "thumb")
     return sorted(act, key=lambda a: a["t"]), sorted(sfx, key=lambda s: s[1])
 
 
-def duck_sfx(sfx: list, c: list[dict], under: float = 0.45) -> list:
+def duck_sfx(sfx: list, c: list[dict], under: float = 0.6) -> list:
     """Effects that fall inside speech are played lower so they never cover the narration."""
     speaking = lambda t: any(p["start"] - .05 <= t <= p["end"] + .05 for p in c)
     return [(n, t, round(v * under, 3) if speaking(t) else v) for n, t, v in sfx]
@@ -119,13 +135,9 @@ def sfx_bank() -> dict:
             s = int(i * .045 * SR); n = rng.standard_normal(int(.03 * SR)) * np.exp(-np.linspace(0, 6, int(.03 * SR)))
             x[s:s + n.size] += n * vol
         return x
-    sizzle = rng.standard_normal(int(.8 * SR)) * .12 * np.exp(-np.linspace(0, 3, int(.8 * SR)))
-    sizzle = np.convolve(sizzle, [1, -1], "same")                       # brighter noise
-    return {"crunch": crunch(6, .5), "crunch_s": crunch(3, .3), "fire": music.whoosh(1.0), "whoosh": music.whoosh(.6),
-            "gulp": tone(320, 140, .22, 14, .7) + tone(160, 90, .22, 18, .4), "swallow": tone(260, 120, .25, 12, .5),
-            "tink": tone(2600, 2600, .35, 18, .25) + tone(3900, 3900, .35, 22, .1), "ding": tone(1318, 1318, .6, 6, .22),
-            "sizzle": sizzle, "sparkle": sum(tone(f, f, .5, 7, .18) for f in (1568, 2093, 2637)),
-            "pop": tone(800, 300, .18, 20, .5), "pop_s": tone(900, 500, .12, 25, .35)}
+    # only effects that are used: bite, swallow, burn, gulps
+    return {"crunch": crunch(6, .5), "fire": music.whoosh(1.0), "swallow": tone(260, 120, .25, 12, .5),
+            "gulp": tone(320, 140, .22, 14, .7) + tone(160, 90, .22, 18, .4)}
 
 
 def playful_loop(seconds: float) -> np.ndarray:

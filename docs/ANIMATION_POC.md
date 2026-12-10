@@ -133,3 +133,24 @@ Validation (measured): narration identical to the source; phrase timing 0.000 s 
 mouth open in pauses 1 %, closed while loud 0 %; crunch/whoosh in silence; gulps 8–12 dB under
 the voice; no frozen frames or jumps. Limits: the two drinks overlap ~1 s of narration as
 voice-over; word times inside a phrase are letter-interpolated (±0.2 s); Telugu visemes are approximate.
+
+## Sample v5 (after the v4 review)
+
+Same character, clothing, kitchen and style; narration still the supplied recording only (sample-identical,
+no inserted silence, starts at 4.2 s). 22.0 s, 1080×1920, 30 fps, −14.2 LUFS, −1.7 dBTP.
+
+- **Opening:** camera close-ups on the plate (pick), the large red chilli held up beside his face (towards
+  the camera), and the face for the bite; the bitten chilli (bite mark) is shown while he chews, goes back
+  to the plate bitten, then a visible swallow (throat moves) and the burn.
+- **Gestures removed:** no finger for "the tip" (icon + label only), no milk-moustache wipe, no hop on the
+  thumbs-up, no separate "show the milk" move. Remaining arm actions: pick, hold up, bite, grab, drink,
+  forehead wipe (on "మంటను"), thumbs-up.
+- **Drinks:** water = clear blue with rising bubbles, quick gulps, flames stay; milk = opaque white, slower
+  with eyes closed, flames shrink while drinking, milk moustache stays.
+- **Close-up placement:** the scene pans right while the tongue close-up is shown (upper left), so both are
+  visible; it never touches the face (closest 84 px) or a label in any frame.
+- **Effects:** crunch (bite), swallow, whoosh (burn), gulps. Glass set-down clinks and two late gulps were
+  removed because they were masked by the voice in the final mix.
+- **Checks** (`poc/checks/`): every frame is stepped in Chromium (glass rim 7–18 px from the mouth while
+  drinking, levels only fall, arms move only inside planned actions); no overlapping tweens on the same
+  property (a v5 draft had one that made a one-frame camera jump at 1.93 s); audio/sync report as before.
