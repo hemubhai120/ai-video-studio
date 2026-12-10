@@ -1,0 +1,21 @@
+{
+  "name": "hp-15s-du3563tu",
+  "description": "HP Laptop 15s-du3563TU running Windows: Intel Core i3-1125G4 (4 cores / 8 threads), 8 GB DDR4, Intel UHD integrated graphics, SSD, no NVIDIA GPU.",
+  "status": "PROVISIONAL. These values were derived from cloud-container measurements (Linux, 4 vCPU, 15 GB), NOT from this laptop. Run `python -m studio bench` on the laptop and adjust before using for production.",
+  "hardware": {"cpu": "Intel Core i3-1125G4", "cores": 4, "threads": 8, "ram_gb": 8, "gpu": "Intel UHD (integrated)", "disk": "SSD", "os": "Windows"},
+  "max_concurrent_jobs": 1,
+  "ffmpeg_threads": 4,
+  "ffmpeg_filter_threads": 2,
+  "hyperframes_workers": 1,
+  "whisper_max_model": "small",
+  "local_image_generation": false,
+  "local_image_generation_reason": "SSD-1B peaked at 7.6 GB RAM in the cloud benchmark; that does not fit in 8 GB alongside Windows. Generate images on a free GPU notebook (when one is available) and copy them into the project's images/ folder; the render step never needs the model.",
+  "memory": {
+    "min_available_gb_to_start": 2.5,
+    "warn_available_gb": 1.2,
+    "abort_available_gb": 0.6,
+    "abort_after_seconds": 10,
+    "sample_seconds": 1.0
+  },
+  "cleanup": {"tmp_max_age_hours": 24}
+}

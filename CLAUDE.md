@@ -175,3 +175,22 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
 - Tests: `python3 -m pytest -q tests/test_studio_mode_b.py`.
 - Hugging Face downloads here use `HF_HUB_DISABLE_XET=1` (set by `studio.config`) and,
   in the cloud, `HF_TOKEN=proxy-injected` (the real token is injected by the proxy).
+
+## 9. Hardware profiles, job runtime, map data
+
+- `config/profiles/*.json` — selected by env `HKSTORIES_PROFILE` or `"profile"` in
+  `studio.local.json`. With none selected, Phase 1 behaves exactly as before. The
+  profile is read in ONE place per language: `scripts/lib/studio.hardware_profile()`
+  (FFmpeg thread flags in `run()`, Whisper cap) and `hardwareProfile()` in
+  `scripts/hf_render.mjs` (Chrome workers). `hp-15s-du3563tu` = the user's Windows
+  laptop (i3, 8 GB, no NVIDIA): provisional until `python -m studio bench` is run there.
+  See `docs/LAPTOP_WINDOWS.md`; installer `setup_windows.ps1` (untested on Windows).
+- `studio/runtime.py`: one job at a time (lock in the data root), memory monitor
+  (stop a step below the profile's threshold), resumable steps in `<project>/jobs.json`
+  (`studio all|resume|status`), `studio produce` for Phase 1 projects, `studio clean`
+  (dry run unless `--yes`; only `work/` in the data root/output and stale `studio_*` temp dirs).
+- Map data: `python -m studio geo fetch|verify` — Natural Earth v5.1.2 (public domain),
+  checksums in `config/natural_earth.json`, files in `<data root>/library/geo/natural-earth`.
+  Use the India point-of-view file (`ne_10m_admin_0_countries_ind`) for India and neighbours.
+- Three.js (MIT) is an npm devDependency, for the 3D documentary style's HyperFrames templates.
+- Tests: `python3 -m pytest -q tests` (also run by `scripts/test_studio.sh`).

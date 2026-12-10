@@ -1,0 +1,11 @@
+# HKstories studio (Mode 2) — Python dependencies on top of requirements.txt.
+#   pip install -r requirements.txt -r requirements-studio.txt
+# Versions are the ones the tests and benchmarks ran with (2026-12-10).
+# All free/open-source; no paid APIs. Models are downloaded only on first use, into the data root.
+psutil>=7.0                       # job runtime: memory monitor, one-job lock (Windows + Linux)
+jsonschema>=4.20                  # storyboard / claims validation (studio check)
+soundfile>=0.12                   # music pad, voice preparation
+opencv-python-headless>=4.9       # depth-parallax clips
+transformers>=4.45                # Depth Anything V2 Small (Apache-2.0) for parallax; ~100 MB model, ~1.5 GB RAM
+# Local image generation only (NOT on 8 GB machines — the laptop profile disables it):
+#   pip install diffusers>=0.30 accelerate safetensors      # SSD-1B, peaks ~7.6 GB RAM

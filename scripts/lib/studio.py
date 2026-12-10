@@ -68,10 +68,65 @@ def require(tool: str) -> str:
     return path
 
 
+_PROFILE_CACHE: dict | None = None
+
+
+def hardware_profile() -> dict:
+    """The selected hardware profile (config/profiles/<name>.json), or {} when none is
+    selected. Selection: env HKSTORIES_PROFILE, else "profile" in studio.local.json.
+    With no profile every setting below is left to FFmpeg's defaults (unchanged
+    Phase 1 behaviour)."""
+    global _PROFILE_CACHE
+    if _PROFILE_CACHE is None:
+        name = os.environ.get("HKSTORIES_PROFILE", "").strip()
+        local = ROOT / "studio.local.json"
+        if not name and local.exists():
+            name = (json.loads(local.read_text(encoding="utf-8")).get("profile") or "").strip()
+        _PROFILE_CACHE = {}
+        if name:
+            f = ROOT / "config" / "profiles" / f"{name}.json"
+            if not f.exists():
+                raise SystemExit(f"Unknown hardware profile '{name}' (no {f})")
+            _PROFILE_CACHE = json.loads(f.read_text(encoding="utf-8"))
+    return _PROFILE_CACHE
+
+
+def ffmpeg_thread_args(cmd: list[str]) -> list[str]:
+    """Insert the profile's FFmpeg thread limits into an ffmpeg command line:
+    global -filter_threads/-filter_complex_threads, and -threads for the output
+    (placed just before the output path, which is the last argument)."""
+    prof = hardware_profile()
+    t, ft = prof.get("ffmpeg_threads"), prof.get("ffmpeg_filter_threads")
+    if not cmd or cmd[0] != "ffmpeg" or (not t and not ft):
+        return cmd
+    glob = []
+    if ft:
+        glob += ["-filter_threads", str(ft), "-filter_complex_threads", str(ft)]
+    out = [*cmd[:1], *glob, *cmd[1:]]
+    if t:
+        out = [*out[:-1], "-threads", str(t), out[-1]]
+    return out
+
+
+WHISPER_SIZES = ["tiny", "base", "small", "medium", "large", "large-v2", "large-v3", "turbo"]
+
+
+def cap_whisper_model(name: str) -> str:
+    """Lower the Whisper model to the profile's whisper_max_model (memory limit)."""
+    cap = hardware_profile().get("whisper_max_model")
+    if not cap or name not in WHISPER_SIZES or cap not in WHISPER_SIZES:
+        return name
+    if WHISPER_SIZES.index(name) > WHISPER_SIZES.index(cap):
+        log(f"hardware profile '{hardware_profile().get('name')}': whisper '{name}' -> '{cap}' (memory limit)")
+        return cap
+    return name
+
+
 def run(cmd: list[str], quiet: bool = True) -> subprocess.CompletedProcess:
     """Run a command, raising with stderr tail on failure."""
     cmd = [str(c) for c in cmd]
     log("$ " + " ".join(shlex.quote(c) for c in cmd[:6]) + (" ..." if len(cmd) > 6 else ""))
+    cmd = ffmpeg_thread_args(cmd)
     if cmd[0] == "ffmpeg" and quiet:
         cmd = [cmd[0], "-hide_banner", "-loglevel", "error", "-y", *cmd[1:]]
     proc = subprocess.run(cmd, capture_output=True, text=True)

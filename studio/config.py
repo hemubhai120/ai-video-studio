@@ -55,3 +55,13 @@ def use_model_cache() -> Path:
 
 def project_dir(slug: str) -> Path:
     return sub("projects", slug)
+
+
+def profile() -> dict:
+    """Selected hardware profile (config/profiles/<name>.json) — one loader shared with
+    Phase 1 (scripts/lib/studio.hardware_profile). {} when none is selected."""
+    import sys
+    if str(REPO / "scripts") not in sys.path:
+        sys.path.insert(0, str(REPO / "scripts"))
+    from lib.studio import hardware_profile
+    return hardware_profile()

@@ -99,7 +99,23 @@ export function buildProject(template, { format = "youtube", duration = 6, vars 
   return build;
 }
 
-const HF = join(ROOT, "node_modules", ".bin", "hyperframes");
+// Run the CLI through node itself: node_modules/.bin/hyperframes is a .cmd shim on
+// Windows, which spawnSync cannot start without a shell.
+const HF_ENTRY = join(ROOT, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
+const HF = process.execPath;
+const hf = (args) => [HF_ENTRY, ...args];
+
+/** Selected hardware profile (config/profiles/<name>.json): env HKSTORIES_PROFILE,
+ * else "profile" in studio.local.json; {} when none (HyperFrames defaults). */
+function hardwareProfile() {
+  let name = (process.env.HKSTORIES_PROFILE || "").trim();
+  const local = join(ROOT, "studio.local.json");
+  if (!name && existsSync(local)) name = (JSON.parse(readFileSync(local, "utf8")).profile || "").trim();
+  if (!name) return {};
+  const f = join(ROOT, "config", "profiles", `${name}.json`);
+  if (!existsSync(f)) throw new Error(`Unknown hardware profile '${name}' (no ${f})`);
+  return JSON.parse(readFileSync(f, "utf8"));
+}
 
 /** Prefer chrome-headless-shell: it supports HeadlessExperimental.beginFrame, so
  * HyperFrames captures frames deterministically instead of falling back to
@@ -107,12 +123,14 @@ const HF = join(ROOT, "node_modules", ".bin", "hyperframes");
 function browserEnv() {
   if (process.env.HYPERFRAMES_BROWSER_PATH) return {};
   const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, "/opt/pw-browsers",
-    join(process.env.HOME || "", ".cache", "ms-playwright")].filter(Boolean);
+    join(process.env.HOME || "", ".cache", "ms-playwright"),
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "ms-playwright")].filter(Boolean);
+  const exeName = process.platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
   for (const r of roots) {
     if (!existsSync(r)) continue;
     for (const d of readdirSync(r).filter((x) => x.startsWith("chromium_headless_shell")).sort().reverse()) {
       for (const sub of readdirSync(join(r, d))) {
-        const exe = join(r, d, sub, "chrome-headless-shell");
+        const exe = join(r, d, sub, exeName);
         if (existsSync(exe)) return { HYPERFRAMES_BROWSER_PATH: exe, PUPPETEER_EXECUTABLE_PATH: exe };
       }
     }
@@ -121,12 +139,15 @@ function browserEnv() {
 }
 
 export function render(build, output, quality = "delivery") {
-  sh(HF, ["lint", "."], { cwd: build });
+  sh(HF, hf(["lint", "."]), { cwd: build });
   const benv = browserEnv();
   console.error(`[hf] browser: ${benv.HYPERFRAMES_BROWSER_PATH || process.env.HYPERFRAMES_BROWSER_PATH || "hyperframes default (CHROME_PATH / bundled)"}`);
   const outAbs = resolve(ROOT, output);
   mkdirSync(dirname(outAbs), { recursive: true });
-  sh(HF, ["render", "-o", outAbs, "--fps", "30", "--quality", quality, "--variables-file", "variables.json", "--quiet"],
+  const workers = hardwareProfile().hyperframes_workers;
+  const extra = workers ? ["--workers", String(workers)] : [];
+  sh(HF, hf(["render", "-o", outAbs, "--fps", "30", "--quality", quality, "--variables-file", "variables.json",
+    "--quiet", ...extra]),
     { cwd: build, env: { ...process.env, ...benv, HYPERFRAMES_SKIP_SKILLS: "1" } });
   return outAbs;
 }
@@ -140,7 +161,7 @@ function main() {
   const vars = { ...(a.vars ? JSON.parse(readFileSync(a.vars, "utf8")) : {}), ...a.set };
   const build = buildProject(a.template, { format: a.format, duration: a.duration, vars });
   if (a.snapshot) {
-    sh(HF, ["snapshot", "--at", a.snapshot], { cwd: build, env: { ...process.env, ...browserEnv() } });
+    sh(HF, hf(["snapshot", "--at", a.snapshot]), { cwd: build, env: { ...process.env, ...browserEnv() } });
   }
   if (a.output) console.log(render(build, a.output, a.quality));
   else if (!a.snapshot) console.error(`[hf] built ${build} (pass -o out.mp4 to render)`);

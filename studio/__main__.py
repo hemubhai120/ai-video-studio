@@ -8,7 +8,18 @@
   python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
   python3 -m studio qc      <storyboard.json>     quality gate -> qc_report.md
   python3 -m studio pack    <storyboard.json> [--approve NAME]   publishing-ready folder
-  python3 -m studio all     <storyboard.json>     check -> images -> build -> render -> qc -> pack
+  python3 -m studio all     <storyboard.json>     check -> images -> build -> render -> qc -> pack (fresh run)
+  python3 -m studio resume  <storyboard.json> [--from STEP]   continue an interrupted run (state in jobs.json)
+  python3 -m studio status  <storyboard.json>     show step states, timings and peak RAM
+  python3 -m studio produce <project.json> [--draft]   Phase 1 produce.py under the job lock + memory monitor
+  python3 -m studio clean   <storyboard|project.json> [--yes]   delete the render work/ folder (dry run by default)
+  python3 -m studio clean   --tmp [--yes]          delete stale studio_* temp folders
+  python3 -m studio bench   [--keep]               benchmark this machine (run it on the laptop)
+  python3 -m studio profile                        show the selected hardware profile
+  python3 -m studio geo     fetch|verify           Natural Earth map data (public domain) in the data root
+
+Hardware profile: env HKSTORIES_PROFILE or "profile" in studio.local.json
+(config/profiles/*.json). all/resume/produce/bench run one job at a time.
 
 The research / script / storyboard / publish.json files are written in a Claude
 session (interactive, Claude Pro) following studio/playbooks/*.md.
@@ -49,11 +60,47 @@ def main(argv: list[str]) -> None:
     if cmd == "where":
         print(config.data_root())
         return
+    if cmd == "profile":
+        print(json.dumps(config.profile() or {"name": "default (no profile selected)"}, indent=2, ensure_ascii=False))
+        return
+    if cmd == "geo":
+        from studio import geo
+        geo.main(rest)
+        return
+    if cmd == "bench":
+        from studio import bench
+        bench.run(keep="--keep" in rest)
+        return
+    if cmd == "clean":
+        from studio import runtime
+        yes = "--yes" in rest
+        if "--tmp" in rest:
+            import tempfile
+            runtime.clean(runtime.stale_tmp_dirs(), yes, [Path(tempfile.gettempdir()).resolve()])
+        else:
+            runtime.clean(runtime.project_work_dirs(_sb([a for a in rest if not a.startswith("--")])), yes,
+                          runtime.clean_roots())
+        return
+    if cmd == "produce":
+        from studio import runtime
+        r = runtime.produce_monitored(_sb(rest), rest[1:])
+        sys.exit(0 if r["status"] == "done" else 1)
     sb = _sb(rest)
     if cmd == "check":
         sys.exit(0 if cmd_check(sb) else 1)
     elif cmd == "images":
         from studio.production import images
+        prof = config.profile()
+        if prof and not prof.get("local_image_generation", True):
+            missing = images.missing(sb)
+            if missing:
+                lines = "\n".join(f"  {sid}: {p}" for sid, p in missing)
+                raise SystemExit(f"[images] profile '{prof.get('name')}' does not generate images locally "
+                                 f"({prof.get('local_image_generation_reason', '')})\nMissing images:\n{lines}\n"
+                                 "Generate them on a free GPU notebook (or another machine), copy them to those "
+                                 "paths, then: python -m studio resume <storyboard>")
+            print("[images] all scene images present (local generation disabled by profile)")
+            return
         images.from_storyboard(sb, "ssd-1b", 20)
     elif cmd == "voice":
         from studio.production import voice
@@ -79,12 +126,17 @@ def main(argv: list[str]) -> None:
         p = pack.build(sb, approve)
         print(f"[pack] SEO(internal) {p['seo']['score']}/100, QC {p['qc_result']}, approval "
               f"{'yes' if p['approval'] else 'pending'}")
-    elif cmd == "all":
-        if not cmd_check(sb):
-            raise SystemExit("content check failed — fix the storyboard/claims first")
-        for c in ("images", "build", "render", "qc", "pack"):
-            print(f"=== {c}")
-            main([c, str(sb)])
+    elif cmd in ("all", "resume"):
+        from studio import runtime
+        frm = rest[rest.index("--from") + 1] if "--from" in rest else None
+        runtime.run_pipeline(sb, resume=(cmd == "resume"), from_step=frm)
+    elif cmd == "status":
+        from studio import runtime
+        st = runtime.load_state(sb)
+        for name in runtime.STEPS:
+            r = st.get("steps", {}).get(name, {})
+            print(f"  {name:7} {r.get('status', '-'):20} {r.get('wall_s', ''):>8} s  peak {r.get('peak_rss_gb', '')} GB")
+        print(f"  profile: {st.get('profile', '-')}, completed: {st.get('completed', 'no')}")
     else:
         raise SystemExit(__doc__)
 

@@ -95,6 +95,14 @@ def generate(prompt: str, out: Path, model: str = "ssd-1b", negative: str = DEFA
     return meta
 
 
+def missing(path: Path) -> list[tuple[str, Path]]:
+    """Generated-image scenes whose image file is not in the project yet (no model loaded)."""
+    sb = json.loads(Path(path).read_text(encoding="utf-8"))
+    pdir = Path(path).parent
+    return [(sc["id"], pdir / sc["visual"]["asset"]) for sc in sb["scenes"]
+            if sc.get("visual", {}).get("source") == "generated" and not (pdir / sc["visual"]["asset"]).exists()]
+
+
 def from_storyboard(path: Path, model: str, steps: int, force_ids: set[str] | None = None) -> list[dict]:
     sb = json.loads(Path(path).read_text(encoding="utf-8"))
     pdir = Path(path).parent

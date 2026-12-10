@@ -57,9 +57,11 @@ def render(img_path: Path, out: Path, duration: float, w: int, h: int, move: str
     cx, cy = ow / 2, oh / 2
     n = max(int(round(duration * fps)), 1)
     out.parent.mkdir(parents=True, exist_ok=True)
+    threads = config.profile().get("ffmpeg_threads")
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
                            "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
-                           "-crf", "16", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+                           "-crf", "16", "-pix_fmt", "yuv420p", *(["-threads", str(threads)] if threads else []),
+                           str(out)], stdin=subprocess.PIPE)
     x0, y0 = (ow - w) // 2, (oh - h) // 2
     for i in range(n):
         p = i / max(n - 1, 1)

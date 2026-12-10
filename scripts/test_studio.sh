@@ -82,6 +82,11 @@ fc-list :lang=te family | grep -q "Noto Sans Telugu" && python3 -c "from PIL imp
   || row "Telugu fonts + shaping" FAIL "install fonts-noto-core libraqm0"
 
 # 9 The 10-second sample video (full pipeline)
+# Studio (Mode 2) unit tests: hardware profiles, job runtime, claims checks, compile
+if python3 -m pytest -q tests >"$T/pytest.log" 2>&1; then
+  row "Studio unit tests" PASS "$(tail -1 "$T/pytest.log")"
+else row "Studio unit tests" FAIL "$(tail -1 "$T/pytest.log")"; fi
+
 if [[ $QUICK -eq 0 ]]; then
   if python3 scripts/produce.py projects/sample-10s/project.json >"$T/prod.log" 2>&1; then
     F=output/sample-10s/sample-10s.mp4

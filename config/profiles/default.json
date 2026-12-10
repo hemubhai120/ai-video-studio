@@ -1,0 +1,12 @@
+{
+  "name": "default",
+  "description": "No limits: the behaviour Phase 1 had before profiles existed (FFmpeg/HyperFrames choose their own thread and worker counts). Used when no profile is selected.",
+  "max_concurrent_jobs": 1,
+  "ffmpeg_threads": null,
+  "ffmpeg_filter_threads": null,
+  "hyperframes_workers": null,
+  "whisper_max_model": null,
+  "local_image_generation": true,
+  "memory": {"min_available_gb_to_start": 0, "warn_available_gb": 0, "abort_available_gb": 0, "sample_seconds": 1.0},
+  "cleanup": {"tmp_max_age_hours": 24}
+}
