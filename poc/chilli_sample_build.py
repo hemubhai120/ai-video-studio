@@ -34,7 +34,7 @@ import lipsync  # noqa: E402
 
 SR = 48000
 IDS = ["s14", "s15"]
-T0, TAIL = 0.3, 0.9                 # narration starts 0.3 s into the clip; 0.9 s ending after the last word
+T0, TAIL = 4.2, 1.6                 # cold open (bite) before the narration; relaxed ending after the last word
 GAPS: dict[int, float] = {}         # optional: lengthen the pause after phrase i (off: the recording's own timing)
 LABELS = {"tip": {"text": "చిట్కా 💡", "color": "#f29e1f"}, "water": {"text": "నీళ్ళు? ✗", "color": "#c0392b"},
           "nomix": {"text": "క్యాప్సైసిన్ నీటిలో కలవదు", "color": "#2f80ed"}, "still": {"text": "మంట తగ్గలేదు ✗", "color": "#c0392b"},
@@ -49,47 +49,52 @@ def find_project() -> Path:
 
 
 def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
-    """Actions + sound effects on the narration's own timing (clip times). Arms move only for these actions;
-    every sound effect sits on the frame of its action."""
+    """Actions + sound effects (clip times). Cold open without narration, then everything on the recording's
+    own phrase/word times. Arms move only for these actions; every effect sits on its action's frame."""
     w = lambda i, word, f=0.0: ns.word_time(c, i, word, f)
     act, sfx = [], []
     A = lambda t, do, **k: act.append({"t": round(t, 3), "do": do, **k})
     X = lambda name, t, vol: sfx.append((name, round(t, 3), vol))
-    # P1 "ఇప్పుడు ఆ చిట్కా." — picks up a chilli and looks at it
-    A(max(.1, c[0]["start"] - .55), "pick"); A(w(0, "చిట్కా"), "label:tip")
-    # bite in the pause before P2, chewing/swallow under "కారం ఎక్కువైతే", burn on "ఎక్కువైతే"
-    chomp = c[1]["start"] - .2
+    # cold open (before the narration): pick up a chilli, hold it out to the viewer, bite, chew, swallow, react
+    A(.35, "pick"); A(1.35, "toward", dur=.9)
+    chomp = 3.2
     chew = [round(chomp + .17 * (k + 1), 3) for k in range(4)]
     sw = round(chomp + .85, 3)
-    A(chomp, "bite", chew=chew, swallow=sw); A(chomp - .2, "unlabel:tip")
-    X("crunch", chomp, 1.0)
-    A(sw + .05, "burn"); X("fire", sw + .05 - .28, .4)   # whoosh swells to its peak on the burn
-    # P2 "... నీళ్ళు తాగకండి —": reaches for the water; drinks it in the pause and through P3
-    tg = max(w(1, "నీళ్ళు") - .2, chomp + .8 + .47)      # after the chilli is back on the plate
-    A(tg, "grab", which="water"); A(w(1, "నీళ్ళు"), "label:water")
+    A(chomp, "bite", chew=chew, swallow=sw); X("crunch", chomp, 1.0)
+    A(sw + .05, "burn"); X("fire", sw + .05 - .28, .45)          # whoosh swells to its peak on the burn
+    A(sw + .3, "pant", dur=max(1.0, c[1]["end"] - sw - .6))
+    # P1 "ఇప్పుడు ఆ చిట్కా." — still burning, one finger up for "the tip"
+    A(c[0]["start"] - .1, "tip", dur=1.0); A(w(0, "చిట్కా"), "label:tip")
+    # P2 "కారం ఎక్కువైతే నీళ్ళు తాగకండి —" — reaches for the water anyway
+    tg = max(w(1, "నీళ్ళు") - .2, c[0]["start"] + 1.4)
+    A(tg, "grab", which="water"); A(tg - .1, "unlabel:tip"); A(w(1, "నీళ్ళు"), "label:water")
     td = c[1]["end"] - .25; dd = 2.0
     gl = [round(td + .7 + .33 * k, 3) for k in range(3)]
     A(td, "drink", which="water", dur=dd, gulps=gl); [X("gulp", g, .38) for g in gl]
-    # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — close-up: water runs past, capsaicin stays
-    A(c[2]["start"] - .3, "unlabel:water"); A(c[2]["start"] - .25, "bubbleOn")
-    A(c[2]["start"], "wash", dur=c[3]["start"] - c[2]["start"] + .4); A(w(2, "క్యాప్సైసిన్"), "label:nomix")
-    # P4 "అందుకే నీళ్ళు మంటను పెద్దగా తగ్గించవు." — still burning: more sweat and steam, head shake
+    # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — close-up grows: water runs past, capsaicin stays
+    A(c[2]["start"] - .35, "unlabel:water"); A(c[2]["start"] - .3, "bubbleOn"); A(c[2]["start"] - .1, "zoomBubble", dur=c[2]["end"] - c[2]["start"] + .2)
+    A(c[2]["start"] - .1, "wash", dur=c[3]["start"] - c[2]["start"] + .4); A(w(2, "క్యాప్సైసిన్"), "label:nomix")
+    # P4 "అందుకే నీళ్ళు మంటను పెద్దగా తగ్గించవు." — still hot: panting, sweat, wipes his forehead, shakes his head
     A(c[3]["start"] - .1, "unlabel:nomix"); A(c[3]["start"], "stillHot"); A(c[3]["start"], "sweat")
+    A(c[3]["start"] + .1, "pant", dur=c[3]["end"] - c[3]["start"]); A(w(3, "మంటను") - .2, "brow")
     A(w(3, "మంటను"), "label:still"); A(w(3, "తగ్గించవు"), "no")
-    # P5 "బదులుగా పాలు తాగండి." — picks up the milk, drinks it from "తాగండి"
+    # P5 "బదులుగా పాలు తాగండి." — picks up the milk, shows it, drinks it, puts it down
     tm = c[4]["start"] - .1
-    A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); A(w(4, "పాలు"), "label:milk")
+    A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); A(w(4, "పాలు"), "label:milk"); A(w(4, "పాలు") - .1, "show")
     td2 = max(tm + .9, w(4, "తాగండి"))
     gl2 = [round(td2 + .7 + .33 * k, 3) for k in range(3)]
     A(td2, "drink", which="milk", dur=dd, gulps=gl2); [X("gulp", g, .38) for g in gl2]
-    # P6 "పరిశోధనల్లో ... తగ్గించాయి —" — proteins latch on to capsaicin and carry it away; he calms down
-    A(c[5]["start"] - .1, "unlabel:milk"); A(c[5]["start"], "bind", dur=1.3); A(c[5]["start"] + 1.2, "carry", dur=1.8)
+    # P6 "పరిశోధనల్లో ... తగ్గించాయి —" — close-up: proteins latch on to capsaicin, then carry it away; he calms down
+    A(c[5]["start"] - .1, "unlabel:milk"); A(c[5]["start"] - .1, "zoomBubble", dur=c[5]["end"] - c[5]["start"] - .2)
+    A(c[5]["start"], "bind", dur=1.4); A(c[5]["start"] + 1.35, "carry", dur=1.6)
     A(w(5, "పరిశోధనల్లో"), "credit"); A(w(5, "నీళ్ళ"), "label:better")
     A(c[5]["start"] + .3, "calm", dur=max(1.0, w(5, "తగ్గించాయి") - c[5]["start"] - .3))
     A(max(td2 + dd + .2, w(5, "మంటను")), "wipe"); A(w(5, "తగ్గించాయి"), "nod")
-    # P7 "పాలలోని ప్రోటీన్లు ... అనుకుంటున్నారు." — relaxed, natural thumbs up at the end
-    A(w(6, "ప్రోటీన్లు") - .3, "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein")
-    A(c[6]["start"], "relax"); A(c[6]["end"] - .35, "thumb")
+    # P7 "పాలలోని ప్రోటీన్లు ... అనుకుంటున్నారు." — glances at the empty milk glass, back to the viewer, relaxes, thumbs up
+    A(c[6]["start"] + .6, "bubbleOff")        # science done: close the close-up so the ending is just him
+    A(c[6]["start"], "relax"); A(c[6]["start"], "look", x=.85, y=.65, dur=.35); A(w(6, "ప్రోటీన్లు") + .2, "look", x=0, y=0, dur=.35)
+    A(w(6, "ప్రోటీన్లు") - .3, "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein"); A(w(6, "శాస్త్రవేత్తలు"), "nod")
+    A(c[6]["end"] - .1, "thumb")
     return sorted(act, key=lambda a: a["t"]), sorted(sfx, key=lambda s: s[1])
 
 
@@ -165,7 +170,7 @@ def main() -> None:
     sfx = duck_sfx(sfx, c)
     speech = [[p["start"], p["end"]] for p in c]
     credit = scenes["s15"].get("visual", {}).get("vars", {}).get("source", "")
-    (out / "timing.json").write_text(json.dumps({"narration": narr, "phrases": c, "inserted_pauses": inserted, "actions": actions,
+    (out / "timing.json").write_text(json.dumps({"narration": narr, "phrases": c, "inserted_pauses": inserted, "actions": actions, "t0": T0,
                                                  "sfx": sfx, "duration": dur}, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "vars.json").write_text(json.dumps({"mouth": json.dumps(mouth), "actions": json.dumps(actions, ensure_ascii=False),
                                                "labels": json.dumps(LABELS, ensure_ascii=False), "speech": json.dumps(speech),
@@ -190,7 +195,7 @@ def main() -> None:
                "scene_padding": 0.0, "narration_fit": "video", "narration_tail": 0.0,
                "scenes": [{"video": "clips/sample.mp4", "narration": "audio/narration.wav", "duration": dur, "narration_delay": T0}],
                "subtitles": {"mode": "srt", "srt": str(Path(subs["burn_srt"]).relative_to(out)), "language": "te", "burn": True, "style": "shorts"},
-               "music": {"file": "music/loop.wav", "volume": 0.24, "duck": True, "fade_in": 0.4, "fade_out": 0.9},
+               "music": {"file": "music/loop.wav", "volume": 0.18, "duck": True, "fade_in": 0.6, "fade_out": 1.2},
                "sfx": [f"sfx/{n}.wav@{at:.2f}:{vol}" for n, at, vol in sfx], "fade": 0,
                "logo": "branding/logo.png", "logo_pos": "tl", "logo_width": 0.24,
                "thumbnail": {"title": "పాలు vs నీళ్ళు", "subtitle": "కారం మంట", "image": "clips/thumb.png"}}

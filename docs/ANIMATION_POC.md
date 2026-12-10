@@ -107,3 +107,29 @@ in 100 % of pauses; darkest frame average luma 167/255.
   Effects inside speech are played at 45 % (gulps 8-12 dB under the voice). Music ducked under the voice.
 - Review script results: phrases = speech (0.00 s), mouth open in pauses 1 %, no identical-frame runs, no frame jumps.
   17.45 s, 1080x1920 30 fps, -14.2 LUFS, -1.1 dBTP.
+
+## Sample v4 (after the V3 review)
+
+Same character, rig, Rhubarb lip-sync and audio pipeline. The narration is still the supplied
+Telugu recording, sample-identical, with no inserted silence; it now starts at **4.2 s** after a
+wordless cold open. Clip: 22.0 s, 1080×1920, 30 fps, AAC 48 kHz, −14.2 LUFS, −1.3 dBTP.
+
+- **Cold open (0–4.2 s):** he picks the chilli off the plate, holds it up beside his face towards
+  the camera (camera push-in, grin), bites (crunch on the bite), chews, swallows and reacts
+  (fire whoosh, red face, tears, steam), then pants.
+- **Water / milk:** visible grab → lift → drink (glass tilts, level drops, gulps on each swallow)
+  → lower → put down. The camera pushes in for each drink.
+- **Heat:** panting, a brow wipe with the left hand on "మంటను", head shake on "తగ్గించవు".
+- **Science bubble:** zooms in for the explanation (the magnifier handle hides while zoomed so it
+  never crosses the face). Water: blue drops pass over the capsaicin without moving it. Milk:
+  proteins drift in, latch on (rings), then a dashed arrow carries the capsaicin away and the
+  receptors turn green. The bubble closes before the ending.
+- **Ending:** relaxes, glances at the empty glass, looks back at the camera, nods, and gives a
+  thumbs-up (closed fist with a thumb, not a raised finger).
+- **Effects:** only crunch (bite), whoosh (burn) and gulps (drinks); music 0.18, ducked under speech.
+- `presenter2d` new state/actions: `toward`, `brow`, `pant`, `zoomBubble`, `grin`, camera focus `fx/fy`.
+
+Validation (measured): narration identical to the source; phrase timing 0.000 s from speech;
+mouth open in pauses 1 %, closed while loud 0 %; crunch/whoosh in silence; gulps 8–12 dB under
+the voice; no frozen frames or jumps. Limits: the two drinks overlap ~1 s of narration as
+voice-over; word times inside a phrase are letter-interpolated (±0.2 s); Telugu visemes are approximate.
