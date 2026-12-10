@@ -123,7 +123,7 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     ta = w(11, "అలారం")
     A(sh(ta, -.15), "tw", v={"carry": 0}, dur=.4); A(ta, "tw", v={"bell": 1}, dur=.15); L(ta, "alarm")
     A((S(12) - .2, "phrase"), "tw", v={"bell": 0}, dur=.2)
-    X("alarm", E(11) + .05, .5)                       # beeps in the pause, while the bell is still ringing
+    X("alarm", E(11) + .05, 1.0)                       # beeps in the pause, while the bell is still ringing
     # s06 "క్యాప్సైసిన్ సరిగ్గా ఆ సెన్సార్లనే ఆన్ చేస్తుంది." — reset to 37/green, capsaicin docks, sensors switch on
     A(S(12) - .15, "tw", v={"temp": 37, "carry": 1}, dur=.3); A(S(12) + .2, "set", v={"molOn": 1})
     tc0, ton = w(12, "క్యాప్సైసిన్"), w(12, "ఆన్")
@@ -189,7 +189,7 @@ def credits(c: list[dict], sc: dict) -> list:
 
 def sfx_bank() -> dict:
     bank = smp.sfx_bank()
-    beep = np.concatenate([np.concatenate([smp.tone(1250, 1250, .09, 6, .45), np.zeros(int(.05 * SR))]) for _ in range(3)])
+    beep = np.concatenate([np.concatenate([smp.tone(1250, 1250, .09, 3, .8), np.zeros(int(.05 * SR))]) for _ in range(3)])
     bank["alarm"] = beep
     return bank
 

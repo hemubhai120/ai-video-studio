@@ -13,7 +13,10 @@ o,sr=ns.read_pcm(src,a,b); n,_=ns.read_pcm(d/"audio/narration.wav")
 print("1. narration identical to the supplied recording (same samples, order, timing):", np.array_equal(o,n), "| inserted silence:", T["inserted_pauses"])
 # 2 phrases vs speech
 segs=[(s+T0,e+T0) for s,e in ns.speech_segments(n,sr)]
-print("2. phrase timing vs actual speech: max diff %.3f s over %d phrases"%(max(max(abs(p['start']-s[0]),abs(p['end']-s[1])) for p,s in zip(P,segs)),len(P)))
+# a phrase may span several detected speech segments (a short pause inside it): compare each phrase start with the
+# nearest segment start and each end with the nearest segment end
+dmax=max(max(min(abs(p['start']-s[0]) for s in segs),min(abs(p['end']-s[1]) for s in segs)) for p in P)
+print("2. phrase timing vs actual speech: max diff %.3f s over %d phrases (%d speech segments)"%(dmax,len(P),len(segs)))
 # 3 mouth
 x16=n.astype(float)[::sr//8000*2][:]  # rough downsample
 x16=np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",str(d/"audio/narration.wav"),"-ac","1","-ar","16000","-f","s16le","-"],capture_output=True).stdout,np.int16).astype(float)
@@ -41,7 +44,7 @@ import wave
 def rd(p):
     w=wave.open(str(p)); y=np.frombuffer(w.readframes(w.getnframes()),np.int16 if w.getsampwidth()==2 else np.int32).astype(float)
     y=y.reshape(-1,w.getnchannels()).mean(1)/(32768 if w.getsampwidth()==2 else 2**31); return y
-ev={"crunch":"bite (chomp)","swallow":"chilli swallow","fire":"burn reaction","gulp":"gulp (drink)","clink":"glass set down"}
+ev={"crunch":"bite (chomp)","swallow":"chilli swallow","fire":"burn reaction","gulp":"gulp (drink)","clink":"glass set down","alarm":"alarm bell (sensor)"}
 nn=np.interp(np.arange(len(tr))/SR-T0, np.arange(len(n))/sr, n.astype(float)/32768, left=0,right=0)
 for name,at,vol in T["sfx"]:
     y=rd(d/"sfx"/f"{name}.wav")*vol; s=int(at*SR); L=min(len(y),len(tr)-s)
