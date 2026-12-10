@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HKstories studio</title>
+<style>
+@font-face { font-family: "Noto Sans Telugu"; src: url("/fonts/NotoSansTelugu-Regular.ttf"); }
+@font-face { font-family: "Noto Sans Telugu"; font-weight: 700; src: url("/fonts/NotoSansTelugu-Bold.ttf"); }
+:root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --mute:#6b6b70; --line:#e4e2dc; --acc:#1f5fbf; --ok:#1d7a3e; --warn:#a86400; --bad:#b3261e; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, "Segoe UI", "Noto Sans Telugu", sans-serif; }
+header { padding:14px 24px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+header h1 { font-size:18px; margin:0; }
+header .meta { color:var(--mute); font-size:13px; }
+main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:18px; }
+h2 { font-size:16px; margin:0 0 12px; }
+.te { font-family:"Noto Sans Telugu", "Nirmala UI", sans-serif; }
+button { font:inherit; padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+button.rec { background:var(--bad); color:#fff; border-color:var(--bad); }
+button:disabled { opacity:.45; cursor:default; }
+input[type=text], textarea, select { font:inherit; width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+textarea { min-height:90px; }
+label { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
+.row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.bar { height:10px; background:#ecebe6; border-radius:6px; overflow:hidden; flex:1; min-width:200px; }
+.bar > div { height:100%; background:var(--ok); width:0; transition:width .3s; }
+.scene { display:grid; grid-template-columns:28px 92px 1fr 220px; gap:14px; padding:12px 0; border-top:1px solid var(--line); align-items:start; }
+.scene:first-child { border-top:0; }
+.scene img { width:92px; height:92px; object-fit:cover; border-radius:6px; background:#ddd; }
+.scene .no { font-weight:600; color:var(--mute); padding-top:4px; }
+.scene .text { font-size:18px; line-height:1.6; }
+.scene .text b { color:var(--acc); }
+.scene .hint { font-size:12px; color:var(--mute); margin-top:4px; }
+.scene .ctl { display:flex; flex-direction:column; gap:6px; }
+.scene audio { width:100%; height:32px; }
+.pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:#ecebe6; color:var(--mute); }
+.pill.ok { background:#e3f2e8; color:var(--ok); } .pill.warn { background:#fbeed9; color:var(--warn); } .pill.bad { background:#f9e1df; color:var(--bad); }
+.msg { margin:8px 0 0; font-size:13px; } .msg.err { color:var(--bad); } .msg.warn { color:var(--warn); } .msg.ok { color:var(--ok); }
+.steps { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; border-radius:7px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+.preview { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.preview video { width:320px; max-height:570px; background:#000; border-radius:8px; }
+.preview img { width:200px; border-radius:6px; border:1px solid var(--line); }
+.notice { background:#fbeed9; border:1px solid #f0d6a8; padding:10px 12px; border-radius:7px; font-size:14px; }
+.small { font-size:12px; color:var(--mute); }
+.hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HKstories studio</h1>
+  <span class="meta" id="hdr">loading…</span>
+</header>
+<main>
+  <div id="err" class="msg err"></div>
+
+  <section id="s-new" class="hidden">
+    <h2>1 · Start a video</h2>
+    <p class="small">Pick a project. A <b>copy</b> is made as the one active job — the original project is never changed.
+      Its placeholder voice is not copied: you record every line yourself.</p>
+    <div class="row">
+      <select id="src" style="max-width:520px"></select>
+      <button class="primary" id="btn-new">Create job</button>
+    </div>
+  </section>
+
+  <section id="s-rec" class="hidden">
+    <h2>2 · Record the narration</h2>
+    <div class="row">
+      <div class="bar"><div id="rec-bar"></div></div>
+      <span id="rec-count"></span>
+      <span id="rec-est" class="small"></span>
+    </div>
+    <p class="small">Quiet room, same place and distance for every line (15–20 cm). Record with the red button
+      (allow the microphone once) or upload a file (WAV, M4A, MP3…). Each take is cleaned at once: noise
+      removal, silence trimming, long pauses shortened, clarity and volume levelled. Listen to the cleaned result;
+      record again until you like it. <b>Bold words</b> are highlighted in the subtitles — stress them a little.</p>
+    <div id="scenes"></div>
+  </section>
+
+  <section id="s-run" class="hidden">
+    <h2>3 · Produce the video</h2>
+    <div class="row">
+      <button class="primary" id="btn-run">Produce video</button>
+      <span id="run-msg" class="small"></span>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div id="run-err" class="msg err"></div>
+    <pre class="log hidden" id="log"></pre>
+  </section>
+
+  <section id="s-prev" class="hidden">
+    <h2>4 · Preview</h2>
+    <div id="prev-notice"></div>
+    <div class="preview">
+      <video id="video" controls preload="metadata"></video>
+      <div>
+        <div class="small">Thumbnail</div>
+        <img id="thumb" alt="thumbnail">
+        <div id="qc" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-pub" class="hidden">
+    <h2>5 · Publishing texts</h2>
+    <p class="small">Nothing is uploaded from here. You copy these into YouTube Studio and Instagram yourself.
+      Saving changes cancels an earlier approval.</p>
+    <label>YouTube title</label><input type="text" id="p-title" class="te">
+    <label>Description</label><textarea id="p-description" class="te" style="min-height:160px"></textarea>
+    <label>Tags (comma separated)</label><input type="text" id="p-tags" class="te">
+    <label>Hashtags (space separated)</label><input type="text" id="p-hashtags" class="te">
+    <label>Instagram caption</label><textarea id="p-instagram_caption" class="te"></textarea>
+    <label>Instagram hashtags (space separated)</label><input type="text" id="p-instagram_hashtags" class="te">
+    <div class="row" style="margin-top:12px">
+      <button id="btn-save">Save texts</button><span id="seo" class="small"></span>
+    </div>
+    <div id="pub-msg" class="msg"></div>
+  </section>
+
+  <section id="s-appr" class="hidden">
+    <h2>6 · Approve, download, deliver</h2>
+    <div id="appr-state"></div>
+    <div class="row" style="margin-top:8px">
+      <label style="margin:0;color:var(--ink)"><input type="checkbox" id="watched"> I watched the whole video and checked the texts</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="appr-name" placeholder="Your name" style="max-width:240px">
+      <button class="primary" id="btn-approve">Approve</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <a href="/download/video"><button>Download MP4</button></a>
+      <a href="/download/pack"><button>Download publishing pack (.zip)</button></a>
+    </div>
+    <label>Or copy to a folder (Downloads, USB, Google Drive for desktop) — checked with SHA-256</label>
+    <div class="row">
+      <input type="text" id="deliver-to" placeholder="C:\Users\you\Downloads\HKstories" style="max-width:520px">
+      <button id="btn-deliver">Copy &amp; verify</button>
+    </div>
+    <div id="appr-msg" class="msg"></div>
+    <p class="small">When the video is safely uploaded or stored, free the disk on the command line:
+      <code>python -m studio confirm</code>, then <code>python -m studio clean --job</code> (dry run) and
+      <code>--yes</code>.</p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null, polling = null, recorder = null, recScene = null, chunks = [];
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({"X-HKstories": "1"}, opts.headers || {});
+  const r = await fetch(path, opts);
+  let body = null;
+  try { body = await r.json(); } catch (e) { body = {error: r.statusText}; }
+  if (!r.ok) throw new Error(body.error || body.detail || r.statusText);
+  return body;
+}
+const post = (p, data) => api(p, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+function showErr(e) { $("err").textContent = e ? String(e.message || e) : ""; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function emph(text, words) {
+  let t = esc(text);
+  for (const w of [...(words || [])].sort((a, b) => b.length - a.length)) if (w) t = t.replace(esc(w), "<b>" + esc(w) + "</b>");
+  return t;
+}
+
+async function load() {
+  try { S = await api("/api/state"); showErr(""); } catch (e) { showErr(e); return; }
+  const j = S.job;
+  $("hdr").textContent = `data: ${S.data_root} · profile: ${S.profile}` + (j ? ` · job ${j.id} (${j.state})` : " · no active job");
+  $("s-new").classList.toggle("hidden", !!j);
+  if (!j) {
+    $("src").innerHTML = S.sources.map(s => `<option value="${esc(s.name)}">${esc(s.title)} — ${esc(s.name)} (${s.scenes} scenes, ${s.format})</option>`).join("");
+    for (const id of ["s-rec", "s-run", "s-prev", "s-pub", "s-appr"]) $(id).classList.add("hidden");
+    return;
+  }
+  if (j.unsupported) { showErr("The active job is not a storyboard job; use the command line for it."); return; }
+  renderScenes(j);
+  $("s-run").classList.remove("hidden");
+  const all = j.recorded === j.total;
+  $("btn-run").disabled = !all || j.running;
+  $("run-msg").textContent = all ? (j.final.exists ? "Re-recorded a line? Produce again." : "All lines recorded.") : `Record all ${j.total} lines first.`;
+  renderSteps(Object.entries(j.steps).map(([k, v]) => ({step: k, ...v})));
+  if (j.running && !polling) startPolling();
+  const has = j.final.exists;
+  for (const id of ["s-prev", "s-pub", "s-appr"]) $(id).classList.toggle("hidden", !has && id !== "s-pub");
+  if (has) renderPreview(j);
+  loadPublish();
+}
+
+function renderScenes(j) {
+  $("s-rec").classList.remove("hidden");
+  $("rec-bar").style.width = (100 * j.recorded / j.total) + "%";
+  $("rec-count").textContent = `${j.recorded} / ${j.total} lines recorded`;
+  $("rec-est").textContent = j.estimate_s ? `estimated video length ${j.estimate_s} s (target ${j.target_s} s, Shorts max 120 s)` : "";
+  if (j.estimate_s && j.estimate_s > 120) $("rec-est").innerHTML += ' <span class="pill bad">too long — speak a bit faster or shorter pauses</span>';
+  const box = $("scenes");
+  const keep = recScene;   // do not rebuild the row that is recording
+  box.innerHTML = j.scenes.map(s => `
+    <div class="scene" id="row-${s.id}">
+      <div class="no">${s.no}</div>
+      <img src="/api/scene/${s.id}/image" alt="" onerror="this.style.visibility='hidden'">
+      <div>
+        <div class="text te">${emph(s.text, s.emphasis)}</div>
+        <div class="hint">${esc(s.id)} · ${esc(s.beat)} · suggested ≈ ${s.suggested} s</div>
+        <div class="msg" id="msg-${s.id}"></div>
+      </div>
+      <div class="ctl">
+        <div>${s.ready ? `<span class="pill ok">recorded · ${s.seconds} s</span>` : '<span class="pill">not recorded</span>'}</div>
+        ${s.ready ? `<audio controls preload="none" src="/api/scene/${s.id}/audio?v=${Date.now()}"></audio>` : ""}
+        <div class="row">
+          <button class="rec" data-rec="${s.id}" ${j.running ? "disabled" : ""}>● Record</button>
+          <label style="margin:0"><input type="file" accept="audio/*,.wav,.m4a,.mp3,.ogg,.webm,.aac,.flac" data-up="${s.id}" ${j.running ? "disabled" : ""} style="width:110px;font-size:12px"></label>
+        </div>
+      </div>
+    </div>`).join("");
+  box.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => toggleRecord(b.dataset.rec, b));
+  box.querySelectorAll("[data-up]").forEach(i => i.onchange = () => i.files[0] && upload(i.dataset.up, i.files[0], i.files[0].name));
+}
+
+async function toggleRecord(sid, btn) {
+  if (recorder && recScene === sid) { recorder.stop(); return; }
+  if (recorder) return;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+  } catch (e) { $("msg-" + sid).className = "msg err"; $("msg-" + sid).textContent = "Microphone not available: " + e.message; return; }
+  chunks = [];
+  const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+  recorder = new MediaRecorder(stream, type ? {mimeType: type, audioBitsPerSecond: 128000} : {});
+  recScene = sid;
+  recorder.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+  recorder.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
+    const ext = (recorder.mimeType || "").includes("mp4") ? ".m4a" : (recorder.mimeType || "").includes("ogg") ? ".ogg" : ".webm";
+    recorder = null; recScene = null;
+    await upload(sid, blob, sid + ext);
+  };
+  recorder.start(1000);
+  btn.textContent = "■ Stop"; btn.classList.remove("rec"); btn.classList.add("primary");
+  $("msg-" + sid).className = "msg warn"; $("msg-" + sid).textContent = "Recording… press Stop when the line is finished.";
+}
+
+async function upload(sid, blob, name) {
+  const m = $("msg-" + sid);
+  m.className = "msg"; m.textContent = "Cleaning the recording…";
+  const fd = new FormData(); fd.append("file", blob, name);
+  try {
+    const r = await api(`/api/scene/${sid}/audio`, {method: "POST", body: fd});
+    await load();
+    const m2 = $("msg-" + sid);
+    m2.className = r.warnings.length ? "msg warn" : "msg ok";
+    m2.textContent = r.warnings.length ? "⚠ " + r.warnings.join("; ") : `Cleaned: ${r.raw_seconds} s → ${r.seconds} s of speech.`;
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+}
+
+function renderSteps(steps) {
+  const cls = {done: "ok", running: "warn", failed: "bad", killed_low_memory: "bad", waiting_for_memory: "bad"};
+  $("steps").innerHTML = steps.map(s => `<span class="pill ${cls[s.status] || ""}">${s.step}: ${s.status || "—"}${s.wall_s ? " · " + Math.round(s.wall_s) + " s" : ""}</span>`).join("");
+}
+
+function startPolling() {
+  $("log").classList.remove("hidden");
+  polling = setInterval(async () => {
+    let p;
+    try { p = await api("/api/progress"); } catch (e) { showErr(e); return; }
+    renderSteps(p.steps);
+    $("log").textContent = p.log.join("\n") + (p.step_log.length ? "\n--- " + p.current + " ---\n" + p.step_log.join("\n") : "");
+    $("log").scrollTop = 1e9;
+    $("run-msg").textContent = p.running ? `Working… ${p.current || ""} (${Math.round(p.elapsed_s || 0)} s). You can leave this page open.` : "";
+    $("run-err").textContent = p.error || "";
+    if (!p.running) { clearInterval(polling); polling = null; load(); }
+  }, 2000);
+}
+
+$("btn-run").onclick = async () => {
+  try { await post("/api/run", {}); $("btn-run").disabled = true; startPolling(); } catch (e) { $("run-err").textContent = e.message; }
+};
+$("btn-new").onclick = async () => {
+  try { $("btn-new").disabled = true; await post("/api/job", {source: $("src").value}); await load(); }
+  catch (e) { showErr(e); } finally { $("btn-new").disabled = false; }
+};
+
+function renderPreview(j) {
+  const v = $("video"), src = "/video?sha=" + (j.final.sha256 || "");
+  if (v.getAttribute("src") !== src) v.setAttribute("src", src);
+  $("thumb").src = "/thumbnail?sha=" + (j.final.sha256 || "");
+  $("prev-notice").innerHTML = j.technical_preview
+    ? '<p class="notice">TECHNICAL PREVIEW — the narration is not (completely) your recording. This version cannot be approved.</p>' : "";
+  const q = j.qc;
+  $("qc").innerHTML = q ? `<div>QC: <span class="pill ${q.result === "fail" ? "bad" : q.result === "warn" ? "warn" : "ok"}">${q.result}</span></div>` +
+    q.issues.map(i => `<div class="small">${i.level.toUpperCase()} · ${esc(i.check)} ${i.scene ? "· " + i.scene : ""} — ${esc(i.message)}</div>`).join("") : "";
+  const a = j.approval;
+  $("appr-state").innerHTML = a ? `<span class="pill ok">approved by ${esc(a.approved_by)} · ${esc(a.at)}</span>` : '<span class="pill">not approved yet</span>';
+  $("btn-approve").disabled = !!j.technical_preview || (q && q.result === "fail") || j.running;
+  if (j.deliveries.length) {
+    const d = j.deliveries[j.deliveries.length - 1];
+    $("appr-msg").className = d.verified ? "msg ok" : "msg err";
+    $("appr-msg").textContent = (d.verified ? "Copied and verified: " : "Copy NOT verified: ") + d.to;
+  }
+}
+
+async function loadPublish() {
+  let p;
+  try { p = await api("/api/publish"); } catch (e) { return; }
+  const m = p.meta;
+  const set = (k, v) => { const el = $("p-" + k); if (el && document.activeElement !== el) el.value = v; };
+  set("title", m.title || ""); set("description", m.description || "");
+  set("tags", (m.tags || []).join(", ")); set("hashtags", (m.hashtags || []).join(" "));
+  set("instagram_caption", m.instagram_caption || ""); set("instagram_hashtags", (m.instagram_hashtags || []).join(" "));
+  $("seo").textContent = p.seo ? `metadata check (internal heuristic, not a YouTube score): ${p.seo.score}/100` : "";
+}
+$("btn-save").onclick = async () => {
+  const split = (s, sep) => s.split(sep).map(x => x.trim()).filter(Boolean);
+  try {
+    await post("/api/publish", {title: $("p-title").value, description: $("p-description").value,
+      tags: split($("p-tags").value, ","), hashtags: split($("p-hashtags").value, /\s+/),
+      instagram_caption: $("p-instagram_caption").value, instagram_hashtags: split($("p-instagram_hashtags").value, /\s+/)});
+    $("pub-msg").className = "msg ok"; $("pub-msg").textContent = "Saved.";
+    load();
+  } catch (e) { $("pub-msg").className = "msg err"; $("pub-msg").textContent = e.message; }
+};
+$("btn-approve").onclick = async () => {
+  try { await post("/api/approve", {name: $("appr-name").value, watched: $("watched").checked});
+        $("appr-msg").className = "msg ok"; $("appr-msg").textContent = "Approved. Nothing was published — upload it yourself."; load(); }
+  catch (e) { $("appr-msg").className = "msg err"; $("appr-msg").textContent = e.message; }
+};
+$("btn-deliver").onclick = async () => {
+  try { const r = await post("/api/deliver", {to: $("deliver-to").value});
+        $("appr-msg").className = r.verified ? "msg ok" : "msg err"; $("appr-msg").textContent = `Copied ${r.files.length} files to ${r.to}` + (r.verified ? " — SHA-256 verified." : " — NOT verified!"); load(); }
+  catch (e) { $("appr-msg").className = "msg err"; $("appr-msg").textContent = e.message; }
+};
+load();
+</script>
+</body>
+</html>

@@ -223,8 +223,10 @@ def _slugify(s: str) -> str:
 
 
 def new_job(slug: str, mode: str | None = None, from_dir: Path | None = None,
-            inputs: list[Path] | None = None) -> Job:
-    """Create the one active job. Copies (never moves or changes) --from and --input files."""
+            inputs: list[Path] | None = None, exclude: set[str] | None = None) -> Job:
+    """Create the one active job. Copies (never moves or changes) --from and --input files.
+    exclude: extra top-level names of --from not to copy (e.g. a placeholder audio/ folder)."""
+    skip = COPY_EXCLUDE | set(exclude or ())
     slug = _slugify(slug)
     live = [j for j in list_jobs() if not j.data.get("parked")]
     if live:
@@ -250,7 +252,7 @@ def new_job(slug: str, mode: str | None = None, from_dir: Path | None = None,
         (d / sub).mkdir(parents=True, exist_ok=False)
     if from_dir:
         for item in from_dir.iterdir():
-            if item.name in COPY_EXCLUDE or _is_link(item):
+            if item.name in skip or _is_link(item):
                 continue
             dst = d / "project" / item.name
             if item.is_dir():
@@ -268,7 +270,7 @@ def new_job(slug: str, mode: str | None = None, from_dir: Path | None = None,
             raise SystemExit(f"[job] input file not found: {f}")
         shutil.copy2(f, d / "input" / f.name)
     data = {"id": jid, "slug": slug, "mode": mode, "state": "created", "created": _now(), "updated": _now(),
-            "source": str(from_dir) if from_dir else None, "parked": False, "final": None,
+            "source": str(from_dir) if from_dir else None, "excluded": sorted(exclude or ()), "parked": False, "final": None,
             "deliveries": [], "confirmed": None, "history": [{"at": _now(), "state": "created", "note": ""}]}
     (d / "job.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"[job] created {jid} ({mode}) in {d}")

@@ -12,6 +12,8 @@
   python3 -m studio resume  <storyboard.json> [--from STEP]   continue an interrupted run (state in jobs.json)
   python3 -m studio status  <storyboard.json>     show step states, timings and peak RAM
   python3 -m studio produce <project.json> [--draft]   Phase 1 produce.py under the job lock + memory monitor
+Browser studio (M1, this computer only — http://127.0.0.1:8765):
+  python3 -m studio ui [--port 8765] [--no-browser]   record narration, produce, preview, approve, download
 One video at a time (jobs in <data root>/jobs/active, see studio/jobs.py):
   python3 -m studio job new <slug> [--from FOLDER] [--mode modeb|phase1|raw] [--input FILE ...]
   python3 -m studio job status | run | resume [--from STEP] | park | unpark <id>
@@ -102,6 +104,10 @@ def main(argv: list[str]) -> None:
     if cmd == "bench":
         from studio import bench
         bench.run(keep="--keep" in rest)
+        return
+    if cmd == "ui":
+        from studio.ui import server
+        server.main(rest)
         return
     if cmd == "job":
         from studio import jobs

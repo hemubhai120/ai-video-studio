@@ -1,0 +1,476 @@
+"""HKstories local studio — browser UI for one Telugu Short (M1).
+
+  python -m studio ui [--port 8765] [--no-browser]
+
+Serves ONLY on 127.0.0.1 (this computer). Nothing is uploaded or published: the UI
+records/cleans your narration, runs the existing pipeline (studio job run) in a
+separate process under the one-job lock, shows the preview and lets you edit the
+publishing texts, approve, download and deliver. Upload to YouTube/Instagram is
+done by you, by hand.
+
+Safety:
+  * binds 127.0.0.1; requests whose Host is not 127.0.0.1/localhost:<port> are refused
+    (DNS-rebinding guard); changing requests need the X-HKstories header (no other web
+    page can send it without a CORS pre-flight, which this server never allows).
+  * a new job is a COPY of the source project (studio.jobs.new_job); the source is
+    never written. The copied placeholder voice (audio/) is not copied.
+  * deleting job files stays on the command line (studio confirm / clean, dry run first).
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+from studio import config, jobs, runtime
+from studio.production import voice
+
+STATIC = Path(__file__).parent / "static"
+MAX_UPLOAD = 60 * 1024 * 1024          # 60 MB per recording
+# not copied into a new job: the source's narration (placeholder or someone else's voice)
+# and files the build regenerates from the new narration
+JOB_EXCLUDE = {"audio", "raw", "subs", "timing.json", "qc_report.json", "qc_report.md", "logs"}
+PUBLISH_FIELDS = {"title": str, "description": str, "tags": list, "hashtags": list,
+                  "instagram_caption": str, "instagram_hashtags": list, "thumbnail_text": str,
+                  "primary_keyword": str}
+RUN: dict = {"proc": None, "job": None, "started": None, "log": None}
+
+
+class UIError(Exception):
+    def __init__(self, msg: str, status: int = 400):
+        super().__init__(msg)
+        self.status = status
+
+
+def _cli(fn, *args, **kw):
+    """Call a command-line function; its SystemExit message becomes an error shown in the UI."""
+    try:
+        return fn(*args, **kw)
+    except SystemExit as e:
+        raise UIError(str(e.code))
+
+
+# ----------------------------------------------------------------------------- helpers
+def sources() -> list[dict]:
+    """Mode B projects that can be copied into a job (read only)."""
+    out = []
+    root = config.sub("projects")
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        sb = d / "storyboard.json"
+        if d.is_dir() and sb.exists():
+            try:
+                data = json.loads(sb.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            out.append({"name": d.name, "title": data.get("title", d.name), "format": data.get("format"),
+                        "scenes": len(data.get("scenes", [])), "target_s": data.get("target_duration_s")})
+    return out
+
+
+def _job(required: bool = True) -> jobs.Job | None:
+    live = [j for j in jobs.list_jobs() if not j.data.get("parked")]
+    if not live:
+        if required:
+            raise UIError("No active job. Create one from a project first.", 409)
+        return None
+    return live[0]
+
+
+def _sb(job: jobs.Job) -> tuple[Path, dict]:
+    if job.data["mode"] != "modeb":
+        raise UIError("This UI handles Mode B (storyboard) jobs. Use the command line for this job.", 409)
+    p = job.entry()
+    return p, json.loads(p.read_text(encoding="utf-8"))
+
+
+def _scene(sb: dict, sid: str) -> dict:
+    for s in sb["scenes"]:
+        if s["id"] == sid:
+            return s
+    raise UIError(f"unknown scene '{sid}'", 404)
+
+
+def _running() -> bool:
+    p = RUN["proc"]
+    return p is not None and p.poll() is None
+
+
+def _tail(path: Path | None, n: int = 25) -> list[str]:
+    if not path or not path.exists():
+        return []
+    return path.read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
+
+
+def estimate_seconds(sb: dict, rows: list[dict]) -> float | None:
+    """Video length from the recorded lines (same rule as compile.scene_durations)."""
+    if not all(r["seconds"] for r in rows):
+        return None
+    total = 0.0
+    for s, r in zip(sb["scenes"], rows):
+        d = r["seconds"] + 0.65
+        total += max(d, 5.0) if s["visual"]["source"] == "card" else d
+    return round(total, 1)
+
+
+def job_summary(job: jobs.Job) -> dict:
+    sbp, sb = _sb(job)
+    pdir = sbp.parent
+    rows = voice.recording_status(sbp)
+    steps = (runtime.load_state(sbp) or {}).get("steps", {}) if (pdir / "jobs.json").exists() else {}
+    pub = render_publish(job)
+    fv = job.final_video()
+    timing = pdir / "timing.json"
+    preview = json.loads(timing.read_text(encoding="utf-8")).get("technical_preview", True) if timing.exists() else None
+    qc = pdir / "qc_report.json"
+    qcd = json.loads(qc.read_text(encoding="utf-8")) if qc.exists() else None
+    return {
+        "id": job.id, "state": job.state, "source": job.data.get("source"), "title": sb.get("title"),
+        "format": sb.get("format"), "target_s": sb.get("target_duration_s", 120),
+        "scenes": rows, "recorded": sum(r["ready"] for r in rows), "total": len(rows),
+        "estimate_s": estimate_seconds(sb, rows),
+        "steps": {k: {"status": v.get("status"), "wall_s": v.get("wall_s")} for k, v in steps.items()},
+        "running": _running() and RUN["job"] == job.id,
+        "final": {"exists": fv.exists(), "bytes": fv.stat().st_size if fv.exists() else 0,
+                  "sha256": (job.data.get("final") or {}).get("sha256")},
+        "technical_preview": preview,
+        "qc": {"result": qcd.get("result"), "issues": [i for i in qcd.get("issues", []) if i["level"] != "info"]}
+        if qcd else None,
+        "approval": (pub or {}).get("approval"),
+        "deliveries": [{"to": d["to"], "verified": d["verified"], "at": d["at"]} for d in job.data.get("deliveries", [])],
+    }
+
+
+def render_publish(job: jobs.Job) -> dict | None:
+    f = job.render / "publish" / "publish_pack.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+
+def _pack(job: jobs.Job, approve: str | None = None) -> dict:
+    from studio.publishing import pack
+    sbp, _ = _sb(job)
+    return _cli(pack.build, sbp, approve)
+
+
+def _spawn(cmd: list[str], **kw) -> subprocess.Popen:
+    return subprocess.Popen(cmd, **kw)
+
+
+def start_run(job: jobs.Job) -> dict:
+    if _running():
+        raise UIError("The video is already being produced.", 409)
+    if runtime.job_running():
+        raise UIError("Another studio process holds the one-job lock (a render is running). Wait for it to finish.", 409)
+    sbp, sb = _sb(job)
+    rows = voice.recording_status(sbp)
+    missing = [r["id"] for r in rows if not r["ready"]]
+    if missing:
+        raise UIError(f"Record every scene first — missing: {', '.join(missing)}")
+    meta = voice.update_meta(sbp)
+    if not meta["publishable"]:
+        raise UIError("The narration is not complete.")
+    log = job.dir / "logs" / "ui_run.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    # check/images run only if not done yet; build..pack always run again (the narration may have changed)
+    cmd = [sys.executable, "-m", "studio", "job", "resume", "--id", job.id, "--from", "build"]
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", **runtime.UTF8_ENV}
+    fh = open(log, "w", encoding="utf-8")
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+    RUN.update(proc=_spawn(cmd, cwd=config.REPO, stdout=fh, stderr=subprocess.STDOUT, env=env,
+                                     creationflags=flags),
+               job=job.id, started=time.time(), log=log)
+    fh.close()
+    return {"started": True}
+
+
+def progress(job: jobs.Job) -> dict:
+    sbp, _ = _sb(job)
+    state = runtime.load_state(sbp) if (sbp.parent / "jobs.json").exists() else {}
+    steps = state.get("steps", {})
+    current = next((k for k in runtime.STEPS if steps.get(k, {}).get("status") == "running"), None)
+    p = RUN["proc"] if RUN["job"] == job.id else None
+    rc = p.poll() if p else None
+    log = RUN["log"] if RUN["job"] == job.id else job.dir / "logs" / "ui_run.log"
+    out = {"running": p is not None and rc is None, "returncode": rc,
+           "elapsed_s": round(time.time() - RUN["started"], 1) if p else None,
+           "steps": [{"step": k, **{x: steps.get(k, {}).get(x) for x in ("status", "wall_s", "peak_rss_gb")}}
+                     for k in runtime.STEPS],
+           "current": current, "log": _tail(log, 30),
+           "step_log": _tail(sbp.parent / "logs" / f"{current}.log", 12) if current else [],
+           "state": jobs.Job(job.dir).state}
+    if rc not in (None, 0):
+        failed = next((k for k in runtime.STEPS if steps.get(k, {}).get("status") not in (None, "done", "running")),
+                      None)
+        out["error"] = (f"Stopped at step '{failed}'. " if failed else "The run stopped. ") + \
+            "See the log below; fix the cause and press Produce again (finished steps are skipped)."
+    return out
+
+
+def build_zip(job: jobs.Job) -> Path:
+    if not job.final_video().exists():
+        raise UIError("No final video yet.", 404)
+    z = job.render / f"{job.render_slug()}_publishing_pack.zip"
+    tmp = z.with_suffix(".zip.part")
+    seen = set()
+    with zipfile.ZipFile(tmp, "w") as zf:
+        for f in job.final_files():
+            if f.name in seen:          # the thumbnail is both in render/ and render/publish/
+                continue
+            seen.add(f.name)
+            comp = zipfile.ZIP_STORED if f.suffix in (".mp4", ".jpg") else zipfile.ZIP_DEFLATED
+            zf.write(f, f.name, compress_type=comp)
+    os.replace(tmp, z)
+    return z
+
+
+# ----------------------------------------------------------------------------- app
+def create_app(port: int = 8765) -> FastAPI:
+    app = FastAPI(title="HKstories studio", docs_url=None, redoc_url=None, openapi_url=None)
+    allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        if request.headers.get("host", "") not in allowed:
+            return JSONResponse({"error": "forbidden host"}, status_code=403)
+        if request.method not in ("GET", "HEAD") and request.headers.get("x-hkstories") != "1":
+            return JSONResponse({"error": "missing X-HKstories header"}, status_code=403)
+        origin = request.headers.get("origin")
+        if origin and origin.split("://", 1)[-1] not in allowed:
+            return JSONResponse({"error": "forbidden origin"}, status_code=403)
+        return await call_next(request)
+
+    @app.exception_handler(UIError)
+    async def ui_error(_request, exc: UIError):
+        return JSONResponse({"error": str(exc)}, status_code=exc.status)
+
+    @app.get("/", response_class=HTMLResponse)
+    def index():
+        return (STATIC / "index.html").read_text(encoding="utf-8")
+
+    @app.get("/static/{name}")
+    def static(name: str):
+        f = (STATIC / name).resolve()
+        if f.parent != STATIC.resolve() or not f.is_file():
+            raise HTTPException(404)
+        return FileResponse(f)
+
+    @app.get("/fonts/{name}")
+    def fonts(name: str):
+        f = (config.REPO / "assets" / "fonts" / name).resolve()
+        if f.parent != (config.REPO / "assets" / "fonts").resolve() or f.suffix != ".ttf" or not f.is_file():
+            raise HTTPException(404)
+        return FileResponse(f)
+
+    @app.get("/api/state")
+    def state():
+        job = _job(required=False)
+        summary = None
+        if job:
+            summary = job_summary(job) if job.data["mode"] == "modeb" else {"id": job.id, "state": job.state,
+                                                                             "unsupported": True}
+        return {"sources": sources(), "job": summary, "data_root": str(config.data_root()),
+                "profile": (config.profile() or {}).get("name", "default")}
+
+    @app.post("/api/job")
+    async def create_job(request: Request):
+        body = await request.json()
+        src = next((s for s in sources() if s["name"] == body.get("source")), None)
+        if not src:
+            raise UIError("Choose one of the listed projects.")
+        if _job(required=False):
+            raise UIError("A job is already active. One video at a time: finish (deliver, confirm, clean) "
+                          "or park it on the command line first.", 409)
+        job = _cli(jobs.new_job, body.get("slug") or f"{src['name']}-voice", "modeb",
+                   config.sub("projects", src["name"]), exclude=JOB_EXCLUDE)
+        voice.sheet(job.entry())
+        return {"id": job.id}
+
+    @app.get("/api/scene/{sid}/image")
+    def scene_image(sid: str):
+        job = _job()
+        sbp, sb = _sb(job)
+        v = _scene(sb, sid)["visual"]
+        for cand in (v.get("asset"), v.get("background")):
+            if cand and Path(cand).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+                f = (sbp.parent / cand).resolve()
+                if f.is_file() and sbp.parent.resolve() in f.parents:
+                    return FileResponse(f)
+        raise HTTPException(404)
+
+    @app.post("/api/scene/{sid}/audio")
+    async def upload(sid: str, file: UploadFile = File(...)):
+        job = _job()
+        if _running():
+            raise UIError("Wait until the current production run finishes.", 409)
+        sbp, sb = _sb(job)
+        _scene(sb, sid)
+        ext = Path(file.filename or "").suffix.lower() or ".webm"
+        if ext not in voice.AUDIO_EXT:
+            raise UIError(f"Unsupported file type {ext}. Use {', '.join(voice.AUDIO_EXT)}")
+        raw = sbp.parent / "raw"
+        raw.mkdir(exist_ok=True)
+        tmp = raw / f".{sid}.upload"
+        size = 0
+        with open(tmp, "wb") as fh:
+            while chunk := await file.read(1 << 20):
+                size += len(chunk)
+                if size > MAX_UPLOAD:
+                    fh.close()
+                    tmp.unlink()
+                    raise UIError("The file is larger than 60 MB.")
+                fh.write(chunk)
+        if size < 1000:
+            tmp.unlink()
+            raise UIError("The recording is empty. Check that the browser may use the microphone.")
+        for old in raw.glob(f"{sid}.*"):   # job copy only: replace this scene's previous take
+            old.unlink()
+        dst = raw / f"{sid}{ext}"
+        os.replace(tmp, dst)
+        try:
+            r = voice.clean_scene(sbp.parent, sid, voice.suggested_seconds(sb)[sid])
+        except (SystemExit, subprocess.CalledProcessError) as e:
+            dst.unlink(missing_ok=True)
+            (sbp.parent / "audio" / f"{sid}.wav").unlink(missing_ok=True)
+            raise UIError(f"Could not read this recording ({e}). Try again or upload a WAV/M4A/MP3 file.")
+        _cli(voice.update_meta, sbp)
+        return r
+
+    @app.get("/api/scene/{sid}/audio")
+    def clean_audio(sid: str):
+        job = _job()
+        sbp, sb = _sb(job)
+        _scene(sb, sid)
+        f = sbp.parent / "audio" / f"{sid}.wav"
+        if not f.exists():
+            raise HTTPException(404)
+        return FileResponse(f, media_type="audio/wav")
+
+    @app.post("/api/run")
+    def run():
+        job = _job()
+        if job.state in ("confirmed", "cleaned"):
+            raise UIError(f"The job is {job.state}.")
+        return start_run(job)
+
+    @app.get("/api/progress")
+    def prog():
+        return progress(_job())
+
+    @app.get("/video")
+    def video():
+        job = _job()
+        fv = job.final_video()
+        if not fv.exists():
+            raise HTTPException(404)
+        return FileResponse(fv, media_type="video/mp4")
+
+    @app.get("/thumbnail")
+    def thumbnail():
+        job = _job()
+        f = job.render / f"{job.render_slug()}_thumbnail.jpg"
+        if not f.exists():
+            raise HTTPException(404)
+        return FileResponse(f, media_type="image/jpeg")
+
+    @app.get("/api/publish")
+    def get_publish():
+        job = _job()
+        sbp, _ = _sb(job)
+        meta = json.loads((sbp.parent / "publish.json").read_text(encoding="utf-8"))
+        pack = render_publish(job)
+        return {"meta": meta, "seo": (pack or {}).get("seo"), "approval": (pack or {}).get("approval")}
+
+    @app.post("/api/publish")
+    async def save_publish(request: Request):
+        job = _job()
+        sbp, _ = _sb(job)
+        body = await request.json()
+        f = sbp.parent / "publish.json"
+        meta = json.loads(f.read_text(encoding="utf-8"))
+        for k, typ in PUBLISH_FIELDS.items():
+            if k in body:
+                v = body[k]
+                if typ is list:
+                    if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+                        raise UIError(f"{k} must be a list of texts")
+                    v = [x.strip() for x in v if x.strip()]
+                elif not isinstance(v, str):
+                    raise UIError(f"{k} must be text")
+                meta[k] = v
+        if not meta.get("title", "").strip():
+            raise UIError("The title cannot be empty.")
+        if len(meta["title"]) > 100:
+            raise UIError("YouTube titles are limited to 100 characters.")
+        f.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        if job.final_video().exists():
+            p = _pack(job)              # texts changed: a new pack, approval must be given again
+            return {"saved": True, "seo": p["seo"], "approval": None}
+        return {"saved": True}
+
+    @app.post("/api/approve")
+    async def approve(request: Request):
+        job = _job()
+        body = await request.json()
+        name = (body.get("name") or "").strip()
+        if not name:
+            raise UIError("Type your name to approve.")
+        if not body.get("watched"):
+            raise UIError("Watch the whole preview and tick the box first.")
+        if job.state not in ("rendered", "delivered"):
+            raise UIError("Produce the video first.")
+        if _running():
+            raise UIError("Wait until the production run finishes.", 409)
+        p = _pack(job, approve=name)
+        return {"approval": p["approval"]}
+
+    @app.get("/download/video")
+    def dl_video():
+        job = _job()
+        fv = job.final_video()
+        if not fv.exists():
+            raise HTTPException(404)
+        return FileResponse(fv, media_type="video/mp4", filename=fv.name)
+
+    @app.get("/download/pack")
+    def dl_pack():
+        job = _job()
+        z = build_zip(job)
+        return FileResponse(z, media_type="application/zip", filename=z.name)
+
+    @app.post("/api/deliver")
+    async def deliver(request: Request):
+        job = _job()
+        body = await request.json()
+        to = (body.get("to") or "").strip()
+        if not to:
+            raise UIError("Type a folder, e.g. your Downloads or Google Drive folder.")
+        rec = _cli(jobs.deliver, jobs.Job(job.dir), Path(to))
+        return {"to": rec["to"], "verified": rec["verified"], "files": rec["files"]}
+
+    return app
+
+
+def main(argv: list[str]) -> None:
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m studio ui", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--no-browser", action="store_true")
+    a = ap.parse_args(argv)
+    if not shutil.which("ffmpeg"):
+        raise SystemExit("[ui] ffmpeg not found on PATH")
+    import uvicorn
+    url = f"http://127.0.0.1:{a.port}/"
+    print(f"[ui] HKstories studio on {url}  (this computer only; Ctrl+C to stop)")
+    if not a.no_browser:
+        import threading
+        import webbrowser
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    uvicorn.run(create_app(a.port), host="127.0.0.1", port=a.port, log_level="warning")

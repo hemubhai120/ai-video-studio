@@ -203,3 +203,9 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   stops at the first problem, verdict PASSED only if all five steps are done. Tests run isolated from the
   machine (tests/conftest.py: HKSTORIES_PROFILE=none + temp data root).
 - Tests: `python3 -m pytest -q tests` (also run by `scripts/test_studio.sh`).
+- **M1 browser studio** (`docs/M1_UI.md`, `studio/ui/`): `python -m studio ui` → http://127.0.0.1:8765 only
+  (FastAPI + Uvicorn; Host/Origin/X-HKstories guards). Copies a project into the one job (without its old
+  `audio/`), per-scene record/upload → `voice.clean_scene`, Produce = `studio job resume --from build`,
+  preview, publish texts, approval (refused for previews/QC fail), MP4/zip download, verified deliver.
+  Never uploads or publishes. Voice is publishable only when every scene is a cleaned recording from the job.
+  Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).

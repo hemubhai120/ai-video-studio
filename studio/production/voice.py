@@ -25,10 +25,18 @@ import subprocess
 import time
 from pathlib import Path
 
-CLEAN = ("highpass=f=70,afftdn=nf=-25,"
+# Clean-up of a recorded take (also used for every other engine):
+#   high-pass 80 Hz (rumble), FFT denoise, trim silence at both ends, shorten pauses
+#   inside the line to about 0.75 s (pauses under 0.45 s are kept), gentle presence lift (3.2 kHz) and
+#   compression for clarity, then -16 LUFS / -1.5 dBTP.  Output: mono 48 kHz WAV.
+CLEAN = ("highpass=f=80,afftdn=nf=-25,"
          "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
          "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse,"
+         "silenceremove=stop_periods=-1:stop_duration=0.45:stop_threshold=-45dB:stop_silence=0.3,"
+         "equalizer=f=3200:t=q:w=1.2:g=2.5,"
+         "acompressor=threshold=-22dB:ratio=2.5:attack=8:release=160:makeup=1,"
          "loudnorm=I=-16:TP=-1.5:LRA=11")
+AUDIO_EXT = (".wav", ".m4a", ".mp3", ".ogg", ".opus", ".webm", ".aac", ".flac", ".mp4")
 
 
 def _load(sb_path: Path) -> tuple[dict, Path]:
@@ -88,19 +96,93 @@ def sheet(sb_path: Path) -> Path:
     return out
 
 
+def raw_take(pdir: Path, sid: str) -> Path | None:
+    """The newest recording raw/<sid>.<audio ext> (None if there is none)."""
+    takes = [t for t in (pdir / "raw").glob(f"{sid}.*") if t.suffix.lower() in AUDIO_EXT and t.is_file()]
+    return max(takes, key=lambda t: t.stat().st_mtime) if takes else None
+
+
+def _probe(path: Path) -> dict:
+    """Duration and levels of an audio file (volumedetect)."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "volumedetect",
+                        "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    out = {"duration": 0.0, "max_db": None, "mean_db": None}
+    for line in r.stderr.splitlines():
+        if "Duration:" in line and "N/A" not in line:
+            h, m, sec = line.split("Duration:")[1].split(",")[0].strip().split(":")
+            out["duration"] = round(int(h) * 3600 + int(m) * 60 + float(sec), 2)
+        elif "max_volume:" in line:
+            out["max_db"] = float(line.split("max_volume:")[1].split()[0])
+        elif "mean_volume:" in line:
+            out["mean_db"] = float(line.split("mean_volume:")[1].split()[0])
+    if r.returncode != 0:
+        raise SystemExit(f"[voice] cannot read {path.name}: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    return out
+
+
+def clean_scene(pdir: Path, sid: str, suggested: float | None = None) -> dict:
+    """Clean raw/<sid>.* into audio/<sid>.wav and report duration + warnings for the UI."""
+    take = raw_take(pdir, sid)
+    if take is None:
+        raise SystemExit(f"[voice] no recording for scene {sid} in {pdir / 'raw'}")
+    raw = _probe(take)
+    out = pdir / "audio" / f"{sid}.wav"
+    clean(take, out)
+    cleaned = _probe(out)
+    warn = []
+    if raw["max_db"] is not None and raw["max_db"] >= -0.2:
+        warn.append("the recording is clipping (too loud) — record a little further from the microphone")
+    if raw["mean_db"] is not None and raw["mean_db"] < -42:
+        warn.append("the recording is very quiet — speak closer to the microphone")
+    if cleaned["duration"] < 0.6:
+        warn.append("almost no speech was found — check the microphone and record again")
+    if suggested and cleaned["duration"] > suggested * 1.5:
+        warn.append(f"{cleaned['duration']:.1f} s is much longer than the suggested ≈{suggested} s")
+    return {"scene": sid, "raw": take.name, "raw_seconds": raw["duration"], "seconds": cleaned["duration"],
+            "warnings": warn}
+
+
+def recording_status(sb_path: Path) -> list[dict]:
+    """Per scene: is there a recording, is the cleaned file up to date, its length."""
+    sb, pdir = _load(sb_path)
+    sug = suggested_seconds(sb)
+    rows = []
+    for n, s in enumerate(sb["scenes"], 1):
+        take, wav = raw_take(pdir, s["id"]), pdir / "audio" / f"{s['id']}.wav"
+        ready = bool(take and wav.exists() and wav.stat().st_mtime >= take.stat().st_mtime)
+        rows.append({"no": n, "id": s["id"], "text": s["narration"], "beat": s.get("beat", ""),
+                     "emphasis": s.get("emphasis", []), "suggested": sug[s["id"]],
+                     "recorded": take is not None, "raw": take.name if take else None, "ready": ready,
+                     "seconds": _probe(wav)["duration"] if ready else None})
+    return rows
+
+
+def update_meta(sb_path: Path) -> dict:
+    """voice.meta.json for recorded narration: publishable ONLY when every scene's audio is
+    the cleaned version of the speaker's own recording (no placeholder left in audio/)."""
+    sb, pdir = _load(sb_path)
+    rows = recording_status(sb_path)
+    missing = [r["id"] for r in rows if not r["ready"]]
+    _write_meta(pdir, "record", {"cleaned": [r["id"] for r in rows if r["ready"]], "missing": missing,
+                                 "publishable": not missing})
+    return {"missing": missing, "publishable": not missing}
+
+
 def prep(sb_path: Path) -> list[str]:
     sb, pdir = _load(sb_path)
+    sug = suggested_seconds(sb)
     done, missing = [], []
     for s in sb["scenes"]:
-        takes = sorted((pdir / "raw").glob(f"{s['id']}.*"))
-        if not takes:
+        if raw_take(pdir, s["id"]) is None:
             missing.append(s["id"])
             continue
-        clean(takes[0], pdir / "audio" / f"{s['id']}.wav")
+        r = clean_scene(pdir, s["id"], sug[s["id"]])
+        for w in r["warnings"]:
+            print(f"[voice] {s['id']}: {w}")
         done.append(s["id"])
     if missing:
-        print(f"[voice] missing recordings: {', '.join(missing)}")
-    _write_meta(pdir, "record", {"cleaned": done, "missing": missing})
+        print(f"[voice] missing recordings: {', '.join(missing)} — the video stays a TECHNICAL PREVIEW")
+    update_meta(sb_path)
     return done
 
 
@@ -135,7 +217,7 @@ def synth_indicf5(text: str, out: Path, ref_audio: Path, ref_text: str) -> None:
 
 def _write_meta(pdir: Path, engine: str, info: dict) -> None:
     meta = {"engine": engine, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "publishable": engine in ("record",) or info.get("publishable", False), **info}
+            "publishable": bool(info.get("publishable", engine == "record")), **info}
     (pdir / "audio").mkdir(exist_ok=True)
     (pdir / "audio" / "voice.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
