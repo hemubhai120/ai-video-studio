@@ -469,3 +469,18 @@ def test_command_line_deliver_of_approved_video_keeps_its_name(client, job, tmp_
     assert jobs.publish_approved(j) is True
     rec = jobs.deliver(j, tmp_path / "out")
     assert not rec["preview"] and (tmp_path / "out" / "mini-short.mp4").exists()
+
+
+def test_windows_connection_reset_noise_is_filtered():
+    import logging
+    from studio.ui.server import _QuietConnectionReset
+    f = _QuietConnectionReset()
+    def rec(msg, exc):
+        return logging.LogRecord("asyncio", logging.ERROR, __file__, 1, msg, None,
+                                 (type(exc), exc, None) if exc else None)
+    noise = rec("Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)",
+                ConnectionResetError(10054, "forcibly closed"))
+    assert f.filter(noise) is False
+    assert f.filter(rec("Exception in callback something_else()", ConnectionResetError())) is True
+    assert f.filter(rec("Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)",
+                        ValueError("x"))) is True

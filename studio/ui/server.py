@@ -728,6 +728,21 @@ def create_app(port: int = 8765) -> FastAPI:
     return app
 
 
+class _QuietConnectionReset:
+    """Windows asyncio (Proactor) logs 'Exception in callback _ProactorBasePipeTransport._call_connection_lost
+    ... ConnectionResetError [WinError 10054]' whenever the browser closes a connection. Harmless noise
+    (CPython issue 83191); drop only those records, everything else still logs."""
+
+    def filter(self, record) -> bool:
+        exc = record.exc_info[1] if record.exc_info else None
+        return not (isinstance(exc, ConnectionResetError) and "_call_connection_lost" in record.getMessage())
+
+
+def quiet_windows_connection_resets() -> None:
+    import logging
+    logging.getLogger("asyncio").addFilter(_QuietConnectionReset())
+
+
 def main(argv: list[str]) -> None:
     import argparse
     ap = argparse.ArgumentParser(prog="python -m studio ui", description=__doc__,
@@ -744,4 +759,5 @@ def main(argv: list[str]) -> None:
         import threading
         import webbrowser
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    quiet_windows_connection_resets()
     uvicorn.run(create_app(a.port), host="127.0.0.1", port=a.port, log_level="warning")
