@@ -3,8 +3,8 @@
 The narration already attached to the project is the primary audio (no file argument, no new recording):
   1. find it (accepted takes in audio/, else fullvoice/source.wav + its per-line cut points),
   2. find the spoken phrases (pauses) and align the script's phrases to them,
-  3. lengthen three existing pauses (silence inserted; the voice samples are unchanged) so the bite and the
-     two drinks happen while nobody speaks — the presenter only lip-syncs while he talks,
+  3. keep the recording's own timing (GAPS can lengthen pauses, off by default); actions that use the mouth
+     (bite, drinks) take over the mouth from the lip-sync, the narration continues as voice-over,
   4. anchor every action, label, sound effect and subtitle to the words of the aligned phrases,
   5. Rhubarb mouth shapes on the same narration, closed in the pauses,
   6. produce.py (narration + ducked music + effects + burned subtitles + badge), then a voice-preserving
@@ -35,7 +35,7 @@ import lipsync  # noqa: E402
 SR = 48000
 IDS = ["s14", "s15"]
 T0, TAIL = 0.3, 0.9                 # narration starts 0.3 s into the clip; 0.9 s ending after the last word
-GAPS = {0: 1.45, 1: 1.7, 4: 1.7}    # pause after phrase i -> at least this long (bite, water, milk)
+GAPS: dict[int, float] = {}         # optional: lengthen the pause after phrase i (off: the recording's own timing)
 LABELS = {"tip": {"text": "చిట్కా 💡", "color": "#f29e1f"}, "water": {"text": "నీళ్ళు? ✗", "color": "#c0392b"},
           "nomix": {"text": "క్యాప్సైసిన్ నీటిలో కలవదు", "color": "#2f80ed"}, "still": {"text": "మంట తగ్గలేదు ✗", "color": "#c0392b"},
           "milk": {"text": "పాలు తాగండి ✓", "color": "#1f8a5b"}, "better": {"text": "నీళ్ళ కంటే పాలు మేలు ✓", "color": "#1f8a5b"},
@@ -49,54 +49,54 @@ def find_project() -> Path:
 
 
 def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
-    """Actions + sound effects from the aligned phrases (clip times)."""
+    """Actions + sound effects on the narration's own timing (clip times). Arms move only for these actions;
+    every sound effect sits on the frame of its action."""
     w = lambda i, word, f=0.0: ns.word_time(c, i, word, f)
     act, sfx = [], []
     A = lambda t, do, **k: act.append({"t": round(t, 3), "do": do, **k})
     X = lambda name, t, vol: sfx.append((name, round(t, 3), vol))
-    # P1 "ఇప్పుడు ఆ చిట్కా." — finger up + idea bulb
-    A(c[0]["start"] - .1, "tip", dur=1.0); A(w(0, "చిట్కా"), "label:tip"); X("ding", c[0]["start"], .3)
-    # pause 1: bite (chomp, chew, swallow) -> burn reaction as he starts P2
-    chomp = c[1]["start"] - 1.05
-    chew = [round(chomp + .16 * (k + 1), 3) for k in range(4)]
-    sw = round(chomp + .8, 3)
-    A(chomp, "bite", chew=chew, swallow=sw); A(chomp - .25, "unlabel:tip")
-    X("crunch", chomp, 1.0); X("crunch_s", chew[0], .55); X("crunch_s", chew[2], .55); X("swallow", sw, .45)
-    A(sw + .05, "burn"); X("fire", sw + .05, .45)
-    # P2 "కారం ఎక్కువైతే నీళ్ళు తాగకండి —" — grabs the water anyway
-    tg = w(1, "నీళ్ళు") - .3
-    A(tg, "grab", which="water"); A(w(1, "నీళ్ళు"), "label:water"); X("tink", tg + .45, .3)
-    # pause 2: drinks the water (raise, tilt, 3 gulps, put down)
-    td, dd = c[1]["end"] - .05, 1.8
-    gl = [round(td + .62 + .3 * k, 3) for k in range(3)]
-    A(td, "drink", which="water", dur=dd, gulps=gl); [X("gulp", g, .38) for g in gl]; X("tink", td + dd - .05, .35)
-    # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — tongue close-up: water runs over, capsaicin stays
-    A(c[2]["start"] - .2, "unlabel:water"); A(c[2]["start"] - .15, "bubbleOn"); X("whoosh", c[2]["start"] - .15, .2)
-    A(c[2]["start"], "wash", dur=c[3]["start"] - c[2]["start"] + .3); A(w(2, "క్యాప్సైసిన్"), "label:nomix")
-    A(w(2, "నీటిలో"), "point", dur=.9)
-    # P4 "అందుకే నీళ్ళు మంటను పెద్దగా తగ్గించవు." — still burning: sweat, fanning, head shake
-    A(c[3]["start"] - .1, "unlabel:nomix"); A(c[3]["start"], "stillHot"); A(c[3]["start"], "sweat"); X("sizzle", c[3]["start"], .3)
-    A(w(3, "నీళ్ళు"), "fan", dur=max(.6, w(3, "తగ్గించవు") - w(3, "నీళ్ళు") - .1)); A(w(3, "మంటను"), "label:still")
-    A(w(3, "తగ్గించవు"), "no")
-    # P5 "బదులుగా పాలు తాగండి." — picks up the milk and shows it
-    tm = c[4]["start"] - .25
-    A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); X("tink", tm + .45, .3)
-    A(w(4, "పాలు") - .1, "show"); A(w(4, "పాలు"), "label:milk")
-    # pause 3: drinks the milk (milk moustache)
-    td2 = c[4]["end"] - .05
-    gl2 = [round(td2 + .62 + .3 * k, 3) for k in range(3)]
-    A(td2, "drink", which="milk", dur=dd, gulps=gl2); [X("gulp", g, .38) for g in gl2]; X("tink", td2 + dd - .05, .35)
-    # P6 "పరిశోధనల్లో నీళ్ళ కంటే పాలు మంటను బాగా తగ్గించాయి —" — proteins carry capsaicin away, calms down
-    A(c[5]["start"] - .1, "unlabel:milk"); A(c[5]["start"], "carry", dur=2.2); A(w(5, "పరిశోధనల్లో"), "credit")
-    A(c[5]["start"] + .2, "calm", dur=max(1.0, w(5, "తగ్గించాయి") - c[5]["start"] - .2)); X("sparkle", w(5, "తగ్గించాయి"), .3)
-    A(w(5, "నీళ్ళ"), "label:better"); A(w(5, "మంటను"), "wipe"); A(w(5, "తగ్గించాయి"), "nod")
-    # P7 "పాలలోని ప్రోటీన్లు సహాయపడొచ్చని శాస్త్రవేత్తలు అనుకుంటున్నారు." — points at proteins, thinks, thumbs up
-    A(w(6, "ప్రోటీన్లు") - .3, "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein"); A(w(6, "ప్రోటీన్లు") - .1, "point", dur=1.0)
-    A(w(6, "శాస్త్రవేత్తలు"), "think", dur=max(.8, c[6]["end"] - w(6, "శాస్త్రవేత్తలు") - .45)); A(c[6]["end"] - .2, "thumb"); X("pop", c[6]["end"] - .1, .35)
-    for a in act:
-        if a["do"].startswith("label:"):
-            X("pop_s", a["t"], .15)
+    # P1 "ఇప్పుడు ఆ చిట్కా." — picks up a chilli and looks at it
+    A(max(.1, c[0]["start"] - .55), "pick"); A(w(0, "చిట్కా"), "label:tip")
+    # bite in the pause before P2, chewing/swallow under "కారం ఎక్కువైతే", burn on "ఎక్కువైతే"
+    chomp = c[1]["start"] - .2
+    chew = [round(chomp + .17 * (k + 1), 3) for k in range(4)]
+    sw = round(chomp + .85, 3)
+    A(chomp, "bite", chew=chew, swallow=sw); A(chomp - .2, "unlabel:tip")
+    X("crunch", chomp, 1.0)
+    A(sw + .05, "burn"); X("fire", sw + .05 - .28, .4)   # whoosh swells to its peak on the burn
+    # P2 "... నీళ్ళు తాగకండి —": reaches for the water; drinks it in the pause and through P3
+    tg = max(w(1, "నీళ్ళు") - .2, chomp + .8 + .47)      # after the chilli is back on the plate
+    A(tg, "grab", which="water"); A(w(1, "నీళ్ళు"), "label:water")
+    td = c[1]["end"] - .25; dd = 2.0
+    gl = [round(td + .7 + .33 * k, 3) for k in range(3)]
+    A(td, "drink", which="water", dur=dd, gulps=gl); [X("gulp", g, .38) for g in gl]
+    # P3 "క్యాప్సైసిన్ నీటిలో కలవదు," — close-up: water runs past, capsaicin stays
+    A(c[2]["start"] - .3, "unlabel:water"); A(c[2]["start"] - .25, "bubbleOn")
+    A(c[2]["start"], "wash", dur=c[3]["start"] - c[2]["start"] + .4); A(w(2, "క్యాప్సైసిన్"), "label:nomix")
+    # P4 "అందుకే నీళ్ళు మంటను పెద్దగా తగ్గించవు." — still burning: more sweat and steam, head shake
+    A(c[3]["start"] - .1, "unlabel:nomix"); A(c[3]["start"], "stillHot"); A(c[3]["start"], "sweat")
+    A(w(3, "మంటను"), "label:still"); A(w(3, "తగ్గించవు"), "no")
+    # P5 "బదులుగా పాలు తాగండి." — picks up the milk, drinks it from "తాగండి"
+    tm = c[4]["start"] - .1
+    A(tm - .1, "unlabel:still"); A(tm, "grab", which="milk"); A(w(4, "పాలు"), "label:milk")
+    td2 = max(tm + .9, w(4, "తాగండి"))
+    gl2 = [round(td2 + .7 + .33 * k, 3) for k in range(3)]
+    A(td2, "drink", which="milk", dur=dd, gulps=gl2); [X("gulp", g, .38) for g in gl2]
+    # P6 "పరిశోధనల్లో ... తగ్గించాయి —" — proteins latch on to capsaicin and carry it away; he calms down
+    A(c[5]["start"] - .1, "unlabel:milk"); A(c[5]["start"], "bind", dur=1.3); A(c[5]["start"] + 1.2, "carry", dur=1.8)
+    A(w(5, "పరిశోధనల్లో"), "credit"); A(w(5, "నీళ్ళ"), "label:better")
+    A(c[5]["start"] + .3, "calm", dur=max(1.0, w(5, "తగ్గించాయి") - c[5]["start"] - .3))
+    A(max(td2 + dd + .2, w(5, "మంటను")), "wipe"); A(w(5, "తగ్గించాయి"), "nod")
+    # P7 "పాలలోని ప్రోటీన్లు ... అనుకుంటున్నారు." — relaxed, natural thumbs up at the end
+    A(w(6, "ప్రోటీన్లు") - .3, "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein")
+    A(c[6]["start"], "relax"); A(c[6]["end"] - .35, "thumb")
     return sorted(act, key=lambda a: a["t"]), sorted(sfx, key=lambda s: s[1])
+
+
+def duck_sfx(sfx: list, c: list[dict], under: float = 0.45) -> list:
+    """Effects that fall inside speech are played lower so they never cover the narration."""
+    speaking = lambda t: any(p["start"] - .05 <= t <= p["end"] + .05 for p in c)
+    return [(n, t, round(v * under, 3) if speaking(t) else v) for n, t, v in sfx]
 
 
 # ---------- generated sound effects and music (no third-party audio) ----------
@@ -162,6 +162,7 @@ def main() -> None:
     mouth = ns.clean_mouth(lipsync.mouth_cues(out / "audio/narration.wav", offset=T0), c)
     lip_s = time.time() - t
     actions, sfx = plan(c)
+    sfx = duck_sfx(sfx, c)
     speech = [[p["start"], p["end"]] for p in c]
     credit = scenes["s15"].get("visual", {}).get("vars", {}).get("source", "")
     (out / "timing.json").write_text(json.dumps({"narration": narr, "phrases": c, "inserted_pauses": inserted, "actions": actions,

@@ -7,7 +7,7 @@
   capsaicin stays when water washes over it; milk proteins carry it away.
   Variables: mouth = JSON [[t, "A".."H"|"X"], ...] (absolute clip times), actions = JSON [{"t":s,"do":name, ...args}],
   labels = JSON {name: {text,color}} used by "label:<name>" actions, speech = JSON [[start,end], ...] spoken phrases
-  (talking gestures, nods, brow accents), credit = source line. Arms use 2-bone IK inside the body's transform
+  (small speaking nods and brow accents only — arms move only for actions), credit = source line. Arms use 2-bone IK inside the body's transform
   (DOMMatrix), props follow the hand in world space. Deterministic per frame (no random/time).
 -->
 <html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
@@ -143,6 +143,10 @@
             <rect x="40" y="260" width="420" height="420" fill="#4a1630"/>
             <path d="M40,560 C120,520 380,520 460,560 L460,700 L40,700 Z" fill="#ff8fa3"/>
             <g id="gates"></g><g id="sig"></g><g id="mols"></g><g id="drops"></g><g id="prots"></g>
+            <text id="tagWat" class="tag" x="250" y="335" text-anchor="middle" font-size="30" font-weight="700" fill="#9fd8ff" opacity="0">నీరు</text>
+            <text id="tagPro" class="tag" x="250" y="335" text-anchor="middle" font-size="30" font-weight="700" fill="#fffdf6" opacity="0">పాల ప్రోటీన్లు</text>
+            <text id="tagCap" class="tag" x="250" y="618" text-anchor="middle" font-size="28" font-weight="700" fill="#8a1022" opacity="0">క్యాప్సైసిన్</text>
+            <text id="tagOk" class="tag" x="250" y="618" text-anchor="middle" font-size="28" font-weight="700" fill="#14794a" opacity="0">మంట తగ్గింది ✓</text>
           </g>
           <circle cx="250" cy="470" r="190" fill="none" stroke="#2a1a3a" stroke-width="10"/>
           <path d="M395,610 L455,665" stroke="#2a1a3a" stroke-width="10" stroke-linecap="round"/>
@@ -220,7 +224,7 @@
       const S = { t: 0, rR: 0, rToMouth: 0, rX: 0, holdChilli: 0, bitten: 0, holdW: 0, holdM: 0, lift: 0, show: 0, tilt: 0, lvlW: 1, lvlM: 1,
                   lTip: 0, lFan: 0, lThumb: 0, lShock: 0, lPoint: 0, lChin: 0, lWipe: 0, wipeX: 0, burn: 0, fire: 0, steam: 0, sweat: 0, tears: 0,
                   calm: 0, shake: 0, no: 0, nod: 0, jump: 0, shock: 0, override: 0, ovShape: 0, cheek: 0, gulp: 0, back: 0, must: 0, crumb: 0,
-                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1 };
+                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1, bind: 0, relax: 0 };
       const OV = ["X", "D", "F", "E", "smile", "A", "B", "chew"];
       const shapes = {}; document.querySelectorAll(".ms").forEach((m) => shapes[m.dataset.s] = m);
       function lip(t) { let s = "X"; for (let i = 0; i < MOUTH.length && MOUTH[i][0] <= t; i++) s = MOUTH[i][1]; return s; }
@@ -237,10 +241,10 @@
         $("#cloud").setAttribute("transform", `translate(${(t * 12) % 120} 0)`);
         const env = speechEnv(t), acc = accent(t);
         // body: breathing, weight shift, lean towards the counter, jump
-        const sway = Math.sin(t * 1.3) * 6 + env * Math.sin(t * 2.1) * 3;
-        const theta = 3.2 * S.lean + Math.sin(t * .9) * .8 + env * Math.sin(t * 1.7) * .9 - S.back * 1.5;
+        const sway = Math.sin(t * .8) * 1.5;
+        const theta = 3.2 * S.lean + Math.sin(t * .7) * .3 - S.back * 1.5 - S.relax * 1.2;
         const br = 1 + Math.sin(t * 2.2) * .009;
-        const M = new DOMMatrix().translate(sway, -S.jump * 40).translate(540, 1090).rotate(theta).scale(1, br).translate(-540, -1090);
+        const M = new DOMMatrix().translate(sway, -S.jump * 40 + 6 * S.relax).translate(540, 1090).rotate(theta).scale(1, br).translate(-540, -1090);
         const Mi = M.inverse();
         const W = (p) => P_(M.transformPoint({ x: p[0], y: p[1] })), Lc = (p) => P_(Mi.transformPoint({ x: p[0], y: p[1] }));
         $("#upper").setAttribute("transform", mat(M));
@@ -248,7 +252,7 @@
         // head: talking nods, accents, gulps, drinking tilt, head shake
         const ls = lip(t);
         const open = { A: 0, B: .3, C: .6, D: 1, E: .7, F: .3, G: .2, H: .6, X: 0 }[ls] || 0;
-        const hr = Math.sin(t * 22) * 14 * S.shake + Math.sin(t * 15) * 10 * S.no + Math.sin(t * 1.1) * 2 + env * Math.sin(t * 3.3) * 2.2
+        const hr = Math.sin(t * 22) * 14 * S.shake + Math.sin(t * 15) * 10 * S.no + Math.sin(t * .9) * .8 + env * Math.sin(t * 3.3) * 1.2 - 3 * S.relax
                    + open * 2 * (1 - S.override) - 8 * S.back + 3 * S.think;
         const hy = open * 3 * (1 - S.override) - 10 * S.back + 6 * S.gulp + 12 * S.nod - 5 * acc;
         const H = new DOMMatrix().translate(540, 760).rotate(hr).translate(-540, -760).translate(0, hy);
@@ -284,10 +288,9 @@
           p.c.setAttribute("r", (10 + kk * 26).toFixed(1)); p.c.setAttribute("opacity", (on * .8 * (1 - kk)).toFixed(2)); });
         drops.forEach((d) => { const kk = (t * .6 + d.i * .21) % 1; d.p.setAttribute("transform", `translate(${d.x} ${(d.y + kk * 90).toFixed(1)})`);
           d.p.setAttribute("opacity", (S.sweat * (1 - S.calm * .8) * (1 - kk * .6)).toFixed(2)); });
-        // ---- left arm: talking gestures when free, then poses ----
+        // ---- left arm: rest, poses only for actions ----
         const busyL = clamp(Math.max(S.lTip, S.lFan, S.lThumb, S.lShock, S.lPoint, S.lChin, S.lWipe));
-        const g = env * (1 - busyL) * S.talk;
-        let lt = L2p(P.restL, [440 + 26 * Math.sin(t * 2.6), 975 - 38 * Math.sin(t * 3.7 + 1)], g);   // open-palm talking beats
+        let lt = [...P.restL];                                    // still unless an action needs the arm
         lt = L2p(lt, P.shockL, S.lShock); lt = L2p(lt, P.tipL, S.lTip);
         lt = L2p(lt, [P.fanL[0] + Math.sin(t * 16) * 45, P.fanL[1]], S.lFan);
         lt = L2p(lt, P.pointL, S.lPoint); lt = L2p(lt, P.chinL, S.lChin);
@@ -296,7 +299,7 @@
         AL.hand.setAttribute("cx", hl[0].toFixed(1)); AL.hand.setAttribute("cy", hl[1].toFixed(1));
         const fin = S.lPoint > .5 ? [-34, -40] : (S.lTip > .3 || S.lThumb > .3) ? [0, -52] : null;
         AL.fin.setAttribute("d", fin ? `M${hl[0].toFixed(1)},${(hl[1] - 8).toFixed(1)} l${fin[0]},${fin[1]}` : "");
-        // ---- right arm: chilli / glasses / talking ----
+        // ---- right arm: chilli / glasses ----
         const holdG = S.holdW > .5 ? "water" : S.holdM > .5 ? "milk" : null;
         const gAng = holdG ? -(22 * S.rToMouth + 58 * S.tilt) : 0;
         const chA = -12 + 20 * S.rToMouth;
@@ -304,8 +307,7 @@
         const pickW = home ? add(add(home, GRIP), [0, -80 * S.lift]) : P.plateW;
         const mouthT = (S.rX >= 1) ? add(add(mouthW, [6, 2]), sub(rot(GRIP, gAng), rot([-34, -60], gAng)))
                                    : sub(add(mouthW, [10, 0]), rot([-96, 4], chA));
-        const freeR = (1 - clamp(S.rR)) * S.talk * env;
-        let rt = L2p(P.restR, [650 + 20 * Math.sin(t * 2.2 + 2), 990 - 30 * Math.sin(t * 3.1)], freeR * .8);
+        let rt = [...P.restR];
         rt = L2p(rt, Lc(pickW), S.rR); rt = L2p(rt, P.showR, S.show); rt = L2p(rt, Lc(mouthT), S.rToMouth);
         const hrL = solve(AR, rt[0], rt[1]); const hW = W(hrL);
         AR.hand.setAttribute("cx", hW[0].toFixed(1)); AR.hand.setAttribute("cy", hW[1].toFixed(1)); AR.fin.setAttribute("d", "");
@@ -333,8 +335,15 @@
         mols.forEach((m, i) => { const kk = clamp(S.carry * 1.4 - i * .2);
           m.setAttribute("transform", `translate(${(GX[i] + kk * 160).toFixed(1)} ${(515 - kk * 220 + Math.sin(t * 9 + i) * 4 * S.wash).toFixed(1)}) rotate(${(t * 40 * S.wash + kk * 120).toFixed(1)})`);
           m.setAttribute("opacity", (1 - Math.max(0, kk - .8) * 5).toFixed(2));
-          const p = pr[i], po = clamp(S.carry * 3 - i * .4); p.setAttribute("opacity", po.toFixed(2));
-          p.setAttribute("transform", `translate(${(GX[i] + 2 + kk * 160 + Math.sin(t * 2 + i) * 6).toFixed(1)} ${(488 - kk * 220 + Math.cos(t * 2.4 + i) * 6).toFixed(1)})`); });
+          const p = pr[i], kb = clamp(S.bind * 1.6 - i * .3), ease = kb * kb * (3 - 2 * kb);
+          p.setAttribute("opacity", clamp(S.bind * 4 - i * .6).toFixed(2));
+          const px = lerp(GX[i] - 60 + i * 30, GX[i] + 4, ease) + kk * 160, py = lerp(300, 494, ease) - kk * 220;   // swims in, latches on
+          p.setAttribute("transform", `translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${(.85 + .15 * ease).toFixed(3)})`); });
+        const bo = S.bub;
+        $("#tagWat").setAttribute("opacity", (S.wash * bo).toFixed(2));
+        $("#tagPro").setAttribute("opacity", (clamp(S.bind * 3) * (1 - clamp(S.carry * 2)) * bo).toFixed(2));
+        $("#tagCap").setAttribute("opacity", ((1 - clamp(S.carry * 2)) * bo).toFixed(2));
+        $("#tagOk").setAttribute("opacity", (clamp(S.carry * 2 - 1) * bo).toFixed(2));
         wd.forEach((c, i) => { const kk = (t * 1.1 + i / 12) % 1;
           c.setAttribute("cx", (90 + (i * 37) % 320 + kk * 60).toFixed(1)); c.setAttribute("cy", (300 + kk * 260 - (kk > .8 ? (kk - .8) * 300 : 0)).toFixed(1));
           c.setAttribute("opacity", (S.wash * .9 * (kk < .85 ? 1 : (1 - kk) * 6)).toFixed(2)); });
@@ -354,20 +363,24 @@
         look: (t, a) => tl.to(S, { lx: a.x || 0, ly: a.y || 0, duration: a.dur || .25, ease: "power2.out" }, t),
         tip: (t, a) => tl.to(S, { lTip: 1, bulb: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { lTip: 0, bulb: 0, duration: .35 }, t + (a.dur || 1.1)),
         // reach the plate, lift the chilli to the mouth, open wide, chomp, chew, put it back, swallow
+        // pick a chilli from the plate and hold it up at the chest, looking at it
+        pick: (t) => tl.set(S, { rX: 0 }, t).to(S, { lx: .8, ly: .7, duration: .3 }, t).to(S, { rR: 1, lean: 1, duration: .5, ease: "power2.inOut" }, t)
+                       .set(S, { holdChilli: 1 }, t + .5).to(S, { show: 1, lean: 0, duration: .5, ease: "power2.inOut" }, t + .5)
+                       .to(S, { lx: .5, ly: .4, duration: .3 }, t + .6),
+        // from the chest to the mouth, open wide, chomp, chew, put the rest back on the plate, swallow
         bite: (t, a) => { const chew = a.chew || [], sw = a.swallow || t + 1;
-          tl.to(S, { lx: .8, ly: .7, duration: .3 }, t - 1.35).set(S, { rX: 0 }, t - 1.3).to(S, { rR: 1, lean: 1, duration: .45, ease: "power2.inOut" }, t - 1.3)
-            .set(S, { holdChilli: 1 }, t - .85).to(S, { rToMouth: 1, lean: 0, duration: .5, ease: "power2.inOut" }, t - .85)
-            .to(S, { lx: -.2, ly: .9, duration: .3 }, t - .8).to(S, { cam: 1, duration: .8, ease: "power2.inOut" }, t - .9);
-          ov(1, t - .3); tl.set(S, { ovShape: 5, bitten: 1 }, t).to(S, { crumb: 1, duration: .7, ease: "none" }, t).set(S, { crumb: 0 }, t + .72)
-            .to(S, { jump: .25, duration: .08, yoyo: true, repeat: 1 }, t);
+          tl.to(S, { rToMouth: 1, duration: .45, ease: "power2.inOut" }, t - .5).to(S, { lx: -.1, ly: .8, duration: .3 }, t - .5)
+            .to(S, { cam: 1, duration: .8, ease: "power2.inOut" }, t - .8);
+          ov(1, t - .25); tl.set(S, { ovShape: 5, bitten: 1 }, t).to(S, { crumb: 1, duration: .7, ease: "none" }, t).set(S, { crumb: 0 }, t + .72)
+            .to(S, { jump: .2, duration: .08, yoyo: true, repeat: 1 }, t);
           chew.forEach((c, i) => tl.set(S, { ovShape: i % 2 ? 5 : 7 }, c).to(S, { cheek: 1, duration: .1 }, c).to(S, { cheek: .4, duration: .12 }, c + .12));
-          tl.to(S, { rToMouth: 0, duration: .45, ease: "power2.inOut" }, t + .2).set(S, { holdChilli: 0 }, t + .66)
-            .to(S, { rR: 0, duration: .4, ease: "power2.inOut" }, t + .66).to(S, { lx: 0, ly: 0, duration: .3 }, t + .5);
-          gulp(sw); tl.set(S, { ovShape: 5 }, sw).set(S, { override: 0, cheek: 0 }, sw + .3); },
-        burn: (t) => tl.to(S, { shock: 1, lShock: 1, duration: .15, ease: "power3.out" }, t).to(S, { jump: 1, duration: .14, yoyo: true, repeat: 1, ease: "power2.out" }, t)
+          tl.to(S, { rToMouth: 0, show: 0, duration: .55, ease: "power2.inOut" }, t + .25).set(S, { holdChilli: 0 }, t + .8)
+            .to(S, { rR: 0, duration: .45, ease: "power2.inOut" }, t + .8).to(S, { lx: 0, ly: 0, duration: .3 }, t + .5);
+          gulp(sw); tl.set(S, { ovShape: 5 }, sw).set(S, { override: 0, cheek: 0 }, sw + .25); },
+        burn: (t) => tl.to(S, { shock: 1, duration: .15, ease: "power3.out" }, t).to(S, { jump: 1, duration: .14, yoyo: true, repeat: 1, ease: "power2.out" }, t)
                        .to(S, { burn: 1, fire: 1, steam: 1, tears: 1, duration: .6, ease: "power2.out" }, t + .05)
                        .to(S, { shake: 1, duration: .1 }, t + .1).to(S, { shake: 0, duration: .3 }, t + .6)
-                       .to(S, { shock: .25, lShock: 0, duration: .4 }, t + .75).to(S, { cam: .45, duration: .8, ease: "power2.inOut" }, t + .6),
+                       .to(S, { shock: .25, duration: .4 }, t + .75).to(S, { cam: .45, duration: .8, ease: "power2.inOut" }, t + .6),
         grab: (t, a) => { const w = a.which === "milk" ? 2 : 1;
           tl.set(S, { rX: w }, t).to(S, { lx: .9, ly: .8, duration: .25 }, t).to(S, { rR: 1, lean: 1, duration: .45, ease: "power2.inOut" }, t)
             .set(S, w === 2 ? { holdM: 1 } : { holdW: 1 }, t + .45).to(S, { lift: 1, lean: .2, duration: .35, ease: "power2.out" }, t + .45)
@@ -375,7 +388,7 @@
         show: (t, a) => tl.to(S, { show: 1, lift: 0, duration: .4, ease: "back.out(1.6)" }, t).to(S, { lx: 0, ly: 0, duration: .3 }, t),
         // raise, tilt the head back, tilt the glass more and more, gulps, lower, put the empty glass down
         drink: (t, a) => { const dur = a.dur || 1.8, w = a.which === "milk" ? "lvlM" : "lvlW";
-          tl.to(S, { rToMouth: 1, show: 0, lift: 0, duration: .45, ease: "power2.inOut" }, t).to(S, { cam: 1, duration: .6, ease: "power2.inOut" }, t)
+          tl.to(S, { rToMouth: 1, show: 0, lift: 0, duration: .45, ease: "power2.inOut" }, t).to(S, { cam: 1, duration: 1.0, ease: "sine.inOut" }, t - .2)
             .to(S, { back: 1, lx: 0, ly: -.6, duration: .35 }, t + .3).to(S, { tilt: 1, duration: dur - .95, ease: "power1.in" }, t + .4)
             .to(S, { [w]: .05, duration: dur - 1.0, ease: "none" }, t + .45);
           ov(2, t + .35); (a.gulps || []).forEach(gulp);
@@ -398,7 +411,9 @@
         bubbleOn: (t) => tl.to(S, { bub: 1, duration: .4, ease: "back.out(1.8)" }, t),
         bubbleOff: (t) => tl.to(S, { bub: 0, duration: .3 }, t),
         wash: (t, a) => tl.to(S, { wash: 1, duration: .3 }, t).to(S, { wash: 0, duration: .3 }, t + (a.dur || 2.2)),
+        bind: (t, a) => tl.to(S, { bind: 1, duration: a.dur || 1.3, ease: "none" }, t),
         carry: (t, a) => tl.to(S, { carry: 1, duration: a.dur || 2.2, ease: "power1.inOut" }, t),
+        relax: (t) => tl.to(S, { relax: 1, duration: .8, ease: "sine.inOut" }, t),
         credit: (t) => tl.to(S, { credit: 1, duration: .4 }, t),
       };
       ACT.forEach((a) => { const [k, arg] = a.do.split(":");

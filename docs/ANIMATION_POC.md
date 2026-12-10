@@ -94,3 +94,16 @@ narration peaks trimmed by up to 3.5 dB (the source recording peaks at -1.3 dBFS
 voice in pauses (ducked further under speech). Lip-sync 2 s, animation render ~35-40 s, produce ~25 s (4 vCPU).
 Checks: phrase times vs speech in the final narration within 0.01 s; 0 s of speech during bite/drinks; mouth closed
 in 100 % of pauses; darkest frame average luma 167/255.
+
+### v3 (current default) — the recording's own timing, purposeful motion only
+- No inserted silence (`GAPS = {}`): the narration is the supplied recording, sample-identical, same timing; only
+  resampled to 48 kHz and normalised in the final master (-14 LUFS, <= -1 dBTP; noise floor -69 dBFS, so no noise
+  reduction). The bite and the drinks use the mouth while the narration continues as voice-over (0.8-1.1 s each).
+- Arms stay at rest; they move only for: pick up the chilli (and look at it), bite, grab water, drink, grab milk,
+  drink, wipe the milk moustache, final thumbs up. No talking gestures, no pointing/fanning/waving. Body: breathing only.
+- Close-up: water passes the capsaicin, which stays; milk proteins swim in, latch on and carry it away; receptors turn
+  green; in-bubble tags (నీరు / పాల ప్రోటీన్లు / క్యాప్సైసిన్ / మంట తగ్గింది ✓).
+- Sound effects only on actions: crunch on the chomp, gulps on each gulp frame, one whoosh peaking on the burn.
+  Effects inside speech are played at 45 % (gulps 8-12 dB under the voice). Music ducked under the voice.
+- Review script results: phrases = speech (0.00 s), mouth open in pauses 1 %, no identical-frame runs, no frame jumps.
+  17.45 s, 1080x1920 30 fps, -14.2 LUFS, -1.1 dBTP.
