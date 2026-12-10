@@ -30,7 +30,10 @@ of the script's letters). It CANNOT tell whether a line is missing — every lin
   python -m studio voice <storyboard.json> full <file> --source own|ai [--tool ElevenLabs] [--test]
   python -m studio voice <storyboard.json> full <file> ... --pauses-only   # low memory: no word check
   python -m studio voice <storyboard.json> full-again [--pauses-only]       # same file, check again
-  python -m studio voice <storyboard.json> full-accept [--force]  # apply the pieces to the scenes
+  python -m studio voice <storyboard.json> full-review                 # per line: expected vs heard, cuts
+  python -m studio voice <storyboard.json> full-cuts T2 T3 ... Tn       # manual start times of lines 2..n
+  python -m studio voice <storyboard.json> full-listened <scene> [...]  # YOU listened: exactly this line
+  python -m studio voice <storyboard.json> full-accept                 # apply the pieces to the scenes
 """
 from __future__ import annotations
 
@@ -323,6 +326,71 @@ def split(media: Path, pieces: list[dict], out_dir: Path) -> None:
                         str(out_dir / f"{p['id']}.wav")], check=True)
 
 
+def piece_check(sb: dict, words: list[dict], pieces: list[dict]) -> list[dict]:
+    """Check every cut PIECE against its own line: the recognised words whose middle lies inside
+    the piece are compared letter by letter with that scene's script.
+      heard      the recognised text inside the piece
+      coverage   share of the line's letters found in order inside the piece
+      missing    script words not found in the piece
+      extra      recognised words inside the piece that do not belong to this line (text of a
+                 neighbouring line = a cut in the wrong place, or repeated / unexpected speech)
+    Without a usable transcript nothing is claimed (coverage None)."""
+    out = []
+    for s, pc in zip(sb["scenes"], pieces):
+        inside = [w for w in words if pc["start"] <= (w["start"] + w["end"]) / 2 < pc["end"]]
+        heard = " ".join(w["w"] for w in inside)
+        sw = [w for w in re.split(r"\s+", s["narration"].strip()) if _norm(w)]
+        S = "".join(_norm(w) for w in sw)
+        T = "".join(_norm(w["w"]) for w in inside)
+        hit = set()
+        tmatch = set()
+        if S and T:
+            for a, b, n in difflib.SequenceMatcher(None, S, T, autojunk=False).get_matching_blocks():
+                hit.update(range(a, a + n))
+                tmatch.update(range(b, b + n))
+        missing, pos = [], 0
+        for w in sw:
+            n = len(_norm(w))
+            if sum(1 for i in range(pos, pos + n) if i in hit) < n / 2:
+                missing.append(w)
+            pos += n
+        extra, pos = [], 0
+        for w in inside:
+            n = len(_norm(w["w"]))
+            if n and sum(1 for i in range(pos, pos + n) if i in tmatch) < n / 2:
+                extra.append(w["w"])
+            pos += n
+        out.append({"id": s["id"], "heard": heard, "coverage": round(len(hit) / len(S), 3) if S else None,
+                    "missing_words": missing, "extra_words": extra})
+    return out
+
+
+def _pcm(media: Path, sr: int = 16000):
+    import numpy as np
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(media), "-ac", "1", "-ar", str(sr), "-f", "f32le",
+                        "-"], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype="float32"), sr
+
+
+def cut_levels(media: Path, cuts: list[float], sil: list[tuple[float, float]], win: float = 0.04) -> list[dict]:
+    """For every cut: the level right at the cut (dBFS over +-40 ms) and the silence on each side.
+    A cut is 'in_speech' when it is not inside a detected pause or the level there is above the
+    pause threshold — it would chop the end or start of a word."""
+    import numpy as np
+    pcm, sr = _pcm(media)
+    out = []
+    for t in cuts:
+        a, b = max(0, int((t - win) * sr)), min(len(pcm), int((t + win) * sr))
+        seg = pcm[a:b]
+        db = float(20 * np.log10(np.sqrt(np.mean(seg ** 2)) + 1e-9)) if len(seg) else -120.0
+        pause = next(((x, y) for x, y in sil if x - 0.01 <= t <= y + 0.01), None)
+        out.append({"t": round(t, 3), "level_db": round(db, 1),
+                    "silence_before": round(t - pause[0], 2) if pause else 0.0,
+                    "silence_after": round(pause[1] - t, 2) if pause else 0.0,
+                    "in_speech": pause is None or db > SILENCE_DB})
+    return out
+
+
 # ----------------------------------------------------------------------------- the studio steps
 def _dir(pdir: Path) -> Path:
     return pdir / FULL_DIR
@@ -422,44 +490,29 @@ def analyse(sb_path: Path, words: list[dict] | None = None, model: str = "small"
     try:
         if method == "pauses":
             pieces = pause_cuts(sb, total, silences(src))
-            split(src, pieces, _dir(pdir) / "pending")
-            rows = [{"id": pc["id"], "coverage": None, "status": "unchecked", "missing_words": [],
-                     "words": len(s["narration"].split()), "start": pc["start"], "end": pc["end"],
-                     "seconds": round(pc["end"] - pc["start"], 2), "at_pause": pc["at_pause"]}
-                    for pc, s in zip(pieces, sb["scenes"])]
-            rep.update(status="analysed", scenes=rows, counts={"ok": 0, "check": 0, "missing": 0,
-                                                              "unchecked": len(rows)},
-                       coverage=None, all_covered=False, finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
-            _write(report_path(pdir), rep)
-            return rep
-        if words is None:
-            out = _dir(pdir) / "transcript.json"
-            lang, prompt = sb.get("language", "te"), _prompt(sb)
-            rep["transcribe"] = _transcribe_monitored(pdir, src, out, model, prompt, lang)
-            words = json.loads(out.read_text(encoding="utf-8"))
-            if prompt and align(sb, words)["coverage"] < OK_COVERAGE:
-                # Whisper sometimes skips audio after a prompt: try once more without it, keep the better
-                print("[fullvoice] low coverage — transcribing again without the word prompt", flush=True)
-                rep["transcribe_retry"] = _transcribe_monitored(pdir, src, out.with_name("transcript2.json"),
-                                                                model, "", lang)
-                w2 = json.loads(out.with_name("transcript2.json").read_text(encoding="utf-8"))
-                if align(sb, w2)["coverage"] > align(sb, words)["coverage"]:
-                    words = w2
-                    _write(out, words)
+            words = None
         else:
-            _write(_dir(pdir) / "transcript.json", words)
-        al = align(sb, words)
-        pieces = cut_points(al, total, silences(src))
-        split(src, pieces, _dir(pdir) / "pending")
-        rows = []
-        for sc, pc in zip(al["scenes"], pieces):
-            rows.append({**{k: sc[k] for k in ("id", "coverage", "status", "missing_words", "words")},
-                         "start": pc["start"], "end": pc["end"], "seconds": round(pc["end"] - pc["start"], 2),
-                         "at_pause": pc["at_pause"]})
-        counts = {k: sum(1 for r in rows if r["status"] == k) for k in ("ok", "check", "missing")}
-        rep.update(status="analysed", scenes=rows, counts=counts, coverage=al["coverage"],
-                   transcript_words=len(words), all_covered=counts["ok"] == len(rows),
-                   finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
+            if words is None:
+                out = _dir(pdir) / "transcript.json"
+                lang, prompt = sb.get("language", "te"), _prompt(sb)
+                rep["transcribe"] = _transcribe_monitored(pdir, src, out, model, prompt, lang)
+                words = json.loads(out.read_text(encoding="utf-8"))
+                if prompt and align(sb, words)["coverage"] < OK_COVERAGE:
+                    # Whisper sometimes skips audio after a prompt: try once more without it, keep the better
+                    print("[fullvoice] low coverage — transcribing again without the word prompt", flush=True)
+                    rep["transcribe_retry"] = _transcribe_monitored(pdir, src, out.with_name("transcript2.json"),
+                                                                    model, "", lang)
+                    w2 = json.loads(out.with_name("transcript2.json").read_text(encoding="utf-8"))
+                    if align(sb, w2)["coverage"] > align(sb, words)["coverage"]:
+                        words = w2
+                        _write(out, words)
+            else:
+                _write(_dir(pdir) / "transcript.json", words)
+            al = align(sb, words)
+            rep["coverage"] = al["coverage"]
+            rep["transcript_words"] = len(words)
+            pieces = cut_points(al, total, silences(src))
+        _finish(pdir, sb, src, rep, pieces, words)
     except BaseException as e:
         rep.update(status="failed", error=str(e.code if isinstance(e, SystemExit) else e))
         if isinstance(e, LowMemory):
@@ -470,10 +523,103 @@ def analyse(sb_path: Path, words: list[dict] | None = None, model: str = "small"
     return rep
 
 
-def accept(sb_path: Path, force: bool = False) -> list[dict]:
+PIECE_EXTRA_MAX = 0.25    # share of a piece's recognised letters that may belong to no part of its line
+
+
+def piece_status(chk: dict) -> str:
+    """Status of ONE cut piece from the words recognised INSIDE it (never from pauses or length)."""
+    if chk["coverage"] is None:
+        return "unchecked"
+    if chk["coverage"] >= OK_COVERAGE and chk.get("extra_share", 0) <= PIECE_EXTRA_MAX:
+        return "ok"
+    return "check" if chk["coverage"] >= CHECK_COVERAGE else "missing"
+
+
+def _finish(pdir: Path, sb: dict, src: Path, rep: dict, pieces: list[dict], words: list[dict] | None,
+            keep_listened: dict | None = None) -> dict:
+    """Write the pieces, check every piece (words inside it vs its line; cut levels) and save the report."""
+    split(src, pieces, _dir(pdir) / "pending")
+    sil = silences(src)
+    levels = cut_levels(src, [p["start"] for p in pieces[1:]], sil)
+    checks = piece_check(sb, words, pieces) if words else [None] * len(pieces)
+    rows = []
+    for i, (s, pc, chk) in enumerate(zip(sb["scenes"], pieces, checks)):
+        if chk:
+            n_heard = len(_norm(chk["heard"])) or 1
+            chk["extra_share"] = round(sum(len(_norm(w)) for w in chk["extra_words"]) / n_heard, 2)
+        row = {"id": s["id"], "expected": s["narration"], "words": len(s["narration"].split()),
+               "start": round(pc["start"], 3), "end": round(pc["end"], 3),
+               "seconds": round(pc["end"] - pc["start"], 2), "at_pause": pc.get("at_pause", True),
+               "heard": chk["heard"] if chk else None, "coverage": chk["coverage"] if chk else None,
+               "missing_words": chk["missing_words"] if chk else [], "extra_words": chk["extra_words"] if chk else [],
+               "extra_share": chk["extra_share"] if chk else None,
+               "status": piece_status(chk) if chk else "unchecked",
+               "cut_start": levels[i - 1] if i else None, "cut_end": levels[i] if i < len(levels) else None,
+               "listened": None}
+        old = (keep_listened or {}).get(s["id"])
+        if old and old.get("start") == row["start"] and old.get("end") == row["end"]:
+            row["listened"] = old
+        rows.append(row)
+    counts = {k: sum(1 for r in rows if r["status"] == k) for k in ("ok", "check", "missing", "unchecked")}
+    rep.update(status="analysed", scenes=rows, counts=counts, all_covered=counts["ok"] == len(rows),
+               cuts_in_speech=[r["id"] for r in rows if r["cut_start"] and r["cut_start"]["in_speech"]],
+               finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    _write(report_path(pdir), rep)
+    return rep
+
+
+def _analysed(sb_path: Path) -> tuple[dict, Path, dict, Path]:
+    sb = json.loads(sb_path.read_text(encoding="utf-8"))
+    pdir = sb_path.parent
+    rep = load_report(pdir)
+    if not rep or rep.get("status") != "analysed":
+        raise SystemExit("[fullvoice] nothing to review — upload and check a full voiceover first")
+    src = next(_dir(pdir).glob("source.*"))
+    return sb, pdir, rep, src
+
+
+def set_cuts(sb_path: Path, starts: list[float]) -> dict:
+    """MANUAL correction: the start time of every line after the first (len = scenes - 1).
+    The pieces are cut again and checked again; a line you already confirmed by listening stays
+    confirmed only if its piece did not change."""
+    sb, pdir, rep, src = _analysed(sb_path)
+    n = len(sb["scenes"])
+    total = rep["seconds"]
+    starts = [round(float(x), 3) for x in starts]
+    if len(starts) != n - 1:
+        raise SystemExit(f"[fullvoice] give {n - 1} start times (lines 2..{n})")
+    bounds = [0.0] + starts + [total]
+    for i in range(n):
+        if bounds[i + 1] - bounds[i] < 0.3:
+            raise SystemExit(f"[fullvoice] line {i + 1} ({sb['scenes'][i]['id']}) would be shorter than 0.3 s — "
+                             "the times must increase")
+    pieces = [{"id": s["id"], "start": bounds[i], "end": bounds[i + 1], "at_pause": True}
+              for i, s in enumerate(sb["scenes"])]
+    tr = _dir(pdir) / "transcript.json"
+    words = json.loads(tr.read_text(encoding="utf-8")) if rep.get("method") != "pauses" and tr.exists() else None
+    keep = {r["id"]: r["listened"] for r in rep["scenes"] if r.get("listened")}
+    rep["manual_cuts"] = True
+    return _finish(pdir, sb, src, rep, pieces, words, keep)
+
+
+def confirm_piece(sb_path: Path, sid: str, ok: bool = True) -> dict:
+    """YOUR review of one piece: you listened and it holds exactly its line — nothing missing, no
+    part of another line, no word cut off at the start or end. This is your statement, not a
+    recognition result, and it is stored as such ('listened', never 'covered')."""
+    sb, pdir, rep, src = _analysed(sb_path)
+    row = next((r for r in rep["scenes"] if r["id"] == sid), None)
+    if row is None:
+        raise SystemExit(f"[fullvoice] unknown line {sid}")
+    row["listened"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "start": row["start"], "end": row["end"]} if ok else None
+    _write(report_path(pdir), rep)
+    return row
+
+
+def accept(sb_path: Path) -> list[dict]:
     """YOUR submit: every piece becomes raw/<scene>.wav, cleaned and registered as a take of kind
-    'full' (source own/ai). Scenes flagged 'check'/'missing' need force=True (you listened and
-    the words are there). Each line still has to be verified by you before the confirmation."""
+    'full' (source own/ai). Every line must be either recognised inside its own piece (word check)
+    or confirmed by you after listening (confirm_piece). Each line is still verified by you
+    before the final confirmation, as for any other take."""
     from studio.production import voice
     sb = json.loads(sb_path.read_text(encoding="utf-8"))
     pdir = sb_path.parent
@@ -482,14 +628,11 @@ def accept(sb_path: Path, force: bool = False) -> list[dict]:
         raise SystemExit("[fullvoice] nothing to accept — upload and check a full voiceover first")
     if [r["id"] for r in rep["scenes"]] != voice.scene_ids(sb):
         raise SystemExit("[fullvoice] the storyboard changed after the check — upload the voiceover again")
-    bad = [r["id"] for r in rep["scenes"] if r["status"] != "ok"]
-    if bad and not force and rep.get("method") == "pauses":
-        raise SystemExit("[fullvoice] cut by pauses only: no line was checked — listen to every piece, then "
-                         "accept (force)")
-    if bad and not force:
-        raise SystemExit("[fullvoice] not all lines were found in the voiceover: " + ", ".join(bad)
-                         + " — listen to them; if the words are there, accept anyway (force), otherwise fix the "
-                         "voiceover or record those lines separately")
+    bad = [r["id"] for r in rep["scenes"] if r["status"] != "ok" and not r.get("listened")]
+    if bad:
+        raise SystemExit("[fullvoice] these lines were not recognised in their piece and not confirmed by you "
+                         "after listening: " + ", ".join(bad) + " — listen to each piece (correct the cut times if "
+                         "needed) and confirm it, or fix the voiceover / record those lines separately")
     src = next(_dir(pdir).glob("source.*"))
     from studio.production import provenance
     if provenance.sha256(src) != rep["sha256"]:
@@ -506,9 +649,11 @@ def accept(sb_path: Path, force: bool = False) -> list[dict]:
         res = voice.clean_scene(pdir, r["id"], sug[r["id"]], kind="full", test=rep.get("test", False),
                                 source=rep["source"], tool=rep.get("tool"),
                                 split_from={"file": rep["file"], "sha256": rep["sha256"],
-                                            "start": r["start"], "end": r["end"], "coverage": r["coverage"]})
+                                            "start": r["start"], "end": r["end"], "coverage": r["coverage"],
+                                            "checked_by": "word check" if r["status"] == "ok" else
+                                            "you (listened)"})
         out.append(res)
-    rep.update(status="accepted", accepted=time.strftime("%Y-%m-%dT%H:%M:%S"), forced=bool(bad))
+    rep.update(status="accepted", accepted=time.strftime("%Y-%m-%dT%H:%M:%S"))
     _write(report_path(pdir), rep)
     voice.update_meta(sb_path)
     return out
@@ -540,18 +685,28 @@ def main(argv: list[str] | None = None) -> None:
         print_report(rep)
 
 
-def print_report(rep: dict) -> None:
+def print_report(rep: dict, detail: bool = False) -> None:
     cov = rep.get("coverage")
     print(f"[fullvoice] {rep['file']} · {rep.get('seconds')} s · "
-          + (f"overall {cov * 100:.0f} % recognised" if cov is not None else "cut by pauses only — NOT checked"))
+          + (f"overall {cov * 100:.0f} % of the script recognised" if cov is not None
+             else "cut by pauses only — NOT checked"))
     for r in rep.get("scenes", []):
-        miss = f" · not found: {' '.join(r['missing_words'][:8])}" if r["missing_words"] else ""
         pc = f"{r['coverage'] * 100:5.0f} %" if r["coverage"] is not None else "    — "
-        print(f"  {r['id']:<14} {r['status']:<9} {pc}  {r['start']:7.2f}–{r['end']:7.2f} s{miss}")
+        cut = r.get("cut_start")
+        warn = "  CUT IN SPEECH" if cut and cut["in_speech"] else ""
+        lis = "  listened ✓" if r.get("listened") else ""
+        print(f"  {r['id']:<6} {r['status']:<9} {pc}  {r['start']:7.2f}–{r['end']:7.2f} s{warn}{lis}")
+        if detail:
+            print(f"         expected: {r.get('expected', '')}")
+            print(f"         heard:    {r.get('heard') or '—'}")
+            if r["missing_words"]:
+                print(f"         missing:  {' '.join(r['missing_words'])}")
+            if r.get("extra_words"):
+                print(f"         extra:    {' '.join(r['extra_words'])}")
     c = rep.get("counts", {})
-    print(f"[fullvoice] ok {c.get('ok', 0)} · check {c.get('check', 0)} · missing {c.get('missing', 0)}"
-          + (f" · not checked {c['unchecked']}" if c.get("unchecked") else "")
-          + " — listen to the pieces in fullvoice/pending/, then: studio voice <sb> full-accept [--force]")
+    print(f"[fullvoice] recognised in its piece {c.get('ok', 0)} · check {c.get('check', 0)} · missing "
+          f"{c.get('missing', 0)} · not checked {c.get('unchecked', 0)} · confirmed by listening "
+          f"{sum(1 for r in rep.get('scenes', []) if r.get('listened'))}")
 
 
 if __name__ == "__main__":

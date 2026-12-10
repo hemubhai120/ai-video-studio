@@ -182,7 +182,8 @@ def full_summary(job: jobs.Job, pdir: Path) -> dict | None:
     if not rep:
         return None
     out = {k: rep.get(k) for k in ("status", "file", "source", "tool", "test", "seconds", "coverage", "counts",
-                                   "scenes", "error", "all_covered", "transcribe", "forced", "method", "low_memory")}
+                                   "scenes", "error", "all_covered", "transcribe", "method", "low_memory",
+                                   "cuts_in_speech", "manual_cuts", "transcript_words")}
     out["running"] = running
     if rep.get("status") in ("queued", "transcribing") and not running:
         # the check process ended without writing a result (killed, crashed)
@@ -549,9 +550,42 @@ def create_app(port: int = 8765) -> FastAPI:
         job = _job()
         _busy()
         sbp, sb = _sb(job)
-        body = await request.json()
-        res = _cli(fullvoice.accept, sbp, bool(body.get("force")))
+        res = _cli(fullvoice.accept, sbp)
         return {"scenes": res}
+
+    @app.post("/api/full/cuts")
+    async def full_cuts(request: Request):
+        """Manual correction of the cut times (start of lines 2..n)."""
+        job = _job()
+        _busy()
+        sbp, _ = _sb(job)
+        body = await request.json()
+        try:
+            starts = [float(x) for x in body.get("starts", [])]
+        except (TypeError, ValueError):
+            raise UIError("cut times must be numbers (seconds)")
+        _cli(fullvoice.set_cuts, sbp, starts)
+        return {"ok": True}
+
+    @app.post("/api/full/{sid}/listened")
+    async def full_listened(sid: str, request: Request):
+        """YOUR statement after listening: this piece holds exactly its line."""
+        job = _job()
+        _busy()
+        sbp, sb = _sb(job)
+        _scene(sb, sid)
+        body = await request.json()
+        return _cli(fullvoice.confirm_piece, sbp, sid, bool(body.get("ok", True)))
+
+    @app.get("/api/full/source")
+    def full_source():
+        """The uploaded voiceover (to listen around a cut)."""
+        job = _job()
+        sbp, _ = _sb(job)
+        f = next((sbp.parent / fullvoice.FULL_DIR).glob("source.*"), None)
+        if f is None:
+            raise HTTPException(404)
+        return FileResponse(f)
 
     @app.get("/guide")
     def guide():

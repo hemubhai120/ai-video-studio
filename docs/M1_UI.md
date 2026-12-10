@@ -109,6 +109,27 @@ necessarily wrong — listen to it. Whisper is never given the script (that woul
 missing lines); only up to 4 hard words as a hint, and if coverage comes out low it transcribes
 once more without them and keeps the better result.
 
+**Review and manual cut correction (the rule).** Every *piece* is checked on its own: the words
+recognised inside it are compared with its line ("expected" vs "heard", words not found, extra
+words that belong to another line or are repeated). A line counts as **recognised** only from
+that check — never from pauses or durations. Every cut is also measured: the level at the cut
+and the silence on each side; a cut inside speech is flagged. Where recognition fails, you
+correct the start times (◀ ▶ 0.1 s, or type; *Save cut times*; *▶ around cut* plays 2 s either
+side) and tick **"I listened: exactly this line, nothing cut off"** per piece. Submit needs every
+line recognised *or* confirmed by you; there is no blanket override. Your confirmation is
+stored as "you (listened)", not as coverage. CLI: `full-review`, `full-cuts T2 … Tn`,
+`full-listened ID …`, `full-accept`.
+
+**Measured on a real ElevenLabs Telugu voiceover (99 s, 16 lines, cloud):** Whisper small on
+the whole file — 4 % of the script recognised (output mostly Japanese/English/garbled); retry
+without prompt — the same; Whisper medium (cloud only, not on the laptop) — still mostly wrong,
+with some Telugu speech written in Devanagari; small in 22 pause-separated chunks — 6 of 16 lines
+partly readable (in Devanagari, now folded onto Telugu letters), 8 lines nothing usable. So for
+Telugu the word check is a **hint**, and the listening review is what decides. The recognised
+fragments did reveal two wrong pause cuts (end of line 1 in piece 2, end of line 15 in piece 16),
+corrected by hand; after correction all 15 cuts lie in digital silence (≈ −85 dB) with ≥ 0.17 s
+of silence each side, and the cleaning step keeps the speech span (±0.02 s).
+
 **Low memory.** The word check starts only when the profile's free-RAM minimum is free
 (2.5 GB on the laptop — the same limit as producing the video; it waits up to 30 s). If not,
 the studio says how much is free and offers, for the same file (no new upload):

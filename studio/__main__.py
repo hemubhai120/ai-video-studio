@@ -11,7 +11,10 @@
                                    cut it into one piece per scene (Whisper, on this computer)
   python3 -m studio voice   <storyboard.json> full-again [--pauses-only]   check the same file again
                                    (--pauses-only: low memory, cuts by pauses, no word check)
-  python3 -m studio voice   <storyboard.json> full-accept [--force]  use those pieces as the scene takes
+  python3 -m studio voice   <storyboard.json> full-review          per line: expected vs heard, cut checks
+  python3 -m studio voice   <storyboard.json> full-cuts T2 ... Tn   correct the start times of lines 2..n
+  python3 -m studio voice   <storyboard.json> full-listened ID ...  you listened: the piece is exactly that line
+  python3 -m studio voice   <storyboard.json> full-accept          use those pieces as the scene takes
   python3 -m studio build   <storyboard.json>     parallax clips, cards, subtitles, music -> project.json
   python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
   python3 -m studio qc      <storyboard.json>     quality gate -> qc_report.md
@@ -196,9 +199,20 @@ def main(argv: list[str]) -> None:
             from studio import runtime
             with runtime.JobLock(f"full voiceover check {sb.parent.name}"):
                 fullvoice.print_report(fullvoice.analyse(sb, method="pauses" if "--pauses-only" in rest else "words"))
+        elif action == "full-review":
+            from studio.production import fullvoice
+            fullvoice.print_report(fullvoice.load_report(sb.parent) or {"file": "-", "scenes": []}, detail=True)
+        elif action == "full-cuts":
+            from studio.production import fullvoice
+            fullvoice.print_report(fullvoice.set_cuts(sb, [float(x) for x in rest[2:]]), detail=True)
+        elif action == "full-listened":
+            from studio.production import fullvoice
+            for sid in rest[2:]:
+                fullvoice.confirm_piece(sb, sid, True)
+            fullvoice.print_report(fullvoice.load_report(sb.parent))
         elif action == "full-accept":
             from studio.production import fullvoice
-            for r in fullvoice.accept(sb, force="--force" in rest):
+            for r in fullvoice.accept(sb):
                 print(f"  {r['scene']}: {r['seconds']} s {r['state']}" + "".join(f" — {w}" for w in r["warnings"]))
             print("[voice] listen to each line and verify it (studio voice <sb> confirm --name NAME)")
         elif action == "confirm":

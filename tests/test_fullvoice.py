@@ -172,7 +172,12 @@ def test_ui_full_voiceover_missing_line_needs_force(client, job, tmp_path, sync_
     r = client.post("/api/full/accept", json={}, headers=H)
     assert r.status_code == 400 and "s02" in r.json()["error"]
     assert provenance.status(job.project, ["s01", "s02"])["s01"] == "missing"     # nothing applied
-    assert client.post("/api/full/accept", json={"force": True}, headers=H).status_code == 200
+    assert client.post("/api/full/accept", json={"force": True}, headers=H).status_code == 400  # no blanket bypass
+    assert client.post("/api/full/s02/listened", json={"ok": True}, headers=H).status_code == 200
+    assert client.post("/api/full/accept", json={}, headers=H).status_code == 200
+    takes = provenance.load(job.project)["scenes"]
+    assert takes["s02"]["split_from"]["checked_by"] == "you (listened)"
+    assert takes["s01"]["split_from"]["checked_by"] == "word check"
     assert provenance.sources(job.project, ["s01", "s02"])["source"] == "own"
     assert "my own voice" in provenance.evaluate(job.project, ["s01", "s02"])["statement"]
 
@@ -220,8 +225,10 @@ def test_low_memory_then_cut_by_pauses(client, job, tmp_path, sync_spawn, monkey
     f = client.get("/api/full").json()
     assert f["status"] == "analysed" and f["method"] == "pauses" and f["counts"]["unchecked"] == 2
     r = client.post("/api/full/accept", json={}, headers=H)
-    assert r.status_code == 400 and "listen to every piece" in r.json()["error"]
-    assert client.post("/api/full/accept", json={"force": True}, headers=H).status_code == 200
+    assert r.status_code == 400 and "s01, s02" in r.json()["error"]
+    for sid in ("s01", "s02"):
+        assert client.post(f"/api/full/{sid}/listened", json={"ok": True}, headers=H).status_code == 200
+    assert client.post("/api/full/accept", json={}, headers=H).status_code == 200
     assert provenance.status(job.project, ["s01", "s02"]) == {"s01": "full", "s02": "full"}
     assert client.post("/api/full/again", json={"method": "pauses"}, headers=H).status_code == 400   # accepted
 
@@ -241,7 +248,7 @@ def test_cli_full_and_accept(job, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(fullvoice, "analyse", lambda p, words_=None, model="small", method="words": real(p, words=words))
     from studio import __main__ as cli
     cli.main(["voice", str(sbp), "full", str(f), "--source", "own"])
-    assert "ok 2" in capsys.readouterr().out
+    assert "recognised in its piece 2" in capsys.readouterr().out
     cli.main(["voice", str(sbp), "full-accept"])
     assert "verify" in capsys.readouterr().out
     assert provenance.status(job.project, ["s01", "s02"]) == {"s01": "full", "s02": "full"}
@@ -259,3 +266,37 @@ def test_devanagari_transcript_matches_telugu_script():
     words = [{"w": "नालुगो", "start": 0.0, "end": 0.5}, {"w": "रहस्यं", "start": 0.5, "end": 1.0},
              {"w": "दीनि", "start": 1.0, "end": 1.3}, {"w": "चेतुलु", "start": 1.3, "end": 1.8}]
     assert fullvoice.align(sb, words)["scenes"][0]["coverage"] == 1.0
+
+
+def test_piece_check_finds_wrong_cut_and_manual_correction(client, job, tmp_path, sync_spawn):
+    """A cut placed inside line 1 leaves part of it in piece 2: piece 2 shows 'extra' words and
+    loses its status; correcting the cut fixes it. Confirmations of changed pieces are cancelled."""
+    sbp = job.entry()
+    sb = json.loads(sbp.read_text(encoding="utf-8"))
+    words, spans, total = fake_words(sb)
+    upload_full(client, tmp_path, sync_spawn, sb)
+    good = fullvoice.load_report(job.project)["scenes"][1]["start"]
+    assert all(r["status"] == "ok" for r in fullvoice.load_report(job.project)["scenes"])
+    assert client.post("/api/full/s02/listened", json={"ok": True}, headers=H).status_code == 200
+    w1 = [w for w in words if w["end"] <= spans[0][1]]
+    bad_cut = round((w1[-2]["start"] + w1[-2]["end"]) / 2, 3)        # in the middle of a word of line 1
+    assert client.post("/api/full/cuts", json={"starts": [bad_cut]}, headers=H).status_code == 200
+    rep = fullvoice.load_report(job.project)
+    r1, r2 = rep["scenes"]
+    assert r2["extra_words"] and r2["listened"] is None and r1["missing_words"]
+    assert r2["cut_start"]["in_speech"] and rep["cuts_in_speech"] == ["s02"]
+    assert client.post("/api/full/cuts", json={"starts": [good]}, headers=H).status_code == 200
+    rep = fullvoice.load_report(job.project)
+    assert all(r["status"] == "ok" and not r["extra_words"] for r in rep["scenes"]) and not rep["cuts_in_speech"]
+    # bad input
+    assert client.post("/api/full/cuts", json={"starts": [0.1]}, headers=H).status_code == 400
+    assert client.post("/api/full/cuts", json={"starts": [1, 2]}, headers=H).status_code == 400
+    assert client.get("/api/full/source").status_code == 200
+
+
+def test_pause_only_never_marks_recognised(client, job, tmp_path, sync_spawn):
+    sb = json.loads(job.entry().read_text(encoding="utf-8"))
+    upload_full(client, tmp_path, sync_spawn, sb)
+    assert client.post("/api/full/again", json={"method": "pauses"}, headers=H).status_code == 200
+    rep = fullvoice.load_report(job.project)
+    assert {r["status"] for r in rep["scenes"]} == {"unchecked"} and all(r["coverage"] is None for r in rep["scenes"])
