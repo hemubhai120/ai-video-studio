@@ -172,3 +172,21 @@ def test_scripture_attribution_carries_forward_but_hypothesis_does_not():
     sb["scenes"][0]["narration"] = "ఒకటి."          # never attributed -> s1 and s2 fail
     fails = [(i["scene"]) for i in check_claims(sb, claims) if i["level"] == "fail"]
     assert fails[:2] == ["s1", "s2"]
+
+
+def test_depth_cache_survives_copy_with_new_file_times(tmp_path):
+    """A project unzipped on another PC: the depth map is older than the image by file time,
+    but its SHA-256 sidecar proves it belongs to the image -> no model is loaded."""
+    import os
+    import numpy as np
+    from studio.production import parallax
+    img = tmp_path / "s01.png"
+    img.write_bytes(b"png-bytes")
+    np.save(tmp_path / "s01.depth.npy", np.zeros((2, 2), dtype=np.float32))
+    os.utime(tmp_path / "s01.depth.npy", (1000, 1000))            # older than the image
+    assert not parallax.depth_cache_valid(img)                     # time rule alone: stale
+    (tmp_path / "s01.depth.sha256").write_text(parallax._sha256(img))
+    assert parallax.depth_cache_valid(img)
+    assert parallax.depth_map(img).shape == (2, 2)                 # loaded from cache, no model
+    img.write_bytes(b"another image")                              # a different picture: not valid
+    assert not parallax.depth_cache_valid(img)

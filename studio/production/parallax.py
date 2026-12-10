@@ -25,10 +25,27 @@ DEPTH_MODEL = "depth-anything/Depth-Anything-V2-Small-hf"   # Apache-2.0 (Small 
 _DEPTH = None
 
 
+def _sha256(p: Path) -> str:
+    import hashlib
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def depth_cache_valid(img_path: Path) -> bool:
+    """The cached depth map belongs to this image: its SHA-256 sidecar matches (survives copying
+    and unzipping on another PC, where file times change), else the older mtime rule."""
+    cache = img_path.with_suffix(".depth.npy")
+    if not cache.exists():
+        return False
+    side = img_path.with_suffix(".depth.sha256")
+    if side.exists():
+        return side.read_text(encoding="utf-8").strip() == _sha256(img_path)
+    return cache.stat().st_mtime >= img_path.stat().st_mtime
+
+
 def depth_map(img_path: Path) -> np.ndarray:
     """Normalised depth, 1 = near, 0 = far. Cached next to the image."""
     cache = img_path.with_suffix(".depth.npy")
-    if cache.exists() and cache.stat().st_mtime >= img_path.stat().st_mtime:
+    if depth_cache_valid(img_path):
         return np.load(cache)
     global _DEPTH
     config.use_model_cache()
@@ -40,6 +57,7 @@ def depth_map(img_path: Path) -> np.ndarray:
     d = np.asarray(_DEPTH(img)["depth"].resize(img.size), dtype=np.float32)  # larger = nearer
     d = (d - d.min()) / max(float(d.max() - d.min()), 1e-6)
     np.save(cache, d)
+    img_path.with_suffix(".depth.sha256").write_text(_sha256(img_path), encoding="utf-8")
     return d
 
 

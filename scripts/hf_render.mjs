@@ -111,6 +111,8 @@ const hf = (args) => [HF_ENTRY, ...args];
  * else "profile" in studio.local.json; {} when none (HyperFrames defaults). */
 function hardwareProfile() {
   let name = (process.env.HKSTORIES_PROFILE || "").trim();
+  // "none" = no profile, ignoring studio.local.json (same as lib.studio.hardware_profile in Python)
+  if (name.toLowerCase() === "none") return {};
   const local = join(ROOT, "studio.local.json");
   // strip a UTF-8 BOM: Windows PowerShell 5.1 and Notepad may write one, and JSON.parse rejects it
   const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, ""));

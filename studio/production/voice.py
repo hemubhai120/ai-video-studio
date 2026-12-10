@@ -146,8 +146,12 @@ def guide_text(sb: dict) -> str:
 
 
 def sheet(sb_path: Path) -> Path:
-    """Write the recording guide (script_recording.md) and a CSV of the lines."""
+    """Write the recording guide (script_recording.md) and a CSV of the lines.
+    Optional <project>/practise_words.json (a list of words) adds words to practise."""
     sb, pdir = _load(sb_path)
+    pw = pdir / "practise_words.json"
+    if pw.exists():
+        sb = {**sb, "practise_words": json.loads(pw.read_text(encoding="utf-8"))}
     sug = suggested_seconds(sb)
     out = pdir / "script_recording.md"
     out.write_text(guide_text(sb), encoding="utf-8")
