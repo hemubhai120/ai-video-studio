@@ -208,3 +208,43 @@ def test_branding_badge_fields(tmp_path):
     assert im.mode == "RGBA" and im.width > 2 * im.height and im.getpixel((0, 0))[3] == 0
     with pytest.raises(ValueError):
         branding.project_fields({"branding": {"text": "x", "position": "middle"}}, tmp_path)
+
+
+def test_animation_cues_follow_the_narration(tmp_path):
+    from studio.production import compile as comp
+    text = "మిరపకాయలో క్యాప్సైసిన్ అనే రసాయనం ఉంటుంది."
+    cues = comp.keyword_cues(text, {"mol": "క్యాప్సైసిన్", "start": "మిరపకాయలో"}, 0.3, 4.0)
+    assert cues["start"] == 0.3 and 0.3 < cues["mol"] < 4.3
+    import pytest
+    with pytest.raises(SystemExit):
+        comp.keyword_cues(text, {"x": "పాలు"}, 0.3, 4.0)
+    (tmp_path / "maps").mkdir()
+    (tmp_path / "maps" / "geo.json").write_text('{"a": 1}', encoding="utf-8")
+    (tmp_path / "maps" / "land.svg").write_text("<svg/>", encoding="utf-8")
+    s = {"id": "s04", "narration": text, "visual": {"source": "animation", "template": "science-sensor",
+         "cues": {"mol": "క్యాప్సైసిన్"}, "vars": {"geo": "@file:maps/geo.json", "land": "maps/land.svg", "mode": "heat"}}}
+    a = comp.animation_scene(s, tmp_path, 4.0)
+    v = a["visual"]["vars"]
+    assert v["geo"] == '{"a": 1}' and v["land"] == str(tmp_path / "maps" / "land.svg") and v["mode"] == "heat"
+    assert v["speech"] == 4.0 and "mol" in v["cues"] and a["visual"]["asset"] == "clips/s04.anim.mp4"
+    assert "asset" not in s["visual"]          # the storyboard itself is not modified
+
+
+def test_missing_visual_blocks_compile(tmp_path):
+    import json, pytest
+    from studio.production import compile as comp
+    sb = {"slug": "x", "title": "x", "format": "shorts", "language": "te", "scenes": [
+        {"id": "s01", "narration": "నీళ్ళు తాగకండి", "claims": [], "visual": {"source": "missing", "need": "drinking water footage"}}]}
+    p = tmp_path / "storyboard.json"
+    p.write_text(json.dumps(sb, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(SystemExit, match="alternative required"):
+        comp.compile_project(p)
+
+
+def test_map_projection_and_route():
+    from studio.production import maps
+    pr = maps.Projection((-82.0, -58.0, 112.0, 78.0), 3600)
+    x1, y1 = pr(*maps.PLACES["Goa"])
+    assert 0 < x1 < 3600 and 0 < y1 < pr.height
+    x0, _ = pr(-82.0, 0)
+    assert abs(x0) < 1e-6

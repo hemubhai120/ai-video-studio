@@ -15,8 +15,8 @@
         "narration": {"type": "string", "minLength": 2},
         "claims": {"type": "array", "items": {"type": "string"}},
         "emphasis": {"type": "array", "items": {"type": "string"}},
-        "visual": {"type": "object", "required": ["source", "asset"], "properties": {
-          "source": {"enum": ["generated", "card", "library", "footage", "missing"]},
+        "visual": {"type": "object", "required": ["source"], "properties": {
+          "source": {"enum": ["generated", "card", "animation", "library", "footage", "missing"]},
           "asset": {"type": "string"}}}
       }}}
   }

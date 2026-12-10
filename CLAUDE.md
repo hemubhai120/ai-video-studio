@@ -99,6 +99,13 @@ python3 scripts/download_media.py URL --i-have-rights --license "CC-BY 4.0"
 - `title-card` — kicker, title (serif Telugu), accent rule, subtitle, background push-in.
 - `shloka-card` — ॐ symbol, verse lines (separate with `|`) revealed one by one, meaning.
 - `end-screen` — thanks, channel, subscribe pill, next-episode teaser.
+- Mode B explanatory animations (2D, synced to narration via `t0`/`speech`/`cues`):
+  `kinetic` (hook|tip|molecule|nobel|pepper|follow), `science-sensor` (heat|chilli|sweat),
+  `science-milk` (water|milk), `map-route` (origin|route), `map-india` (state|city; layers from
+  `python3 -m studio.production.maps world|india OUT`). In a storyboard: `visual.source: "animation"`,
+  `template`, `vars`, `cues: {name: keyword in the narration}` (compile computes the times);
+  `"footage"` = licensed clip with `<clip>.source.json`; `"missing"` + `need` blocks the build
+  (never substitute a still for an action scene).
 
 Template rules: placeholders `__W__ __H__ __DURATION__ __RESOLUTION__` are filled
 by `hf_render.mjs`; everything else is a HyperFrames variable

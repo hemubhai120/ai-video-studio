@@ -72,7 +72,12 @@ def run_qc(sb_path: Path) -> dict:
     # visuals: coverage + licences + pacing
     for s, p in zip(sb["scenes"], timing["scenes"]):
         v = s["visual"]
-        asset = pdir / v["asset"]
+        if v["source"] == "missing":
+            issues.append(_i("fail", "visuals", f"no visual yet (alternative required): {v.get('need', '')}", s["id"]))
+            continue
+        asset = pdir / v.get("asset", f"clips/{s['id']}.anim.mp4")
+        if v["source"] == "footage" and not asset.with_name(asset.name + ".source.json").exists():
+            issues.append(_i("fail", "licence", f"footage without source/licence record: {asset.name}", s["id"]))
         if not asset.exists():
             issues.append(_i("fail", "visuals", f"missing visual {v['asset']}", s["id"]))
         if v["source"] == "generated":

@@ -78,6 +78,67 @@ def render_card(s: dict, pdir: Path, length: float, fmt: str) -> Path:
     return out
 
 
+def keyword_cues(text: str, keywords: dict[str, str], speech_start: float, speech_len: float) -> dict:
+    """Cue name -> time (s from clip start) at which the keyword is spoken, estimated from the
+    keyword's character position in the narration (speech rate is close to uniform per letter).
+    A keyword that is not in the narration is an error: the animation would be out of sync."""
+    letters = text.replace(" ", "")
+    out = {}
+    for name, kw in keywords.items():
+        i = text.find(kw)
+        if i < 0:
+            raise SystemExit(f"animation cue {name!r}: keyword {kw!r} is not in the narration")
+        frac = len(text[:i].replace(" ", "")) / max(len(letters), 1)
+        out[name] = round(speech_start + speech_len * frac, 2)
+    return out
+
+
+def animation_scene(s: dict, pdir: Path, narration_s: float) -> dict:
+    """An explanatory 2D animation (HyperFrames template) synced to this scene's narration:
+    t0/speech come from the recorded line, cues from visual.cues {name: keyword}. Var values
+    "@file:<path>" are read from the project; values naming a project file become absolute paths."""
+    v = dict(s["visual"])
+    vars_ = {}
+    for k, val in v.get("vars", {}).items():
+        if isinstance(val, str) and val.startswith("@file:"):
+            val = (pdir / val[6:]).read_text(encoding="utf-8")
+        elif isinstance(val, str) and val and "/" in val and (pdir / val).is_file():
+            val = str(pdir / val)
+        vars_[k] = val
+    vars_.update({"t0": NARRATION_DELAY, "speech": round(narration_s, 2),
+                  "cues": json.dumps(keyword_cues(s["narration"], v.get("cues", {}), NARRATION_DELAY, narration_s))})
+    v["vars"] = vars_
+    v.setdefault("asset", f"clips/{s['id']}.anim.mp4")
+    return {**s, "visual": v}
+
+
+def render_footage(s: dict, pdir: Path, length: float, size: tuple[int, int]) -> Path:
+    """Real footage: a licensed clip (licence recorded in <clip>.source.json) trimmed from
+    visual.start, cropped to the frame (visual.focus_x 0..1 picks the crop), looped if short.
+    Its own audio is dropped (narration + music are mixed later)."""
+    v = s["visual"]
+    src = pdir / v["asset"]
+    if not src.exists():
+        raise SystemExit(f"{s['id']}: missing footage {src}")
+    if not src.with_name(src.name + ".source.json").exists():
+        raise SystemExit(f"{s['id']}: footage {src.name} has no {src.name}.source.json (source + licence)")
+    out = pdir / "clips" / f"{s['id']}.footage.mp4"
+    stamp = [v["asset"], v.get("start", 0), v.get("focus_x", 0.5), round(length, 2), size, src.stat().st_mtime]
+    meta = out.with_suffix(".meta.json")
+    if out.exists() and meta.exists() and json.loads(meta.read_text(encoding="utf-8")).get("stamp") == stamp:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    w, h = size
+    fx = float(v.get("focus_x", 0.5))
+    vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase,"
+          f"crop={w}:{h}:(iw-{w})*{fx}:(ih-{h})/2,fps=30,format=yuv420p")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-ss", str(v.get("start", 0)), "-i", str(src),
+                    "-t", f"{length:.2f}", "-vf", vf, "-an", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+                    str(out)], check=True)
+    meta.write_text(json.dumps({"stamp": stamp}), encoding="utf-8")
+    return out
+
+
 def render_parallax(s: dict, pdir: Path, length: float, idx: int, size: tuple[int, int]) -> Path:
     v = s["visual"]
     img = pdir / v["asset"]
@@ -101,6 +162,10 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
     pdir = sb_path.parent
     fmt = sb.get("format", "shorts")
     size = (1080, 1920) if fmt == "shorts" else (1920, 1080)
+    need = [f"{s['id']} ({s['visual'].get('need', 'no visual chosen')})" for s in sb["scenes"]
+            if s["visual"]["source"] == "missing"]
+    if need:   # never silently substitute a still image for a scene that needs real footage
+        raise SystemExit("scenes still need a visual (alternative required): " + "; ".join(need))
     plan = scene_durations(sb, pdir)
 
     scenes, cues, sfx, t = [], [], [], 0.0
@@ -108,6 +173,10 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
         length = p["duration"] + TRANSITION + 0.3
         if s["visual"]["source"] == "card":
             clip = render_card(s, pdir, length, fmt)
+        elif s["visual"]["source"] == "animation":
+            clip = render_card(animation_scene(s, pdir, p["narration_s"]), pdir, length, fmt)
+        elif s["visual"]["source"] == "footage":
+            clip = render_footage(s, pdir, length, size)
         elif s["visual"]["source"] == "generated" or s["visual"]["source"] == "library":
             clip = render_parallax(s, pdir, length, i, size)
         else:
@@ -141,8 +210,10 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
 
     from studio import jobs  # inside a job: renders stay in the job folder; otherwise <data>/renders/<slug>
     renders = jobs.render_dir_for(pdir, sb["slug"])
-    thumb = thumb_scene or next(s["id"] for s in sb["scenes"] if s["visual"]["source"] == "generated")
-    thumb_img = next(s["visual"]["asset"] for s in sb["scenes"] if s["id"] == thumb)
+    thumb_img = sb.get("thumbnail_image")
+    if thumb_scene or not thumb_img:
+        thumb = thumb_scene or next(s["id"] for s in sb["scenes"] if s["visual"]["source"] == "generated")
+        thumb_img = next(s["visual"]["asset"] for s in sb["scenes"] if s["id"] == thumb)
     project = {
         "_comment": "GENERATED by studio.production.compile from storyboard.json — edit the storyboard, not this file.",
         "title": sb["title"], "slug": sb["slug"], "type": "facts-short", "format": fmt,

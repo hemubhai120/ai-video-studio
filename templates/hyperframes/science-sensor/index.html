@@ -185,11 +185,12 @@
           .fromTo("#thought", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .4, ease: "back.out(2.6)" }, at + 1.0);
       }
 
+      if (mode !== "sweat")
+        tl.fromTo("#thermo", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .5, ease: "power2.out" }, .4)
+          .fromTo("#degN", { opacity: 0 }, { opacity: 1, duration: .3 }, .6);
       if (mode === "heat") {
         const tAl = cue("threshold", .55);
-        tl.fromTo("#thermo", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .5, ease: "power2.out" }, .4)
-          .fromTo("#degN", { opacity: 0 }, { opacity: 1, duration: .3 }, .6)
-          .fromTo("#heat", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: .5 }, tAl - 1.2)
+        tl.fromTo("#heat", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: .5 }, tAl - 1.2)
           .to("#heat", { scaleY: .85, duration: .2, yoyo: true, repeat: Math.ceil(D * 3), transformOrigin: "50% 100%" }, tAl - .7)
           .to("#mercury", { scaleY: .9, duration: 1.2, ease: "power1.in" }, tAl - 1.2)
           .to("#degN", { opacity: 0, duration: .25 }, tAl - .25)
@@ -198,9 +199,7 @@
         signal(tAl + .2);
       } else if (mode === "chilli") {
         const tOn = cue("on", .25), tBrain = cue("brain", .7);
-        tl.fromTo("#thermo", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .5 }, .4)
-          .fromTo("#degN", { opacity: 0 }, { opacity: 1, duration: .3 }, .6)
-          .fromTo("#tagNoHot", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .4, ease: "back.out(2)" }, tBrain - .4);
+        tl.fromTo("#tagNoHot", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .4, ease: "back.out(2)" }, tBrain - .4);
         GX.forEach((x, i) => { const m = document.createElementNS("http://www.w3.org/2000/svg", "svg");
           m.setAttribute("viewBox", "-50 -50 100 100"); m.setAttribute("class", "mol");
           m.innerHTML = '<polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#e8322b" stroke="#ffd0c8" stroke-width="6"/><circle r="12" fill="#ffd0c8"/>';

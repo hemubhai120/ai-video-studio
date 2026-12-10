@@ -1,0 +1,237 @@
+<!doctype html>
+<!--
+  HKstories · HyperFrames template: kinetic  (animated explainer beats, no photos)
+  modes:
+    hook      phone feed scrolls, a STOP hand slams in ("stop" cue), then a lightbulb "new fact" ("fact" cue)
+    tip       lightbulb + progress bar filling to the end ("tip" cue), arrow bouncing "watch to the end"
+    molecule  a chilli splits open ("open" cue) and capsaicin molecules float out, label ("mol" cue)
+    nobel     a medal drops and swings, year pops ("year" cue), sensor icon glows
+    pepper    timeline: peppercorns spill (left, "before"), the chilli arrives later ("chilli" cue)
+    follow    comment bubble with typing dots ("comment" cue), follow button pressed ("follow" cue)
+  Text comes from variables; cues from t0/speech/cues (see studio.production.compile.animation_scene).
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"mode","type":"string","label":"hook|tip|molecule|nobel|pepper|follow","default":"hook"},
+  {"id":"cues","type":"string","label":"cue times JSON","default":"{}"},
+  {"id":"t0","type":"number","label":"speech start (s)","default":0.3},
+  {"id":"speech","type":"number","label":"speech length (s)","default":5},
+  {"id":"kicker","type":"string","label":"Top label","default":""},
+  {"id":"headline","type":"string","label":"Headline","default":""},
+  {"id":"big","type":"string","label":"Big word / year","default":""},
+  {"id":"label1","type":"string","label":"Label 1","default":""},
+  {"id":"label2","type":"string","label":"Label 2","default":""},
+  {"id":"badge","type":"string","label":"Bottom badge","default":""},
+  {"id":"source","type":"string","label":"Source line","default":""}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      :root { --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #120814; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; color: #fff; }
+      #bg { position: absolute; inset: -15%; background: radial-gradient(ellipse at 50% 45%, #4a1238 0%, #1e0a22 55%, #0b0510 100%); }
+      #rays { position: absolute; left: 50%; top: 760px; width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px; opacity: 0;
+              background: repeating-conic-gradient(from 0deg, rgba(255,209,102,.13) 0deg 9deg, transparent 9deg 24deg); border-radius: 50%; }
+      #stage { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; }
+      .abs { position: absolute; }
+      .pill { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 92%; text-align: center; white-space: nowrap;
+              font-weight: 700; padding: 10px 32px; border-radius: 22px; opacity: 0; }
+      #top { position: absolute; left: 0; right: 0; top: 7%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2); text-align: center; padding: 0 6%; }
+      #kicker { color: #ffd166; font-size: calc(var(--u)*5); font-weight: 700; opacity: 0; padding: calc(var(--u)*.6) calc(var(--u)*3); border: calc(var(--u)*.35) solid #ffd166; border-radius: 99px; }
+      #headline { font-size: calc(var(--u)*8.5); font-weight: 700; line-height: 1.3; opacity: 0; text-shadow: 0 4px 18px rgba(0,0,0,.8); }
+      #big { position: absolute; left: 0; right: 0; top: 620px; text-align: center; font-size: 190px; font-weight: 700; color: #ffd166;
+             text-shadow: 0 10px 0 #b3261e, 0 18px 40px rgba(0,0,0,.6); opacity: 0; }
+      #label1 { top: 1080px; font-size: 62px; background: #e8322b; }
+      #label2 { top: 1180px; font-size: 46px; background: rgba(255,255,255,.14); border: 3px solid rgba(255,255,255,.5); }
+      #badge { top: 1180px; font-size: 52px; background: #ffd166; color: #2a1206; }
+      #source { position: absolute; left: 0; right: 0; bottom: 3.5%; text-align: center; color: rgba(255,230,240,.7); font-size: calc(var(--u)*3); opacity: 0; }
+      .feedline { position: absolute; left: 30px; width: 300px; border-radius: 14px; background: rgba(255,255,255,.18); }
+      .mol { position: absolute; width: 110px; height: 110px; opacity: 0; }
+      .corn { position: absolute; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6b5444, #2a1c14 70%); opacity: 0; }
+      .heart { position: absolute; width: 70px; height: 70px; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+      <div id="bg"></div><div id="rays"></div>
+      <div id="stage">
+        <!-- hook: phone with a scrolling feed + stop hand -->
+        <div id="phone" class="abs" style="left:340px;top:440px;width:400px;height:760px;border-radius:56px;border:14px solid #e9e4f0;background:#1c1426;overflow:hidden;opacity:0">
+          <div id="feed" class="abs" style="left:0;top:0;width:100%;height:3000px"></div>
+        </div>
+        <svg id="hand" class="abs" style="left:300px;top:500px;width:480px;height:560px;opacity:0" viewBox="0 0 240 280">
+          <path d="M70,270 C40,240 30,200 30,170 L30,110 C30,98 50,98 50,110 L52,150 L56,40 C56,26 78,26 78,40 L80,140 L86,22 C86,8 108,8 108,22 L110,140 L116,32 C116,18 138,18 138,32 L140,150 L148,70 C148,56 170,56 170,70 L166,190 C164,230 140,270 110,270 Z"
+                fill="#ffcf9e" stroke="#7a3d12" stroke-width="7" stroke-linejoin="round"/>
+          <circle cx="120" cy="140" r="118" fill="none" stroke="#e8322b" stroke-width="16"/>
+        </svg>
+        <!-- lightbulb (hook / tip) -->
+        <svg id="bulb" class="abs" style="left:390px;top:520px;width:300px;height:380px;opacity:0" viewBox="0 0 150 190">
+          <path d="M75,8 C38,8 14,36 14,68 C14,96 34,108 44,128 L106,128 C116,108 136,96 136,68 C136,36 112,8 75,8 Z" fill="#ffd166" stroke="#fff3c4" stroke-width="6"/>
+          <path d="M58,128 L58,96 L75,110 L92,96 L92,128" fill="none" stroke="#b3261e" stroke-width="6" stroke-linejoin="round"/>
+          <rect x="46" y="132" width="58" height="16" rx="6" fill="#c9c3d6"/><rect x="50" y="152" width="50" height="16" rx="6" fill="#a9a2b8"/><rect x="60" y="172" width="30" height="12" rx="6" fill="#8d869c"/>
+        </svg>
+        <div id="bar" class="abs" style="left:190px;top:960px;width:700px;height:46px;border-radius:23px;background:rgba(255,255,255,.15);border:4px solid rgba(255,255,255,.5);opacity:0">
+          <div id="barfill" class="abs" style="left:4px;top:4px;width:684px;height:30px;border-radius:15px;background:linear-gradient(90deg,#ff6b1a,#ffd166);transform-origin:0 50%;transform:scaleX(0)"></div>
+        </div>
+        <svg id="arrow" class="abs" style="left:490px;top:1020px;width:100px;height:120px;opacity:0" viewBox="0 0 100 120"><path d="M35,0 L65,0 L65,60 L95,60 L50,115 L5,60 L35,60 Z" fill="#ffd166"/></svg>
+        <!-- chilli halves (molecule / pepper) -->
+        <div id="chilli" class="abs" style="left:240px;top:560px;width:600px;height:300px;opacity:0">
+          <svg id="halfA" class="abs" style="left:0;top:0;width:600px;height:150px;transform-origin:15% 100%" viewBox="0 0 600 150">
+            <path d="M40,150 C70,60 200,20 380,40 C470,50 540,90 580,150 Z" fill="#e8322b"/><path d="M120,140 C200,80 330,70 470,110" stroke="#ff8a7a" stroke-width="12" fill="none" stroke-linecap="round"/>
+            <path d="M10,120 C-10,90 10,60 50,80 L60,140 Z" fill="#2f9e44"/></svg>
+          <svg id="halfB" class="abs" style="left:0;top:150px;width:600px;height:150px;transform-origin:15% 0%" viewBox="0 0 600 150">
+            <path d="M40,0 C80,90 220,140 400,110 C490,95 550,50 580,0 Z" fill="#c0241e"/><path d="M10,30 C-10,60 10,90 50,70 L60,10 Z" fill="#2f9e44"/>
+            <g fill="#ffe7a3"><circle cx="160" cy="30" r="12"/><circle cx="220" cy="45" r="12"/><circle cx="280" cy="35" r="12"/><circle cx="340" cy="48" r="12"/><circle cx="400" cy="30" r="12"/></g></svg>
+        </div>
+        <div id="mols"></div>
+        <!-- nobel medal -->
+        <div id="medalWrap" class="abs" style="left:390px;top:300px;width:300px;height:640px;transform-origin:50% 0;opacity:0">
+          <svg class="abs" style="left:90px;top:0;width:120px;height:330px" viewBox="0 0 120 330"><path d="M0,0 L50,0 L80,330 L40,330 Z" fill="#2f6fd6"/><path d="M120,0 L70,0 L40,330 L80,330 Z" fill="#e8322b"/></svg>
+          <svg class="abs" style="left:0;top:300px;width:300px;height:300px" viewBox="0 0 300 300">
+            <circle cx="150" cy="150" r="140" fill="#e0a526"/><circle cx="150" cy="150" r="112" fill="#ffd166" stroke="#b8860b" stroke-width="8"/>
+            <path d="M150,70 L170,130 L232,130 L182,166 L200,226 L150,190 L100,226 L118,166 L68,130 L130,130 Z" fill="#e0a526"/></svg>
+        </div>
+        <!-- pepper timeline -->
+        <div id="timeline" class="abs" style="left:90px;top:980px;width:900px;height:12px;border-radius:6px;background:rgba(255,255,255,.4);transform-origin:0 50%;transform:scaleX(0)"></div>
+        <div id="tick" class="abs" style="left:520px;top:955px;width:12px;height:60px;border-radius:6px;background:#ffd166;opacity:0"></div>
+        <div id="bowl" class="abs" style="left:110px;top:760px;width:300px;height:150px;border-radius:0 0 150px 150px;background:linear-gradient(#8b5a2b,#5a3a1c);opacity:0"></div>
+        <div id="corns"></div>
+        <!-- follow -->
+        <div id="bubble" class="abs" style="left:150px;top:520px;width:780px;height:300px;border-radius:60px;background:#fff;color:#2a1a10;opacity:0">
+          <div id="btext" class="abs" style="left:60px;top:60px;right:60px;font-size:68px;font-weight:700;opacity:0"></div>
+          <div id="dots" class="abs" style="left:60px;top:200px;width:200px;height:50px"></div>
+          <svg class="abs" style="left:90px;top:290px;width:90px;height:80px" viewBox="0 0 90 80"><path d="M0,0 L90,0 L10,80 Z" fill="#fff"/></svg>
+        </div>
+        <div id="follow" class="abs" style="left:290px;top:900px;width:500px;height:130px;border-radius:65px;background:#e8322b;opacity:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:700"><span id="ftext"></span></div>
+        <svg id="finger" class="abs" style="left:640px;top:1050px;width:170px;height:210px;opacity:0" viewBox="0 0 120 150">
+          <path d="M40,150 C20,120 10,100 10,85 C10,75 25,72 32,85 L36,92 L36,20 C36,6 56,6 56,20 L56,70 L60,60 C64,50 80,52 80,64 L82,70 C86,62 100,64 100,76 C104,70 116,72 116,84 L114,115 C112,135 100,150 85,150 Z" fill="#ffcf9e" stroke="#7a3d12" stroke-width="5"/></svg>
+        <div id="hearts"></div>
+
+        <div id="big"></div>
+        <div class="pill" id="label1"></div>
+        <div class="pill" id="label2"></div>
+        <div class="pill" id="badge"></div>
+      </div>
+      <div id="top"><div id="kicker"></div><div id="headline"></div></div>
+      <div id="source"></div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__;
+      const $ = (s) => document.querySelector(s);
+      const cues = JSON.parse(v.cues || "{}");
+      const t0 = Number(v.t0) || 0.3, SP = Number(v.speech) || Math.max(D - 1, 1);
+      const cue = (k, f) => Math.min(k in cues ? cues[k] : t0 + SP * f, D - .7);
+      const mode = v.mode || "hook";
+      const txt = (id, t) => { $(id).textContent = t || ""; if (!t) $(id).style.display = "none"; };
+      ["kicker", "headline", "big", "label1", "label2", "badge"].forEach((k) => txt("#" + k, v[k]));
+      $("#source").textContent = v.source || "";
+      const hexSVG = '<svg viewBox="-55 -55 110 110" width="110" height="110"><polygon points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23" fill="#e8322b" stroke="#ffd0c8" stroke-width="7"/><circle r="14" fill="#ffd0c8"/></svg>';
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bg", { scale: 1 }, { scale: 1.12, duration: D, ease: "none" }, 0)
+        .fromTo("#stage", { scale: 1.06 }, { scale: 1, duration: D, ease: "sine.out" }, 0)
+        .fromTo("#kicker", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: .5, ease: "back.out(2)" }, .1)
+        .fromTo("#headline", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .55, ease: "back.out(1.8)" }, .25)
+        .fromTo("#source", { opacity: 0 }, { opacity: 1, duration: .6 }, .6)
+        .fromTo("#rays", { rotation: 0 }, { rotation: 60, duration: D, ease: "none" }, 0);
+      const pop = (sel, at, from = .4) => tl.fromTo(sel, { opacity: 0, scale: from }, { opacity: 1, scale: 1, duration: .45, ease: "back.out(2.4)" }, at);
+      const rays = (at) => tl.fromTo("#rays", { opacity: 0 }, { opacity: 1, duration: .5 }, at);
+
+      if (mode === "hook") {
+        for (let i = 0; i < 18; i++) { const l = document.createElement("div"); l.className = "feedline";
+          l.style.top = (30 + i * 160) + "px"; l.style.height = (i % 3 ? 120 : 140) + "px"; $("#feed").appendChild(l); }
+        const ts = cue("stop", .05), tf = cue("fact", .6);
+        tl.fromTo("#phone", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: .4 }, 0)
+          .fromTo("#feed", { y: 0 }, { y: -1600, duration: Math.max(ts + .1, .5), ease: "power1.in" }, 0)
+          .to("#feed", { y: "-=60", duration: .35, ease: "back.out(3)" }, ts + .1)
+          .fromTo("#hand", { opacity: 0, scale: 2.4, rotation: -20 }, { opacity: 1, scale: 1, rotation: 0, duration: .3, ease: "power4.in" }, ts)
+          .to("#stage", { x: 18, duration: .05, yoyo: true, repeat: 7 }, ts + .3)
+          .to(["#phone", "#hand"], { opacity: 0, scale: .6, duration: .35 }, tf - .35);
+        tl.set("#big", { y: -400 }, 0); pop("#big", ts + .15, 2);
+        pop("#bulb", tf); rays(tf);
+        tl.to("#bulb", { y: -14, duration: .35, yoyo: true, repeat: Math.ceil(D * 2), ease: "sine.inOut" }, tf + .5);
+        pop("#label1", tf + .3);
+      } else if (mode === "tip") {
+        const tt = cue("tip", .15), te = cue("end", .7);
+        pop("#bulb", tt); rays(tt);
+        tl.to("#bulb", { rotation: 8, duration: .25, yoyo: true, repeat: Math.ceil(D * 3), ease: "sine.inOut" }, tt + .5)
+          .fromTo("#bar", { opacity: 0 }, { opacity: 1, duration: .3 }, tt + .3)
+          .fromTo("#barfill", { scaleX: 0 }, { scaleX: 1, duration: Math.max(D - tt - 1, 1), ease: "power1.inOut" }, tt + .4);
+        pop("#label1", tt + .4);
+        tl.fromTo("#arrow", { opacity: 0 }, { opacity: 1, duration: .3 }, te)
+          .fromTo("#arrow", { y: 0 }, { y: 30, duration: .3, yoyo: true, repeat: Math.ceil(D * 2), ease: "sine.inOut", immediateRender: false }, te + .3);
+        pop("#label2", te + .2);
+      } else if (mode === "molecule") {
+        const to = cue("open", .1), tm = cue("mol", .25);
+        tl.fromTo("#chilli", { opacity: 0, x: -500, rotation: -15 }, { opacity: 1, x: 0, rotation: 0, duration: .6, ease: "power3.out" }, .2)
+          .to("#chilli", { y: -12, duration: .4, yoyo: true, repeat: 1, ease: "sine.inOut" }, .8)
+          .to("#halfA", { rotation: -14, y: -40, duration: .5, ease: "back.out(2)" }, to)
+          .to("#halfB", { rotation: 10, y: 40, duration: .5, ease: "back.out(2)" }, to);
+        for (let i = 0; i < 9; i++) { const m = document.createElement("div"); m.className = "mol"; m.innerHTML = hexSVG;
+          $("#mols").appendChild(m); const sx = 330 + i * 40, ex = 120 + (i * 113) % 840, ey = 330 + (i * 71) % 260;
+          tl.set(m, { x: sx, y: 680, scale: .3 }, 0).to(m, { opacity: 1, duration: .2 }, to + .2 + i * .08)
+            .to(m, { x: ex, y: ey + 120, scale: .7 + (i % 3) * .2, rotation: 120, duration: 1.1, ease: "power2.out" }, to + .2 + i * .08)
+            .to(m, { y: "+=26", rotation: "+=40", duration: .9, yoyo: true, repeat: Math.ceil(D), ease: "sine.inOut" }, to + 1.3 + i * .08); }
+        pop("#label1", tm); tl.to("#label1", { scale: 1.08, duration: .3, yoyo: true, repeat: 3 }, tm + .5);
+        pop("#label2", tm + .6);
+      } else if (mode === "nobel") {
+        const ty = cue("year", .7), tn = cue("nobel", .5);
+        tl.fromTo("#medalWrap", { opacity: 0, y: -700 }, { opacity: 1, y: 0, duration: .7, ease: "bounce.out" }, .3)
+          .fromTo("#medalWrap", { rotation: 14 }, { rotation: -10, duration: .7, yoyo: true, repeat: Math.ceil(D * 1.5), ease: "sine.inOut", immediateRender: false }, 1);
+        rays(tn);
+        pop("#label1", cue("name", .35));
+        tl.set("#medalWrap", { x: -200 }, 0).set("#big", { x: 190, y: 20 }, 0); pop("#big", ty, 2.2);
+        pop("#label2", tn + .3);
+      } else if (mode === "pepper") {
+        const tc = cue("chilli", .7);
+        tl.fromTo("#timeline", { scaleX: 0 }, { scaleX: 1, duration: .8, ease: "power2.out" }, .3)
+          .fromTo("#bowl", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .4 }, .5);
+        for (let i = 0; i < 16; i++) { const c = document.createElement("div"); c.className = "corn"; $("#corns").appendChild(c);
+          const ex = 130 + (i * 37) % 250, ey = 700 - (i % 4) * 30;
+          tl.set(c, { x: ex + 20, y: 380 }, 0).to(c, { opacity: 1, duration: .1 }, .7 + i * .05)
+            .to(c, { y: ey, duration: .5, ease: "bounce.out" }, .7 + i * .05); }
+        pop("#label2", .9);
+        tl.set("#label2", { x: -220, y: -20 }, 0)
+          .set("#chilli", { scale: .55, x: 260, y: 40 }, 0)
+          .fromTo("#chilli", { opacity: 0 }, { opacity: 1, duration: .3, immediateRender: false }, tc)
+          .fromTo("#chilli", { x: 900 }, { x: 260, duration: .7, ease: "back.out(1.5)", immediateRender: false }, tc)
+          .fromTo("#tick", { opacity: 0, x: 0 }, { opacity: 1, x: 0, duration: .3 }, .6)
+          .to("#tick", { x: 300, duration: .7, ease: "power2.inOut" }, tc)
+          .to(".corn", { opacity: .45, duration: .5 }, tc + .2);
+        pop("#label1", tc + .4); tl.set("#label1", { x: 220, y: -20 }, 0);
+      } else if (mode === "follow") {
+        const tcm = cue("comment", .05), tfo = cue("follow", .65);
+        $("#btext").textContent = v.big || ""; $("#big").style.display = "none";
+        for (let i = 0; i < 3; i++) { const d = document.createElement("div"); d.className = "abs";
+          d.style.cssText = `left:${i * 60}px;top:0;width:40px;height:40px;border-radius:50%;background:#9a8fa8`; $("#dots").appendChild(d);
+          tl.fromTo(d, { y: 0 }, { y: -16, duration: .25, yoyo: true, repeat: 3, ease: "sine.inOut" }, tcm + .3 + i * .1); }
+        pop("#bubble", tcm, .3);
+        tl.to("#dots", { opacity: 0, duration: .2 }, tcm + 1.6).fromTo("#btext", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .4 }, tcm + 1.6);
+        $("#ftext").textContent = v.label1 || "Follow"; $("#label1").style.display = "none";
+        pop("#follow", tfo - .8);
+        tl.fromTo("#finger", { opacity: 0, x: 200, y: 200 }, { opacity: 1, x: 0, y: 0, duration: .5, ease: "power2.out" }, tfo - .5)
+          .to("#finger", { scale: .85, duration: .12, yoyo: true, repeat: 1 }, tfo)
+          .to("#follow", { scale: .92, duration: .12, yoyo: true, repeat: 1 }, tfo)
+          .to("#follow", { filter: "hue-rotate(140deg) saturate(1.3)", duration: .2 }, tfo + .2);
+        rays(tfo);
+        for (let i = 0; i < 8; i++) { const h = document.createElement("div"); h.className = "heart";
+          h.innerHTML = '<svg viewBox="0 0 70 64" width="70" height="64"><path d="M35,62 C10,44 0,30 0,18 C0,6 10,0 19,0 C27,0 32,5 35,10 C38,5 43,0 51,0 C60,0 70,6 70,18 C70,30 60,44 35,62 Z" fill="#ff4d6d"/></svg>';
+          $("#hearts").appendChild(h); const at = tfo + .2 + i * .12;
+          tl.set(h, { x: 520 + (i % 2 ? 1 : -1) * (40 + i * 18), y: 940 }, 0).to(h, { opacity: 1, duration: .1 }, at)
+            .to(h, { y: 560 - i * 30, x: "+=" + ((i % 3) - 1) * 80, rotation: (i % 2 ? 20 : -20), duration: 1.2, ease: "power1.out" }, at)
+            .to(h, { opacity: 0, duration: .3 }, at + 1); }
+        pop("#badge", tfo + .5);
+      }
+      tl.to("#top", { opacity: 0, duration: .4 }, Math.max(D - .45, 1));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
