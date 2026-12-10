@@ -1,0 +1,216 @@
+<!doctype html>
+<!--
+  HKstories · proof of concept: real 2D character animation (SVG rig + GSAP, rendered by HyperFrames)
+  Octopus s14: "its boneless body squeezes through gaps much smaller than itself".
+  The octopus is a rigged character: mantle with squash/stretch, 8 procedural tentacles (each a tapered
+  curve recomputed every frame), eyes that look/blink, brows + mouth expressions. Environment moves too:
+  seaweed sway, light rays, bubbles, a fish school, a crab that reacts. Every frame is a pure function of
+  the timeline time, so renders are deterministic. Cues (seconds) come from the narration.
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"cues","type":"string","label":"cue times JSON","default":"{}"},
+  {"id":"t0","type":"number","label":"speech start (s)","default":0.3},
+  {"id":"speech","type":"number","label":"speech length (s)","default":6},
+  {"id":"label_bones","type":"string","label":"No-bones label","default":"ఎముకలు లేవు!"},
+  {"id":"label_gap","type":"string","label":"Gap label","default":"చిన్న సందు"},
+  {"id":"label_done","type":"string","label":"Done label","default":"దూరిపోయింది!"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #03263a; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; }
+      svg { position: absolute; left: 0; top: 0; }
+      .lab { position: absolute; white-space: nowrap; color: #fff; font-weight: 700; font-size: 58px; padding: 10px 30px; border-radius: 20px; opacity: 0; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+      <svg id="scene" width="__W__" height="__H__" viewBox="0 0 1080 1920">
+        <defs>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bb3c9"/><stop offset=".45" stop-color="#0e6f93"/><stop offset="1" stop-color="#06344f"/></linearGradient>
+          <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2d59b"/><stop offset="1" stop-color="#c89b5b"/></linearGradient>
+          <radialGradient id="skin" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffab8a"/><stop offset=".6" stop-color="#f26b4f"/><stop offset="1" stop-color="#c8432f"/></radialGradient>
+          <linearGradient id="rock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a8f9c"/><stop offset="1" stop-color="#4d5260"/></linearGradient>
+        </defs>
+        <rect width="1080" height="1920" fill="url(#sea)"/>
+        <g id="rays"></g>
+        <g id="world">
+          <!-- far background -->
+          <path d="M-200,1180 C0,1080 180,1150 360,1100 C560,1040 760,1120 980,1060 C1120,1030 1250,1080 1300,1090 L1300,2100 L-200,2100 Z" fill="#0b5a78" opacity=".7"/>
+          <g id="fish"></g>
+          <path d="M-200,1230 C100,1180 300,1240 520,1210 C760,1180 900,1230 1300,1200 L1300,2100 L-200,2100 Z" fill="url(#sand)"/>
+          <g id="weedBack"></g>
+          <g id="bubbles"></g>
+          <!-- back half of the rock (behind the octopus) -->
+          <path d="M560,860 L740,860 L760,905 L540,905 Z" fill="#3b3f4a"/>
+          <g id="octo"><g id="body">
+            <g id="tents"></g>
+            <g id="mantle">
+              <ellipse cx="0" cy="-95" rx="118" ry="138" fill="url(#skin)"/>
+              <ellipse cx="-40" cy="-170" rx="22" ry="14" fill="#ffc4ab" opacity=".7"/>
+              <circle cx="40" cy="-150" r="9" fill="#d9573e"/><circle cx="62" cy="-110" r="6" fill="#d9573e"/><circle cx="-62" cy="-120" r="7" fill="#d9573e"/>
+              <g id="bones" opacity="0">
+                <rect x="-10" y="-200" width="20" height="170" rx="10" fill="#fff"/><circle cx="0" cy="-205" r="22" fill="#fff"/>
+                <rect x="-60" y="-140" width="120" height="16" rx="8" fill="#fff"/><rect x="-50" y="-100" width="100" height="16" rx="8" fill="#fff"/>
+                <path id="cross" d="M-95,-215 L95,-15 M95,-215 L-95,-15" stroke="#ff2b2b" stroke-width="26" stroke-linecap="round" opacity="0"/>
+              </g>
+            </g>
+            <g id="face">
+              <g id="eyeL" transform="translate(-44,-40)"><ellipse rx="34" ry="38" fill="#fff"/><g class="pup"><circle r="17" fill="#1b1020"/><circle cx="-6" cy="-7" r="6" fill="#fff"/></g><rect class="lid" x="-38" y="-42" width="76" height="84" rx="34" fill="#e8583d"/><rect class="brow" x="-30" y="-58" width="60" height="12" rx="6" fill="#7a2416"/></g>
+              <g id="eyeR" transform="translate(44,-40)"><ellipse rx="34" ry="38" fill="#fff"/><g class="pup"><circle r="17" fill="#1b1020"/><circle cx="-6" cy="-7" r="6" fill="#fff"/></g><rect class="lid" x="-38" y="-42" width="76" height="84" rx="34" fill="#e8583d"/><rect class="brow" x="-30" y="-58" width="60" height="12" rx="6" fill="#7a2416"/></g>
+              <ellipse id="mouth" cx="0" cy="18" rx="16" ry="11" fill="#7a1f1a"/>
+              <path id="smile" d="M-30,10 Q0,42 30,10" stroke="#7a1f1a" stroke-width="9" fill="none" stroke-linecap="round" opacity="0"/>
+              <ellipse cx="-80" cy="5" rx="18" ry="10" fill="#ff8f9a" opacity=".6"/><ellipse cx="80" cy="5" rx="18" ry="10" fill="#ff8f9a" opacity=".6"/>
+            </g>
+          </g></g>
+          <!-- front rock with the narrow gap (tunnel y 860..905) -->
+          <path d="M520,860 C500,760 520,560 580,430 C640,330 720,360 760,470 C800,600 790,760 770,860 Z" fill="url(#rock)"/>
+          <path d="M600,500 C620,460 660,450 690,480" stroke="#a4aab6" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <path d="M515,905 L775,905 C800,1000 820,1150 840,1250 L460,1250 C480,1120 500,1000 515,905 Z" fill="url(#rock)"/>
+          <path d="M540,960 C570,940 600,950 620,975" stroke="#a4aab6" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <g id="weedFront"></g>
+          <g id="crab" transform="translate(330,1240)">
+            <g id="crabBody"><ellipse cx="0" cy="-40" rx="70" ry="42" fill="#e0452b"/>
+              <g id="clawL" transform="translate(-75,-55)"><path d="M0,0 C-30,-20 -40,-50 -20,-70 L-5,-45 L10,-65 C20,-40 15,-15 0,0 Z" fill="#ff5a3c"/></g>
+              <g id="clawR" transform="translate(75,-55)"><path d="M0,0 C30,-20 40,-50 20,-70 L5,-45 L-10,-65 C-20,-40 -15,-15 0,0 Z" fill="#ff5a3c"/></g>
+              <line x1="-20" y1="-78" x2="-26" y2="-110" stroke="#c23a24" stroke-width="7"/><line x1="20" y1="-78" x2="26" y2="-110" stroke="#c23a24" stroke-width="7"/>
+              <circle cx="-26" cy="-115" r="13" fill="#fff"/><circle cx="26" cy="-115" r="13" fill="#fff"/><circle id="cpL" cx="-24" cy="-115" r="6" fill="#111"/><circle id="cpR" cx="28" cy="-115" r="6" fill="#111"/></g>
+          </g>
+          <path id="arrow" d="M0,0 L60,-30 L60,-12 L140,-12 L140,12 L60,12 L60,30 Z" fill="#ffd166" opacity="0" transform="translate(800,882) rotate(180)"/>
+        </g>
+      </svg>
+      <div class="lab" id="labBones" style="background:#e8322b"></div>
+      <div class="lab" id="labGap" style="background:#7b2cbf"></div>
+      <div class="lab" id="labDone" style="background:#1f8a5b"></div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__;
+      const $ = (s) => document.querySelector(s);
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+      const cues = JSON.parse(v.cues || "{}");
+      const t0 = Number(v.t0) || .3, SP = Number(v.speech) || D - 1;
+      const cue = (k, f) => Math.min(k in cues ? cues[k] : t0 + SP * f, D - .6);
+      $("#labBones").textContent = v.label_bones; $("#labGap").textContent = v.label_gap; $("#labDone").textContent = v.label_done;
+
+      // ---- static environment pieces ----
+      for (let i = 0; i < 6; i++) el("polygon", { points: `${60 + i * 190},0 ${150 + i * 190},0 ${320 + i * 170},1300 ${120 + i * 170},1300`, fill: "url(#ray)", class: "ray" }, $("#rays"));
+      const weeds = [];
+      [[90, 1260, 380, "#2e9e5b", "weedBack"], [230, 1250, 300, "#3fb26b", "weedBack"], [960, 1240, 420, "#2e9e5b", "weedBack"],
+       [40, 1330, 300, "#1f7a43", "weedFront"], [1030, 1320, 340, "#1f7a43", "weedFront"], [400, 1300, 200, "#28904f", "weedFront"]]
+        .forEach(([x, y, h, c, g], i) => weeds.push({ x, y, h, i, p: el("path", { fill: c }, $("#" + g)) }));
+      const fish = [];
+      for (let i = 0; i < 7; i++) { const g = el("g", {}, $("#fish"));
+        el("ellipse", { cx: 0, cy: 0, rx: 34, ry: 16, fill: i % 2 ? "#ffd166" : "#7fdcff" }, g);
+        const tail = el("path", { d: "M-30,0 L-58,-16 L-58,16 Z", fill: i % 2 ? "#f4a72a" : "#4fb3e0" }, g);
+        el("circle", { cx: 18, cy: -4, r: 4, fill: "#123" }, g); fish.push({ g, tail, i }); }
+      const bubbles = [];
+      for (let i = 0; i < 18; i++) bubbles.push({ c: el("circle", { r: 6 + (i * 7) % 14, fill: "none", stroke: "#e6fbff", "stroke-width": 3, opacity: .7 }, $("#bubbles")), i });
+      const tents = [];
+      for (let i = 0; i < 8; i++) tents.push({ i, p: el("path", { fill: i % 2 ? "#e85d42" : "#f26b4f" }, $("#tents")), s: el("g", {}, $("#tents")) });
+      tents.forEach((T) => { T.sk = []; for (let k = 0; k < 5; k++) T.sk.push(el("circle", { r: 7 - k, fill: "#ffd2c2" }, T.s)); });
+
+      // ---- state driven by the timeline ----
+      const S = { t: 0, x: -260, y: 1080, sx: 1, sy: 1, rot: 0, reach: 0, walk: 0, jelly: 0, look: 0, lid: 0, strain: 0, happy: 0,
+                  cam: 0, crab: 0, scare: 0, swim: 1 };
+      function tentPath(T, t) {
+        const i = T.i, side = i < 4 ? -1 : 1, k = i < 4 ? i : 7 - i;              // k 0 outer .. 3 inner
+        const bx = side * (20 + k * 22), by = -10;
+        // rest direction: down & outwards; reach: point to +x (into the gap)
+        const a0 = Math.PI / 2 + side * (0.15 + k * 0.22);
+        const aR = (-0.25 + (i % 4) * 0.12);
+        const a = a0 + (aR - a0) * S.reach;
+        const L = 230 + k * 18 + 90 * S.reach;
+        const N = 16, pts = [];
+        for (let j = 0; j <= N; j++) {
+          const s = j / N, ang = a + Math.sin(t * (4 + S.swim * 2) - s * 5 + i * 1.3) * (.25 + .35 * s) * (1 - .6 * S.reach)
+                    + side * s * s * 1.1 * (1 - S.reach) + Math.sin(t * 9 + i) * .25 * S.jelly * s;
+          const prev = pts[j - 1] || [bx, by];
+          pts.push(j === 0 ? [bx, by] : [prev[0] + Math.cos(ang) * L / N, prev[1] + Math.sin(ang) * L / N + S.walk * Math.sin(t * 8 + i * 1.7) * 3 * s]);
+        }
+        const L1 = [], R1 = [];
+        for (let j = 0; j <= N; j++) { const p = pts[j], q = pts[Math.min(j + 1, N)], o = pts[Math.max(j - 1, 0)];
+          const dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1, w = 26 * (1 - j / N) + 3;
+          L1.push([p[0] - dy / d * w, p[1] + dx / d * w]); R1.push([p[0] + dy / d * w, p[1] - dx / d * w]); }
+        const f = (q) => q[0].toFixed(1) + "," + q[1].toFixed(1);
+        T.p.setAttribute("d", "M" + L1.map(f).join(" L") + " L" + R1.reverse().map(f).join(" L") + " Z");
+        T.sk.forEach((c, n) => { const p = pts[3 + n * 2]; c.setAttribute("cx", p[0].toFixed(1)); c.setAttribute("cy", p[1].toFixed(1)); });
+      }
+      function apply() {
+        const t = S.t;
+        // camera: wide -> push in on the gap
+        const cs = 1 + .5 * S.cam, cx = 640 + 90 * S.happy, cy = 900;
+        $("#world").setAttribute("transform", `translate(${540 - cx * cs + (1 - S.cam) * (cx - 540)} ${960 - cy * cs + (1 - S.cam) * (cy - 960) + Math.sin(t * .7) * 6}) scale(${cs})`);
+        document.querySelectorAll(".ray").forEach((r, i) => r.setAttribute("opacity", (.55 + .45 * Math.sin(t * 1.3 + i * 1.9)).toFixed(2)));
+        weeds.forEach((w) => { const sw = Math.sin(t * 1.6 + w.i) * 40, sw2 = Math.sin(t * 1.6 + w.i + 1.2) * 60;
+          w.p.setAttribute("d", `M${w.x - 18},${w.y} C${w.x - 10 + sw * .4},${w.y - w.h * .4} ${w.x + sw},${w.y - w.h * .7} ${w.x + sw2},${w.y - w.h} C${w.x + sw + 14},${w.y - w.h * .65} ${w.x + 14 + sw * .4},${w.y - w.h * .35} ${w.x + 18},${w.y} Z`); });
+        fish.forEach((f) => { const sp = 120 + f.i * 14, x = ((t * sp + f.i * 260) % 1500) - 200 + S.scare * 300 * (f.i % 3 - 1);
+          const y = 560 + (f.i % 4) * 70 + Math.sin(t * 2 + f.i) * 20 - S.scare * 120 * (f.i % 2);
+          f.g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+          f.tail.setAttribute("transform", `rotate(${(Math.sin(t * 14 + f.i) * 18).toFixed(1)} -30 0)`); });
+        bubbles.forEach((b) => { const k = (t * .22 + b.i * .137) % 1; const x0 = b.i < 9 ? S.x + 20 : 120 + (b.i * 97) % 860;
+          b.c.setAttribute("cx", (x0 + Math.sin(t * 3 + b.i) * 14).toFixed(1)); b.c.setAttribute("cy", (1150 - k * 900).toFixed(1));
+          b.c.setAttribute("opacity", (.75 * (1 - k)).toFixed(2)); });
+        // octopus
+        $("#octo").setAttribute("transform", `translate(${S.x.toFixed(1)} ${(S.y + Math.sin(t * 2.4) * 10 * S.swim).toFixed(1)}) rotate(${S.rot.toFixed(2)})`);
+        const jx = 1 + Math.sin(t * 18) * .06 * S.jelly, jy = 1 - Math.sin(t * 18) * .06 * S.jelly;
+        const breath = 1 + Math.sin(t * 2.4) * .03;
+        $("#body").setAttribute("transform", `scale(${(S.sx * jx * breath).toFixed(3)} ${(S.sy * jy / breath).toFixed(3)})`);
+        tents.forEach((T) => tentPath(T, t));
+        const blink = Math.max(0, 1 - Math.abs(((t + .4) % 2.6) - .1) * 12);       // short blink every 2.6 s
+        const lid = Math.min(1, Math.max(S.lid, blink));
+        document.querySelectorAll(".lid").forEach((l) => l.setAttribute("transform", `translate(0 ${(-84 + 84 * lid * .5 + 42 * lid).toFixed(1)}) scale(1 ${lid.toFixed(3)})`));
+        document.querySelectorAll(".pup").forEach((p) => p.setAttribute("transform", `translate(${(S.look * 12).toFixed(1)} ${(4 - S.happy * 4).toFixed(1)}) scale(${1 + .2 * S.happy})`));
+        document.querySelectorAll(".brow").forEach((b, i) => b.setAttribute("transform", `translate(0 ${(-6 * S.happy + 8 * S.strain).toFixed(1)}) rotate(${((i ? -1 : 1) * 18 * S.strain).toFixed(1)})`));
+        $("#mouth").setAttribute("transform", `translate(0 0) scale(${(1 + .6 * S.strain).toFixed(2)} ${(1 - .6 * S.strain + .4 * Math.max(0, Math.sin(t * 7)) * S.jelly).toFixed(2)})`);
+        $("#mouth").setAttribute("opacity", (1 - S.happy).toFixed(2)); $("#smile").setAttribute("opacity", S.happy.toFixed(2));
+        // crab reacts
+        $("#crab").setAttribute("transform", `translate(330 ${(1330 - 90 * S.crab).toFixed(1)})`);
+        $("#clawL").setAttribute("transform", `translate(-75 -55) rotate(${(Math.sin(t * 10) * 25 * S.happy).toFixed(1)})`);
+        $("#clawR").setAttribute("transform", `translate(75 -55) rotate(${(-Math.sin(t * 10) * 25 * S.happy).toFixed(1)})`);
+        $("#cpL").setAttribute("cx", (-24 - 4 * (1 - S.happy)).toFixed(1)); $("#cpR").setAttribute("cx", (28 - 4 * (1 - S.happy)).toFixed(1));
+      }
+
+      // ---- timeline synced to the narration ----
+      const tB = cue("bones", .12), tG = cue("gap", .45), tS = cue("squeeze", .62), tE = Math.min(tS + 1.9, D - 1.2);
+      const tl = gsap.timeline({ paused: true, onUpdate: apply });
+      tl.to(S, { t: D, duration: D, ease: "none" }, 0)
+        // swim in (jet pulses), settle on the sand
+        .to(S, { x: 250, duration: Math.max(tB - .1, .8), ease: "power2.out" }, 0)
+        .fromTo(S, { sx: .85, sy: 1.15 }, { sx: 1.08, sy: .92, duration: .25, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0)
+        .to(S, { y: 1120, swim: .3, walk: 1, duration: .6, ease: "power2.inOut" }, tB - .3)
+        // "no bones": jelly wobble + skeleton crossed out
+        .to(S, { jelly: 1, duration: .25 }, tB).to(S, { jelly: 0, duration: .4 }, tB + 1.3)
+        .to("#bones", { opacity: .95, duration: .25 }, tB + .05).to("#cross", { opacity: 1, duration: .15 }, tB + .45)
+        .to("#bones", { opacity: 0, duration: .3 }, tB + 1.3)
+        .fromTo("#labBones", { opacity: 0, scale: .4, x: 80, y: 520 }, { opacity: 1, scale: 1, duration: .35, ease: "back.out(2.5)" }, tB + .45)
+        .to("#labBones", { opacity: 0, duration: .25 }, tG - .2)
+        // the gap: camera pushes in, octopus looks, walks to the rock, arrow + label
+        .to(S, { cam: 1, duration: 1.1, ease: "power2.inOut" }, tG - .4)
+        .to(S, { look: 1, duration: .3 }, tG - .2).to(S, { x: 430, duration: tS - tG + .2, ease: "sine.inOut" }, tG - .2)
+        .to("#arrow", { opacity: 1, duration: .25 }, tG).to("#arrow", { x: "-=30", duration: .3, yoyo: true, repeat: 3, ease: "sine.inOut" }, tG + .25)
+        .fromTo("#labGap", { opacity: 0, scale: .4, x: 560, y: 600 }, { opacity: 1, scale: 1, duration: .35, ease: "back.out(2.5)" }, tG + .1)
+        .to(["#arrow", "#labGap"], { opacity: 0, duration: .25 }, tS)
+        // squeeze: arms reach in first, body stretches thin, effort face, then pops out the other side
+        .to(S, { reach: 1, strain: 1, lid: .45, duration: .45, ease: "power2.out" }, tS - .3)
+        .to(S, { y: 902, duration: .45, ease: "power2.inOut" }, tS - .25)
+        .to(S, { sx: 1.9, sy: .22, rot: 0, duration: .45, ease: "power3.in" }, tS + .1)
+        .to(S, { x: 940, duration: tE - tS - .1, ease: "power1.inOut" }, tS + .2)
+        .to(S, { crab: 1, scare: 1, duration: .5 }, tS + .4)
+        .to(S, { sx: 1, sy: 1, reach: 0, strain: 0, lid: 0, look: -.4, duration: .7, ease: "elastic.out(1.1, .45)" }, tE)
+        .to(S, { y: 1120, happy: 1, duration: .5 }, tE)
+        .fromTo("#labDone", { opacity: 0, scale: .4, x: 330, y: 520 }, { opacity: 1, scale: 1, duration: .35, ease: "back.out(2.5)" }, tE + .2);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0); apply();
+    </script>
+  </body>
+</html>
