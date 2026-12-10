@@ -1,0 +1,244 @@
+<!doctype html>
+<!--
+  HKstories · HyperFrames template: science-sensor  (explanatory animation)
+  Heat sensors (TRPV1-style gates) on a nerve ending in the mouth, a thermometer and the brain.
+  mode "heat":  the temperature rises to the threshold, the gates open, an alarm signal runs up the
+                nerve and the brain lights up.
+  mode "chilli": the temperature stays normal, capsaicin molecules dock into the same gates, the gates
+                open anyway, the signal runs up and the brain "feels" fire although nothing is hot.
+  mode "sweat": the brain sends a cooling signal back down; sweat drops on a face silhouette.
+  Synced to the narration via t0/speech and cues {"name": seconds}. Transforms/opacity only.
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"mode","type":"string","label":"heat | chilli | sweat","default":"heat"},
+  {"id":"cues","type":"string","label":"cue times JSON","default":"{}"},
+  {"id":"t0","type":"number","label":"speech start (s)","default":0.3},
+  {"id":"speech","type":"number","label":"speech length (s)","default":5},
+  {"id":"kicker","type":"string","label":"Top label","default":""},
+  {"id":"headline","type":"string","label":"Headline","default":""},
+  {"id":"threshold","type":"string","label":"Threshold text","default":"43°C"},
+  {"id":"normal","type":"string","label":"Normal temperature text","default":"37°C"},
+  {"id":"label_sensor","type":"string","label":"Sensor label","default":"వేడి సెన్సార్"},
+  {"id":"label_molecule","type":"string","label":"Molecule label","default":"క్యాప్సైసిన్"},
+  {"id":"label_brain","type":"string","label":"Brain thought","default":"కాలిపోతోంది!"},
+  {"id":"label_alarm","type":"string","label":"Alarm text","default":"అలారం!"},
+  {"id":"label_nohot","type":"string","label":"Not hot text","default":"అసలు వేడి లేదు"},
+  {"id":"source","type":"string","label":"Source line","default":""}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      :root { --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #0b0f24; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; color: #fff; }
+      #bg { position: absolute; inset: -10%; background: radial-gradient(ellipse at 50% 55%, #2a1846 0%, #120c2c 50%, #060714 100%); }
+      .spark { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,180,120,.35); }
+      #fit { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; transform-origin: 50% 330px; transform: scale(.78); }
+      #stage { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; }
+      .abs { position: absolute; }
+      #top { position: absolute; left: 0; right: 0; top: 7%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2); text-align: center; padding: 0 6%; }
+      #kicker { color: #ffd166; font-size: calc(var(--u)*5); font-weight: 700; opacity: 0; padding: calc(var(--u)*.6) calc(var(--u)*3);
+                border: calc(var(--u)*.35) solid #ffd166; border-radius: 99px; }
+      #headline { font-size: calc(var(--u)*8); font-weight: 700; line-height: 1.3; opacity: 0; text-shadow: 0 4px 18px rgba(0,0,0,.8); }
+      .tag { position: absolute; white-space: nowrap; font-weight: 700; font-size: 46px; padding: 8px 22px; border-radius: 16px; opacity: 0; }
+      #thermo { position: absolute; left: 70px; top: 760px; width: 120px; height: 620px; }
+      #tube { position: absolute; left: 35px; top: 0; width: 50px; height: 520px; border-radius: 25px; background: rgba(255,255,255,.12); border: 5px solid rgba(255,255,255,.7); overflow: hidden; }
+      #mercury { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background: linear-gradient(#ff3b30, #ff8a3d); transform-origin: 50% 100%; transform: scaleY(.45); }
+      #bulb { position: absolute; left: 10px; top: 500px; width: 100px; height: 100px; border-radius: 50%; background: #ff3b30; border: 5px solid rgba(255,255,255,.7); }
+      .deg { position: absolute; left: 140px; white-space: nowrap; font-size: 64px; font-weight: 700; opacity: 0; }
+      #brain { position: absolute; left: 340px; top: 470px; width: 400px; height: 300px; }
+      #brainGlow { position: absolute; left: 290px; top: 400px; width: 500px; height: 440px; border-radius: 50%;
+                   background: radial-gradient(circle, rgba(255,90,40,.75) 0%, rgba(255,90,40,0) 70%); opacity: 0; }
+      #thought { position: absolute; left: 600px; top: 330px; white-space: nowrap; font-size: 58px; font-weight: 700; color: #fff;
+                 background: #e8322b; padding: 10px 28px; border-radius: 40px; opacity: 0; box-shadow: 0 0 40px rgba(232,50,43,.8); }
+      #flames { position: absolute; left: 390px; top: 360px; width: 300px; height: 200px; opacity: 0; }
+      #nerve { position: absolute; left: 0; top: 0; }
+      .pulse { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+               background: #fff6a8; box-shadow: 0 0 24px 10px #ffd166; opacity: 0; }
+      #tongue { position: absolute; left: 140px; top: 1290px; width: 800px; height: 170px; border-radius: 85px 85px 30px 30px;
+                background: linear-gradient(#ff8fa3, #e0607e); box-shadow: inset 0 -20px 40px rgba(120,20,50,.4); }
+      .gate { position: absolute; top: 1230px; width: 110px; height: 110px; }
+      .gate .l, .gate .r { position: absolute; top: 0; width: 46px; height: 110px; border-radius: 20px; background: #7b5cff; border: 4px solid #cdbdff; }
+      .gate .l { left: 0; transform-origin: 50% 100%; } .gate .r { right: 0; transform-origin: 50% 100%; }
+      .gate .ring { position: absolute; left: -45px; top: -45px; width: 200px; height: 200px; border-radius: 50%; border: 8px solid #ff3b30; opacity: 0; }
+      .mol { position: absolute; width: 90px; height: 90px; opacity: 0; }
+      #heat { position: absolute; left: 400px; top: 1530px; width: 280px; height: 200px; opacity: 0; }
+      #face { position: absolute; left: 240px; top: 860px; width: 600px; height: 700px; opacity: 0; }
+      .drop { position: absolute; width: 40px; height: 56px; opacity: 0; }
+      #source { position: absolute; left: 0; right: 0; bottom: 3.5%; text-align: center; color: rgba(230,220,255,.7); font-size: calc(var(--u)*3); opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+      <div id="bg"></div>
+      <div id="sparks"></div>
+      <div id="fit"><div id="stage">
+        <svg id="nerve" width="1080" height="1920" viewBox="0 0 1080 1920">
+          <path id="nervePath" d="M540,1250 C520,1120 600,1040 560,930 C530,850 560,800 540,760" fill="none" stroke="#ffd166" stroke-opacity=".35" stroke-width="22" stroke-linecap="round"/>
+          <path d="M540,1250 C520,1120 600,1040 560,930 C530,850 560,800 540,760" fill="none" stroke="#ffe8a3" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>
+          <path d="M540,1250 C470,1240 380,1250 330,1240 M540,1250 C610,1240 700,1250 750,1240" fill="none" stroke="#ffd166" stroke-opacity=".35" stroke-width="14" stroke-linecap="round"/>
+        </svg>
+        <div id="brainGlow"></div>
+        <svg id="brain" viewBox="0 0 400 300">
+          <path d="M70,190 C20,180 10,110 60,90 C60,40 130,20 170,45 C200,15 270,20 285,60 C340,55 380,110 350,160 C380,200 340,260 280,245 C250,280 180,285 160,250 C120,270 70,250 70,190 Z" fill="#ff9ec2" stroke="#c2457a" stroke-width="8"/>
+          <path d="M120,95 C150,110 140,140 170,150 M200,60 C210,100 250,95 255,130 M300,110 C280,140 310,170 290,195 M110,180 C150,170 170,200 210,190 M230,220 C250,200 280,215 300,205 M180,120 C200,150 230,140 240,170" fill="none" stroke="#c2457a" stroke-width="7" stroke-linecap="round"/>
+          <path d="M200,255 C205,275 200,290 205,300" stroke="#c2457a" stroke-width="16" stroke-linecap="round"/>
+        </svg>
+        <svg id="flames" viewBox="0 0 300 200">
+          <path d="M60,200 C20,150 60,110 70,60 C95,100 110,90 105,40 C150,80 160,130 140,200 Z" fill="#ff6b1a"/>
+          <path d="M150,200 C120,140 160,110 165,50 C200,90 230,120 220,200 Z" fill="#ff3b30"/>
+          <path d="M215,200 C200,160 225,140 235,100 C260,130 275,160 260,200 Z" fill="#ffb703"/>
+          <path d="M95,200 C85,170 100,150 110,130 C125,160 130,180 125,200 Z" fill="#ffd166"/>
+        </svg>
+        <div id="thought"></div>
+        <div id="thermo"><div id="tube"><div id="mercury"></div></div><div id="bulb"></div>
+          <div class="deg" id="degN" style="top:250px"></div><div class="deg" id="degH" style="top:20px;color:#ff6b5a"></div></div>
+        <div id="tongue"></div>
+        <div id="gates"></div>
+        <div id="mols"></div>
+        <svg id="heat" viewBox="0 0 280 200">
+          <path d="M40,190 C10,140 50,110 60,50 C85,95 100,80 95,30 C140,75 150,120 130,190 Z" fill="#ff6b1a"/>
+          <path d="M130,190 C100,130 140,100 145,40 C180,80 210,120 200,190 Z" fill="#ff3b30"/>
+          <path d="M200,190 C185,150 210,130 220,90 C245,120 260,150 245,190 Z" fill="#ffb703"/>
+        </svg>
+        <svg id="face" viewBox="0 0 600 700">
+          <path d="M300,40 C460,40 540,170 530,330 C520,500 420,640 300,650 C180,640 80,500 70,330 C60,170 140,40 300,40 Z" fill="#c98b62" stroke="#7a4a2c" stroke-width="8"/>
+          <ellipse cx="210" cy="320" rx="28" ry="34" fill="#2b1a10"/><ellipse cx="390" cy="320" rx="28" ry="34" fill="#2b1a10"/>
+          <path d="M160,255 Q210,230 255,255 M345,255 Q390,230 440,255" stroke="#2b1a10" stroke-width="14" fill="none" stroke-linecap="round"/>
+          <ellipse cx="300" cy="500" rx="70" ry="50" fill="#5a1a14"/><ellipse cx="300" cy="520" rx="40" ry="22" fill="#e8322b"/>
+          <ellipse cx="150" cy="420" rx="50" ry="26" fill="#e8574d" opacity=".55"/><ellipse cx="450" cy="420" rx="50" ry="26" fill="#e8574d" opacity=".55"/>
+        </svg>
+        <div id="drops"></div>
+        <div class="tag" id="tagSensor" style="left:120px;top:1480px;background:#7b5cff"></div>
+        <div class="tag" id="tagAlarm" style="left:640px;top:1100px;background:#ff3b30"></div>
+        <div class="tag" id="tagMol" style="left:640px;top:1520px;background:#e8322b"></div>
+        <div class="tag" id="tagNoHot" style="left:40px;top:640px;background:#1f8a5b"></div>
+      </div></div>
+      <div id="top"><div id="kicker"></div><div id="headline"></div></div>
+      <div id="source"></div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__;
+      const $ = (s) => document.querySelector(s);
+      const cues = JSON.parse(v.cues || "{}");
+      const t0 = Number(v.t0) || 0.3, SP = Number(v.speech) || Math.max(D - 1, 1);
+      const cue = (k, f) => Math.min(k in cues ? cues[k] : t0 + SP * f, D - .4);
+      const set = (id, t) => { $(id).textContent = t || ""; };
+      set("#kicker", v.kicker); set("#headline", v.headline); set("#source", v.source);
+      set("#degN", v.normal); set("#degH", v.threshold); set("#thought", v.label_brain);
+      set("#tagSensor", v.label_sensor); set("#tagAlarm", v.label_alarm); set("#tagMol", v.label_molecule); set("#tagNoHot", v.label_nohot);
+      if (!v.kicker) $("#kicker").style.display = "none";
+      const mode = v.mode || "heat";
+
+      // ambient floating sparks
+      for (let i = 0; i < 26; i++) { const s = document.createElement("div"); s.className = "spark";
+        s.style.left = ((i * 397) % 1080) + "px"; s.style.top = ((i * 733) % 1920) + "px"; $("#sparks").appendChild(s); }
+      // gates (sensors) on the tongue
+      const GX = [300, 485, 670];
+      GX.forEach((x) => { const g = document.createElement("div"); g.className = "gate"; g.style.left = x + "px";
+        g.innerHTML = '<div class="ring"></div><div class="l"></div><div class="r"></div>'; $("#gates").appendChild(g); });
+      // nerve path points (same curve as the SVG), sampled in JS
+      const P = []; const bez = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+      [[540, 1250, 520, 1120, 600, 1040, 560, 930], [560, 930, 530, 850, 560, 800, 540, 760]].forEach((s) => {
+        for (let i = 0; i <= 10; i++) { const t = i / 10; P.push([bez(s[0], s[2], s[4], s[6], t), bez(s[1], s[3], s[5], s[7], t)]); } });
+
+      const tl = gsap.timeline({ paused: true });
+      gsap.utils.toArray(".spark").forEach((s, i) => tl.fromTo(s, { y: 0, opacity: .2 }, { y: -160 - (i % 5) * 40, opacity: .7, duration: D, ease: "none" }, 0));
+      tl.fromTo("#bg", { scale: 1 }, { scale: 1.08, duration: D, ease: "none" }, 0)
+        .fromTo("#stage", { scale: 1.06 }, { scale: 1, duration: D, ease: "sine.out" }, 0)
+        .fromTo("#kicker", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: .5, ease: "back.out(2)" }, .1)
+        .fromTo("#headline", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .6, ease: "back.out(1.8)" }, .25)
+        .fromTo("#source", { opacity: 0 }, { opacity: 1, duration: .6 }, .6)
+        ;
+      if (mode !== "sweat") tl.fromTo("#tongue", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: .6, ease: "power3.out" }, .2)
+        .fromTo(".gate", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: .45, stagger: .12, ease: "back.out(2.5)" }, .45);
+      tl
+        .fromTo("#brain", { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .6, ease: "back.out(1.7)" }, .5)
+        .fromTo("#nerve", { opacity: 0 }, { opacity: 1, duration: .6 }, .6)
+        ;
+      if (mode !== "sweat") tl.fromTo("#tagSensor", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .45, ease: "power2.out" }, cue("sensor", .2));
+
+      function openGates(at) {
+        tl.to(".gate .l", { rotation: -28, duration: .35, ease: "back.out(3)" }, at)
+          .to(".gate .r", { rotation: 28, duration: .35, ease: "back.out(3)" }, at)
+          .to(".gate .l, .gate .r", { backgroundColor: "#ff3b30", borderColor: "#ffd0c8", duration: .3 }, at)
+          .fromTo(".gate .ring", { opacity: 1, scale: .4 }, { opacity: 0, scale: 1.6, duration: .8, stagger: .08, repeat: 2, ease: "power1.out" }, at)
+          .fromTo("#tagAlarm", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .35, ease: "back.out(3)" }, at + .1)
+          .to("#tagAlarm", { scale: 1.12, duration: .18, yoyo: true, repeat: 5 }, at + .5);
+      }
+      function signal(at) {
+        for (let k = 0; k < 4; k++) { const d = document.createElement("div"); d.className = "pulse"; $("#stage").appendChild(d);
+          const st = at + k * .22, dt = .7 / (P.length - 1);
+          tl.set(d, { x: P[0][0], y: P[0][1], opacity: 1 }, st);
+          P.forEach((p, i) => { if (i) tl.to(d, { x: p[0], y: p[1], duration: dt, ease: "none" }, st + (i - 1) * dt); });
+          tl.to(d, { opacity: 0, duration: .15 }, st + .7); }
+        tl.fromTo("#brainGlow", { opacity: 0, scale: .6 }, { opacity: 1, scale: 1.1, duration: .5 }, at + .7)
+          .to("#brain", { scale: 1.08, duration: .15, yoyo: true, repeat: 5 }, at + .7)
+          .fromTo("#flames", { opacity: 0, scaleY: .2, transformOrigin: "50% 100%" }, { opacity: 1, scaleY: 1, duration: .45, ease: "back.out(2)" }, at + .85)
+          .to("#flames", { scaleY: .85, scaleX: 1.05, duration: .22, yoyo: true, repeat: Math.ceil(D * 3), ease: "sine.inOut" }, at + 1.3)
+          .fromTo("#thought", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .4, ease: "back.out(2.6)" }, at + 1.0);
+      }
+
+      if (mode === "heat") {
+        const tAl = cue("threshold", .55);
+        tl.fromTo("#thermo", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .5, ease: "power2.out" }, .4)
+          .fromTo("#degN", { opacity: 0 }, { opacity: 1, duration: .3 }, .6)
+          .fromTo("#heat", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: .5 }, tAl - 1.2)
+          .to("#heat", { scaleY: .85, duration: .2, yoyo: true, repeat: Math.ceil(D * 3), transformOrigin: "50% 100%" }, tAl - .7)
+          .to("#mercury", { scaleY: .9, duration: 1.2, ease: "power1.in" }, tAl - 1.2)
+          .to("#degN", { opacity: 0, duration: .25 }, tAl - .25)
+          .fromTo("#degH", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1.15, duration: .35, ease: "back.out(3)" }, tAl - .1);
+        openGates(tAl);
+        signal(tAl + .2);
+      } else if (mode === "chilli") {
+        const tOn = cue("on", .25), tBrain = cue("brain", .7);
+        tl.fromTo("#thermo", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: .5 }, .4)
+          .fromTo("#degN", { opacity: 0 }, { opacity: 1, duration: .3 }, .6)
+          .fromTo("#tagNoHot", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .4, ease: "back.out(2)" }, tBrain - .4);
+        GX.forEach((x, i) => { const m = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          m.setAttribute("viewBox", "-50 -50 100 100"); m.setAttribute("class", "mol");
+          m.innerHTML = '<polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20" fill="#e8322b" stroke="#ffd0c8" stroke-width="6"/><circle r="12" fill="#ffd0c8"/>';
+          $("#mols").appendChild(m);
+          const st = Math.max(tOn - 1.0 + i * .15, .5);
+          tl.set(m, { x: 900 + i * 40, y: 1650 + i * 30 }, 0)
+            .to(m, { opacity: 1, duration: .25 }, st)
+            .to(m, { x: x + 10, y: 1150, rotation: 180, duration: .9, ease: "power2.out" }, st)
+            .to(m, { y: 1215, duration: .25, ease: "back.in(2)" }, st + .9); });
+        tl.fromTo("#tagMol", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .4 }, tOn - .6);
+        openGates(tOn);
+        signal(tOn + .3);
+        tl.to("#thought", { scale: 1.1, duration: .2, yoyo: true, repeat: 3 }, tBrain);
+      } else {
+        // sweat: brain thinks it is hot -> body cools down: face with sweat drops
+        tl.set("#tongue, #gates, #thermo", { opacity: 0 }, 0);
+        // the brain sends a "cool down" signal down the nerve to the face
+        for (let k = 0; k < 3; k++) { const d = document.createElement("div"); d.className = "pulse"; $("#stage").appendChild(d);
+          const st = Math.max(cue("sweat", .1) - .8, .6) + k * .2;
+          tl.set(d, { x: 540, y: 760, opacity: 1 }, st).to(d, { y: 880, duration: .5, ease: "none" }, st).to(d, { opacity: 0, duration: .1 }, st + .5); }
+        tl.fromTo("#brainGlow", { opacity: 0 }, { opacity: .7, duration: .4, yoyo: true, repeat: 1 }, Math.max(cue("sweat", .1) - 1, .5))
+          .fromTo("#face", { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .6, ease: "back.out(1.6)" }, .3)
+          .to("#face", { rotation: 2, duration: .15, yoyo: true, repeat: Math.ceil(D * 4), ease: "sine.inOut" }, .9);
+        const DX = [[180, 150], [400, 170], [110, 330], [490, 350], [300, 120], [240, 200]];
+        DX.forEach((p, i) => { const d = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          d.setAttribute("viewBox", "0 0 40 56"); d.setAttribute("class", "drop");
+          d.innerHTML = '<path d="M20,0 C28,18 40,30 40,38 A20,18 0 0 1 0,38 C0,30 12,18 20,0 Z" fill="#8fd3ff" stroke="#e6f6ff" stroke-width="3"/>';
+          $("#drops").appendChild(d);
+          const st = cue("sweat", .1) + i * .25;
+          tl.set(d, { x: 240 + p[0], y: 860 + p[1] }, 0)
+            .to(d, { opacity: 1, duration: .2 }, st)
+            .to(d, { y: 860 + p[1] + 380, duration: 1.4, ease: "power1.in", repeat: 2, repeatDelay: .2 }, st); });
+        tl.set("#thought", { x: -60, y: 220 }, 0).fromTo("#thought", { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .4, ease: "back.out(2.6)" }, cue("cool", .5));
+      }
+      tl.to("#top", { opacity: 0, duration: .4 }, Math.max(D - .45, 1));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

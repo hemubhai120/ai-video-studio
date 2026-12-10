@@ -167,7 +167,18 @@ function main() {
   const vars = { ...(a.vars ? JSON.parse(readFileSync(a.vars, "utf8")) : {}), ...a.set };
   const build = buildProject(a.template, { format: a.format, duration: a.duration, vars });
   if (a.snapshot) {
+    // `hyperframes snapshot` has no --variables-file: bake this build's values into the declared
+    // defaults so the stills show the real content (the render itself still passes variables.json).
+    const idx = join(build, "index.html");
+    const html = readFileSync(idx, "utf8");
+    const m = html.match(/data-composition-variables='([^']*)'/);
+    if (m) {
+      const decl = JSON.parse(m[1].replaceAll("&#39;", "'"));
+      for (const d of decl) if (d.id in vars) d.default = JSON.parse(readFileSync(join(build, "variables.json"), "utf8"))[d.id];
+      writeFileSync(idx, html.replace(m[0], `data-composition-variables='${JSON.stringify(decl).replaceAll("'", "&#39;")}'`));
+    }
     sh(HF, hf(["snapshot", "--at", a.snapshot]), { cwd: build, env: { ...process.env, ...browserEnv() } });
+    writeFileSync(idx, html);
   }
   if (a.output) console.log(render(build, a.output, a.quality));
   else if (!a.snapshot) console.error(`[hf] built ${build} (pass -o out.mp4 to render)`);
