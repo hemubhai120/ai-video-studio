@@ -81,13 +81,13 @@ def hardware_profile() -> dict:
         name = os.environ.get("HKSTORIES_PROFILE", "").strip()
         local = ROOT / "studio.local.json"
         if not name and local.exists():
-            name = (json.loads(local.read_text(encoding="utf-8")).get("profile") or "").strip()
+            name = (json.loads(local.read_text(encoding="utf-8-sig")).get("profile") or "").strip()
         _PROFILE_CACHE = {}
         if name:
             f = ROOT / "config" / "profiles" / f"{name}.json"
             if not f.exists():
                 raise SystemExit(f"Unknown hardware profile '{name}' (no {f})")
-            _PROFILE_CACHE = json.loads(f.read_text(encoding="utf-8"))
+            _PROFILE_CACHE = json.loads(f.read_text(encoding="utf-8-sig"))
     return _PROFILE_CACHE
 
 
@@ -129,7 +129,7 @@ def run(cmd: list[str], quiet: bool = True) -> subprocess.CompletedProcess:
     cmd = ffmpeg_thread_args(cmd)
     if cmd[0] == "ffmpeg" and quiet:
         cmd = [cmd[0], "-hide_banner", "-loglevel", "error", "-y", *cmd[1:]]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         tail = "\n".join(proc.stderr.strip().splitlines()[-25:])
         raise SystemExit(f"Command failed ({proc.returncode}): {cmd[0]}\n{tail}")
@@ -184,9 +184,14 @@ def fit_filter(w: int, h: int, mode: str = "cover") -> str:
 
 
 def ass_escape_path(path: str | Path) -> str:
-    """Escape a path for use inside an ffmpeg filter argument (subtitles=...)."""
-    s = str(Path(path).resolve())
-    return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'").replace(",", "\\,")
+    """Escape a path for use as a filter option value inside an -vf/-filter_complex
+    graph (ass=filename=...). FFmpeg unescapes twice: once when it splits the graph
+    into filters, once when it splits the filter's key=value options, so each special
+    character needs two levels. Forward slashes are used on every OS (FFmpeg on
+    Windows accepts C:/...), which keeps the drive-letter colon the only special case."""
+    s = Path(path).resolve().as_posix()
+    level1 = "".join("\\" + c if c in "\\:'" else c for c in s)            # option value
+    return "".join("\\" + c if c in "\\'[],;" else c for c in level1)      # filter graph
 
 
 def write_json(path: str | Path, data) -> Path:

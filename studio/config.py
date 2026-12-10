@@ -31,7 +31,7 @@ def data_root() -> Path:
         local = REPO / "studio.local.json"
         root = REPO / "data"
         if local.exists():
-            cfg = json.loads(local.read_text(encoding="utf-8"))
+            cfg = json.loads(local.read_text(encoding="utf-8-sig"))  # tolerate a BOM (Windows editors)
             if cfg.get("data_root"):
                 root = Path(cfg["data_root"]).expanduser()
     root.mkdir(parents=True, exist_ok=True)

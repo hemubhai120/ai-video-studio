@@ -29,7 +29,7 @@ from lib.studio import load_json, log, probe, write_json  # noqa: E402
 
 def ff_stderr(args: list[str]) -> str:
     return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *args, "-f", "null", "-"],
-                          capture_output=True, text=True).stderr
+                          capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
 
 
 def scene_cuts(path: str, threshold: float) -> list[float]:

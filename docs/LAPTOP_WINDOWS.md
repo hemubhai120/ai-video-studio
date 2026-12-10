@@ -12,15 +12,41 @@ Hardware profile: `config/profiles/hp-15s-du3563tu.json`.
 > **Status: provisional.** Everything below was written and tested in a Linux cloud
 > container (4 vCPU, 15 GB RAM, no GPU). **Nothing has run on Windows or on this laptop yet.**
 > The profile's numbers are conservative guesses from cloud measurements. Run the benchmark
-> on the laptop (section 3) and send the report back before using these settings for production.
+> on the laptop (section 3: `python -m studio validate`) and send the report back before using
+> these settings for production.
+
+## 0. Get the PR branch without touching your current work
+
+Use a **separate folder** (a fresh clone) and a **separate test data root**.
+- Your existing clone, its `.env`, credentials, `studio.local.json`, projects and media stay exactly as they are.
+- Nothing needs to be stashed or switched.
+
+```powershell
+cd $env:USERPROFILE\Documents          # or wherever you keep code
+git clone --branch claude/charming-franklin-ohvzu6 https://github.com/hemubhai120/ai-video-studio.git ai-video-studio-pr2
+cd ai-video-studio-pr2
+git log -1 --oneline                   # must show the latest PR #2 commit
+```
+
+- If Git asks you to sign in, use the browser sign-in window (Git Credential Manager). Never paste a token into a file in the repository.
+- If you prefer to reuse your existing clone, first run `git status`. If it shows changes, commit them on your own branch, or run `git stash push -u -m "before PR2"`, before running `git fetch origin` and `git switch claude/charming-franklin-ohvzu6`. The separate clone above avoids all of that.
+
+To pick up later fixes pushed to PR #2:
+
+```powershell
+git pull --ff-only
+```
 
 ## 1. Install (first time)
 
-PowerShell, in the repository folder:
+PowerShell, in the PR folder. First run a report-only check, which changes nothing:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -DataRoot "D:\HKstories-data"
+powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -Check
+powershell -ExecutionPolicy Bypass -File setup_windows.ps1 -DataRoot "D:\HKstories-data-test"
 ```
+
+Use a test data root (above) for validation, so no existing HKstories data is touched.
 
 The script installs the following with winget:
 - Python 3.12, Node.js LTS, Git, FFmpeg (Gyan build), and eSpeak NG (test voice only).
@@ -71,7 +97,31 @@ Tools that read the profile:
 
 With no profile selected, Phase 1 behaves exactly as before.
 
-## 3. Benchmark the laptop (do this first)
+## 3. Validate and benchmark the laptop (do this first)
+
+One command runs everything and writes one report:
+
+```powershell
+.venv\Scripts\python -m studio validate
+```
+
+It takes about 10–20 minutes and runs one step at a time:
+1. environment checks;
+2. unit tests;
+3. `studio bench`;
+4. the Phase 1 self-test (`scripts/test_studio.sh` through Git Bash);
+5. the 10 s sample rendered with the laptop profile into the data root.
+
+It records time, peak RAM, the lowest available RAM, failures and warnings.
+
+Send back these three files from `<data root>\validation\`:
+- `validation_<time>.md`
+- `validation_<time>.json`
+- `run_<time>\sample_frame_1.5s.png`
+
+Your home-folder path and user name are replaced with `~` and `<user>` in the report. Nothing is uploaded automatically.
+
+To benchmark on its own:
 
 ```powershell
 .venv\Scripts\python -m studio bench

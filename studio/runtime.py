@@ -37,6 +37,9 @@ STEPS = ["check", "images", "build", "render", "qc", "pack"]
 LOCK_NAME = ".studio-job.lock"
 TMP_PREFIXES = ("studio_cc_", "studio_")
 GB = 1024 ** 3
+# Child processes write their output to log files; on Windows Python would otherwise use
+# the ANSI code page (cp1252) there and fail on Telugu text.
+UTF8_ENV = {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 
 
 def _now() -> str:
@@ -147,7 +150,7 @@ def run_monitored(cmd: list[str], log_path: Path, env: dict | None = None, cwd: 
     peak, min_avail, warned, low_since, aborted = 0, available_gb(), False, None, False
     with open(log_path, "w", encoding="utf-8", errors="replace") as logf:
         popen = subprocess.Popen([str(c) for c in cmd], stdout=logf, stderr=subprocess.STDOUT,
-                                 env={**os.environ, **(env or {})}, cwd=cwd)
+                                 env={**os.environ, **UTF8_ENV, **(env or {})}, cwd=cwd)
         proc = psutil.Process(popen.pid)
         while popen.poll() is None:
             peak = max(peak, _tree_rss(proc))

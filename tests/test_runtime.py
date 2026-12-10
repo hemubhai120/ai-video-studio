@@ -180,12 +180,18 @@ def test_clean_is_dry_run_by_default_and_refuses_outside_roots(tmp_path, data_ro
     outside.mkdir()
     (outside / "keep.txt").write_text("keep")
     link = root / "renders" / "y-work-link"
-    link.symlink_to(outside, target_is_directory=True)
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+        targets = [work, outside, link]
+    except OSError:  # Windows without Developer Mode cannot create symlinks
+        targets = [work, outside]
 
-    r = runtime.clean([work, outside, link], yes=False, roots=[root.resolve()])
-    assert work.exists() and len(r["would_delete"]) == 1 and len(r["refused"]) == 2
-    runtime.clean([work, outside, link], yes=True, roots=[root.resolve()])
-    assert not work.exists() and (outside / "keep.txt").exists() and link.is_symlink()
+    r = runtime.clean(targets, yes=False, roots=[root.resolve()])
+    assert work.exists() and len(r["would_delete"]) == 1 and len(r["refused"]) == len(targets) - 1
+    runtime.clean(targets, yes=True, roots=[root.resolve()])
+    assert not work.exists() and (outside / "keep.txt").exists()
+    if link in targets:
+        assert link.is_symlink()
 
 
 def test_stale_tmp_dirs_only_matches_own_prefixes_and_age(tmp_path):
@@ -234,3 +240,41 @@ def test_produce_log_goes_to_data_root_not_project(data_root, tmp_path, monkeypa
                         {"status": "done", "wall_s": 0, "peak_rss_gb": 0, "log": str(log)})
     runtime.produce_monitored(proj / "project.json")
     assert data_root.resolve() in Path(seen["log"]).resolve().parents and not (proj / "logs").exists()
+
+
+# ---------------------------------------------------------------- Windows portability
+def test_subtitle_burn_with_special_characters_in_path(tmp_path):
+    """Phase 1 subs_filter must survive ':' (every Windows drive letter), ',', '[', ']', ';', ' and spaces."""
+    name = "dir, [x]; it's" + ("" if sys.platform == "win32" else " a:b")
+    d = tmp_path / name
+    d.mkdir()
+    srt = d / "t.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nపరీక్ష\n", encoding="utf-8")
+    out = d / "o.mp4"
+    lib.run(["ffmpeg", "-f", "lavfi", "-i", "color=s=320x240:d=1", "-vf", lib.subs_filter(srt),
+             "-frames:v", "1", str(out)])
+    assert out.exists() and out.stat().st_size > 0
+
+
+def test_escape_uses_forward_slashes_and_two_levels():
+    esc = lib.ass_escape_path(Path("/x/a:b/c,d.ass"))
+    # ':' -> \: (option level) -> \\: (graph level escapes that backslash); ',' needs only the graph level
+    assert esc.endswith(r"/x/a\\:b/c\,d.ass"), esc
+
+
+def test_local_config_with_utf8_bom_is_accepted(tmp_path, monkeypatch):
+    """Windows PowerShell 5.1 / Notepad write UTF-8 with a BOM."""
+    (tmp_path / "config" / "profiles").mkdir(parents=True)
+    src = REPO / "config" / "profiles" / "hp-15s-du3563tu.json"
+    (tmp_path / "config" / "profiles" / src.name).write_bytes(b"\xef\xbb\xbf" + src.read_bytes())
+    (tmp_path / "studio.local.json").write_bytes(b'\xef\xbb\xbf{"profile": "hp-15s-du3563tu"}')
+    monkeypatch.delenv("HKSTORIES_PROFILE", raising=False)
+    monkeypatch.setattr(lib, "ROOT", tmp_path)
+    monkeypatch.setattr(lib, "_PROFILE_CACHE", None)
+    assert lib.hardware_profile()["name"] == "hp-15s-du3563tu"
+    monkeypatch.setattr(lib, "_PROFILE_CACHE", None)
+
+
+def test_child_processes_get_utf8_output(tmp_path):
+    r = runtime.run_monitored([sys.executable, "-c", "print('తెలుగు')"], tmp_path / "u.log")
+    assert r["status"] == "done" and "తెలుగు" in (tmp_path / "u.log").read_text(encoding="utf-8")

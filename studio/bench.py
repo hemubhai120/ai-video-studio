@@ -39,7 +39,7 @@ TEST_IMAGES = [f"assets/images/test_0{i}.png" for i in (1, 2, 3, 4)]
 
 def machine_info() -> dict:
     vm = psutil.virtual_memory()
-    ff = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.splitlines()
+    ff = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.splitlines()
     return {"os": f"{platform.system()} {platform.release()} ({platform.version()})", "python": platform.python_version(),
             "cpu": platform.processor() or platform.machine(), "cores_physical": psutil.cpu_count(logical=False),
             "threads_logical": psutil.cpu_count(logical=True), "ram_total_gb": round(vm.total / runtime.GB, 1),

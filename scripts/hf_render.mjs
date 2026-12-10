@@ -110,11 +110,13 @@ const hf = (args) => [HF_ENTRY, ...args];
 function hardwareProfile() {
   let name = (process.env.HKSTORIES_PROFILE || "").trim();
   const local = join(ROOT, "studio.local.json");
-  if (!name && existsSync(local)) name = (JSON.parse(readFileSync(local, "utf8")).profile || "").trim();
+  // strip a UTF-8 BOM: Windows PowerShell 5.1 and Notepad may write one, and JSON.parse rejects it
+  const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
+  if (!name && existsSync(local)) name = (readJson(local).profile || "").trim();
   if (!name) return {};
   const f = join(ROOT, "config", "profiles", `${name}.json`);
   if (!existsSync(f)) throw new Error(`Unknown hardware profile '${name}' (no ${f})`);
-  return JSON.parse(readFileSync(f, "utf8"));
+  return readJson(f);
 }
 
 /** Prefer chrome-headless-shell: it supports HeadlessExperimental.beginFrame, so

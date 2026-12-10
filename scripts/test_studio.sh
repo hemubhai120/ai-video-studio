@@ -9,7 +9,14 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 QUICK=0; [[ "${1:-}" == "--quick" ]] && QUICK=1
-T=$(mktemp -d /tmp/studio_test.XXXX)
+T=$(mktemp -d "${TMPDIR:-/tmp}/studio_test.XXXX")
+# Python: $PYTHON if set, else the project venv (Windows: .venv/Scripts/python.exe), else python3.
+# On Windows (Git Bash) "python3" may be the Microsoft Store stub, so never rely on it there.
+if [[ -n "${PYTHON:-}" ]]; then PY="$PYTHON"
+elif [[ -x .venv/Scripts/python.exe ]]; then PY=.venv/Scripts/python.exe
+elif [[ -x .venv/bin/python ]]; then PY=.venv/bin/python
+else PY=python3; fi
+WINDOWS=0; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINDOWS=1 ;; esac
 REPORT=output/test_report.md
 mkdir -p output
 declare -a ROWS
@@ -17,38 +24,38 @@ PASS=0; FAIL=0; WARN=0
 
 row() { ROWS+=("| $1 | $2 | $3 |"); case $2 in PASS) ((PASS++));; FAIL) ((FAIL++));; *) ((WARN++));; esac
         printf '%-28s %-5s %s\n' "$1" "$2" "$3"; }
-dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null; }
+dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null | tr -d '\r'; }
 
 echo "== AI Video Studio self-test ($(date -u +%F' '%T) UTC)"
-[[ -f assets/images/test_01.png && -f assets/audio/test_narration.wav ]] || python3 scripts/make_test_assets.py >/dev/null 2>&1
+[[ -f assets/images/test_01.png && -f assets/audio/test_narration.wav ]] || "$PY" scripts/make_test_assets.py >/dev/null 2>&1
 
 # 1 FFmpeg: encode 1 s of H.264 + AAC with the filters the studio relies on
 if ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=s=1920x1080:r=30:d=1 -f lavfi -i sine=d=1 \
-     -vf "zoompan=z=1.1:d=30:s=1920x1080,drawtext=text=ok:fontcolor=white" -c:v libx264 -c:a aac -shortest "$T/ff.mp4" 2>"$T/ff.err"; then
+     -vf "zoompan=z=1.1:d=30:s=1920x1080,drawtext=fontfile=assets/fonts/NotoSans-Regular.ttf:text=ok:fontcolor=white" -c:v libx264 -c:a aac -shortest "$T/ff.mp4" 2>"$T/ff.err"; then
   row "FFmpeg" PASS "$(ffmpeg -version | head -1 | cut -d' ' -f1-3); x264/aac/zoompan/xfade/ass OK"
 else row "FFmpeg" FAIL "$(tail -1 "$T/ff.err")"; fi
 
 # 2 FFprobe
-if [[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$T/ff.mp4" 2>/dev/null)" == "1920,1080" ]]; then
+if [[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$T/ff.mp4" 2>/dev/null | tr -d '\r')" == "1920,1080" ]]; then
   row "FFprobe" PASS "read 1920x1080 stream, duration $(dur "$T/ff.mp4")s"
 else row "FFprobe" FAIL "could not read test file"; fi
 
 # 3 Python + Node versions
-row "Python 3 / pip" PASS "$(python3 --version 2>&1), pip $(pip3 --version | cut -d' ' -f2)"
+row "Python 3 / pip" PASS "$("$PY" --version 2>&1 | tr -d '\r'), pip $("$PY" -m pip --version | cut -d' ' -f2)"
 if node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=19)?0:1)' 2>/dev/null; then
   row "Node.js" PASS "$(node --version) (>= 22.19)"; else row "Node.js" FAIL "need >= 22.19, have $(node --version 2>&1)"; fi
 row "Git" "$(command -v git >/dev/null && echo PASS || echo FAIL)" "$(git --version 2>&1)"
 
 # 4 Whisper: transcribe the English test narration
 WM=base; ls ~/.cache/whisper/base.pt >/dev/null 2>&1 || WM=tiny
-if python3 scripts/make_subtitles.py assets/audio/test_narration.wav --language en --model $WM -o "$T/wh" >/dev/null 2>"$T/wh.err" \
+if "$PY" scripts/make_subtitles.py assets/audio/test_narration.wav --language en --model $WM -o "$T/wh" >/dev/null 2>"$T/wh.err" \
    && grep -qi "studio" "$T/wh.srt"; then
   row "Whisper ($WM, CPU)" PASS "\"$(sed -n 3p "$T/wh.srt")\""
 else row "Whisper" FAIL "$(tail -1 "$T/wh.err")"; fi
 
 # 5 yt-dlp: real download through yt-dlp from a local HTTP server (no internet needed)
 mkdir -p "$T/srv" "$T/dl"; cp "$T/ff.mp4" "$T/srv/clip.mp4"
-( cd "$T/srv" && timeout 60 python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & ); sleep 1
+( cd "$T/srv" && timeout 60 "$PY" -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & ); sleep 1
 if NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost yt-dlp -q --no-warnings -o "$T/dl/%(id)s.%(ext)s" http://127.0.0.1:8765/clip.mp4 2>"$T/yt.err" \
    && cmp -s "$T/srv/clip.mp4" "$T/dl/clip.mp4"; then
   row "yt-dlp" PASS "$(yt-dlp --version); local download byte-identical"
@@ -77,22 +84,25 @@ if node scripts/hf_render.mjs title-card --duration 2 --set title="పరీక�
 else row "Browser rendering" FAIL "$(tail -2 "$T/hf.log" | tr '\n' ' ')"; fi
 
 # 8 Fonts / Telugu shaping
-fc-list :lang=te family | grep -q "Noto Sans Telugu" && python3 -c "from PIL import features; assert features.check('raqm')" 2>/dev/null \
+# fonts: fontconfig on Linux; on Windows libass/Pillow load assets/fonts directly (no fc-list)
+if [[ $WINDOWS -eq 1 ]]; then FONTS_OK() { ls assets/fonts/NotoSansTelugu-*.ttf >/dev/null 2>&1; }
+else FONTS_OK() { fc-list :lang=te family | grep -q "Noto Sans Telugu"; }; fi
+FONTS_OK && "$PY" -c "from PIL import features; assert features.check('raqm')" 2>/dev/null \
   && row "Telugu fonts + shaping" PASS "Noto Sans/Serif Telugu, libraqm, libass complex shaping" \
   || row "Telugu fonts + shaping" FAIL "install fonts-noto-core libraqm0"
 
 # 9 The 10-second sample video (full pipeline)
 # Studio (Mode 2) unit tests: hardware profiles, job runtime, claims checks, compile
-if python3 -m pytest -q tests >"$T/pytest.log" 2>&1; then
+if "$PY" -m pytest -q tests >"$T/pytest.log" 2>&1; then
   row "Studio unit tests" PASS "$(tail -1 "$T/pytest.log")"
 else row "Studio unit tests" FAIL "$(tail -1 "$T/pytest.log")"; fi
 
 if [[ $QUICK -eq 0 ]]; then
-  if python3 scripts/produce.py projects/sample-10s/project.json >"$T/prod.log" 2>&1; then
+  if "$PY" scripts/produce.py projects/sample-10s/project.json >"$T/prod.log" 2>&1; then
     F=output/sample-10s/sample-10s.mp4
-    INFO=$(ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 "$F" | tr '\n' ' ')
+    INFO=$(ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 "$F" | tr -d '\r' | tr '\n' ' ')
     D=$(dur "$F")
-    if python3 -c "import sys; sys.exit(0 if abs(float('$D')-10)<0.05 else 1)"; then
+    if "$PY" -c "import sys; sys.exit(0 if abs(float('$D')-10)<0.05 else 1)"; then
       row "10 s sample video" PASS "$F ${D}s [$INFO]"
     else row "10 s sample video" FAIL "duration $D"; fi
   else row "10 s sample video" FAIL "$(tail -3 "$T/prod.log" | tr '\n' ' ')"; fi

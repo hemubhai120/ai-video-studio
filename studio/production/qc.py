@@ -33,7 +33,7 @@ def _i(level, check, msg, scene=None):
 
 def loudness(path: str) -> dict:
     r = subprocess.run(["ffmpeg", "-nostats", "-i", path, "-filter_complex", "ebur128=peak=true", "-f", "null", "-"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     tail = r.stderr[r.stderr.rfind("Summary:"):]
     i = re.search(r"I:\s+(-?[\d.]+) LUFS", tail)
     p = re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail)
@@ -42,7 +42,7 @@ def loudness(path: str) -> dict:
 
 def black_freeze(path: str) -> dict:
     r = subprocess.run(["ffmpeg", "-i", path, "-vf", "blackdetect=d=0.4:pix_th=0.08,freezedetect=n=0.002:d=2.5",
-                        "-an", "-f", "null", "-"], capture_output=True, text=True)
+                        "-an", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return {"black": re.findall(r"black_start:([\d.]+)", r.stderr),
             "freeze": re.findall(r"freeze_start: ([\d.]+)", r.stderr)}
 
@@ -109,7 +109,7 @@ def run_qc(sb_path: Path) -> dict:
             v_l = loudness(str(voice))["lufs"]
             vol = float(project["music"]["volume"])
             r = subprocess.run(["ffmpeg", "-nostats", "-i", str(music_f), "-af", f"volume={vol},ebur128", "-f", "null", "-"],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
             mm = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
             if v_l is not None and mm:
                 margin = round(v_l - float(mm[-1]), 1)

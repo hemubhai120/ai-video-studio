@@ -114,7 +114,7 @@ def hf_card(pr: Project, key: str) -> str | None:
            "--format", pr.format, "--duration", str(spec.get("duration", 4)), "--vars", str(vfile),
            "-o", str(out), "--quality", spec.get("quality", "delivery")]
     log(f"HyperFrames {key}: {' '.join(cmd[2:])}")
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode:
         raise SystemExit(f"HyperFrames {key} failed:\n{proc.stderr[-3000:]}")
     return str(out)

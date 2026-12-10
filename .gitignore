@@ -29,3 +29,6 @@ credentials*.json
 # external HDD / PC folder to move it. See docs/STORAGE.md.
 data/
 studio.local.json
+
+# Python virtual environment (setup_windows.ps1 creates .venv)
+.venv/

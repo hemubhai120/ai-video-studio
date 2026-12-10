@@ -65,7 +65,7 @@ def chunks(text: str, max_chars: int = MAX_CHARS) -> list[str]:
 
 def pauses(wav: Path, noise_db: int = -35, min_len: float = 0.12) -> list[tuple[float, float]]:
     r = subprocess.run(["ffmpeg", "-i", str(wav), "-af", f"silencedetect=n={noise_db}dB:d={min_len}", "-f", "null", "-"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
     return list(zip(starts, ends))
