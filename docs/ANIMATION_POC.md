@@ -64,13 +64,33 @@ Integrated: **Rhubarb Lip Sync 1.13.0** (`scripts/lipsync.py`), see the next sec
 - Use: `python3 scripts/lipsync.py voice.wav --offset 0.3 -o mouth.json` → `[[t, shape]]`, shapes A–H/X;
   `-r phonetic` (language-independent; works on Telugu, approximate visemes). ~2 s for 17 s of audio.
 
-## Chilli 2D presenter sample (`presenter2d`, `poc/chilli_sample_build.py`)
-- Template `templates/hyperframes/presenter2d`: rigged 2D presenter in a kitchen (IK arms, head tilt,
-  eyes/lids/brows, mouth shapes A–H/X + smile, red face, sweat, tears, flames, steam, fanning), props
-  (chillies, water glass, milk glass with draining liquid), explanation bubble (tongue receptors, capsaicin,
-  water drops vs milk proteins) and Telugu labels. Vars: `mouth`, `actions` [{t, do}], `labels`.
-- Build: `python3 poc/chilli_sample_build.py <narration.wav>` → `data/poc/chilli-sample/render/`
-  (cut lines s14+s15 = 71.10–87.70 s, Rhubarb, render, synthesised SFX + music, subtitles, produce.py).
-- Result: 18.9 s, 1080×1920, 30 fps, H.264 High yuv420p, AAC 48 kHz stereo 192k, -14.1 LUFS,
-  true peak -0.7 dBTP. Lip-sync 2.1 s, animation render 32.3 s, produce 21.9 s (4 vCPU).
-- Action times are hand-placed on the narration's phrase pauses (Whisper Telugu timing is unreliable here).
+## Chilli 2D presenter sample v2 (`presenter2d`, `poc/chilli_sample_build.py`)
+**Narration-first** (`studio/production/narration_sync.py`): the narration already attached to the project is the
+primary audio — accepted per-line takes in `audio/`, else `fullvoice/source.wav` with the per-line cut points in
+`fullvoice/report.json`. No file argument, no new recording; it only asks when the narration is missing, unreadable
+or silent. Read-only towards the project/job.
+1. Speech phrases are detected from energy/pauses and the script's phrases (split at . , — ? !) are aligned to them
+   (1:1 when counts match, else dynamic programming on letter share). Chilli s14+s15: 7 phrases = 7 segments.
+2. Three existing pauses are lengthened (digital silence in the middle of the pause, +3.35 s in total) so the bite
+   and the two drinks happen while nobody speaks; the presenter lip-syncs only while he talks. The voice samples are
+   bit-identical to the recording (checked), at the original 24 kHz; produce.py only resamples to 48 kHz.
+3. Every action, label, sound effect and subtitle is placed on a phrase or on a word inside it (letter position).
+4. Rhubarb mouth shapes on the same file; `clean_mouth` closes the mouth in pauses (Rhubarb held it open in 43 %
+   of the pauses in v1).
+5. Subtitles = exact script text, one cue (or two chunks) per phrase, inside that phrase's speech.
+6. Final master (`studio/production/loudness.py`): plain gain to -14 LUFS; only the loudest peaks are trimmed by a
+   4x-oversampled limiter so the true peak stays <= -1 dBTP (measured after AAC). No EQ/compression/pitch change.
+
+Template v2: body in a DOMMatrix transform (lean, breathing, weight shift), IK arms in body space with the elbow
+chosen to hang outwards, props in world space following the hand; talking gestures/nods/brow accents from the speech
+phrases; eye look targets + saccades + irregular blinks; bite = reach, lift, wide mouth, chomp (chilli tip gone,
+crumbs), 4 chews with cheeks, swallow (Adam's apple); drink = grab, lift, raise, head back, progressive tilt, liquid
+level falls with a level surface, 3 gulps, "ahh", glass put back empty; milk moustache + wipe; shock, burn, fanning,
+head shake, nod, point at the close-up, hand on chin, thumbs up. Labels in a top band (no overlap with subtitles),
+source credit top-right, close-up caption. No black fade at start/end; no frozen tail.
+
+Result: 20.74 s, 1080×1920, 30 fps, H.264 High yuv420p, AAC 48 kHz stereo ~192k, -14.2 LUFS, true peak -1.1 dBTP,
+narration peaks trimmed by up to 3.5 dB (the source recording peaks at -1.3 dBFS at -18 LUFS). Music ~16 dB under the
+voice in pauses (ducked further under speech). Lip-sync 2 s, animation render ~35-40 s, produce ~25 s (4 vCPU).
+Checks: phrase times vs speech in the final narration within 0.01 s; 0 s of speech during bite/drinks; mouth closed
+in 100 % of pauses; darkest frame average luma 167/255.

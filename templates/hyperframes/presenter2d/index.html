@@ -5,13 +5,17 @@
   bite a chilli, burn (red face, flames, steam, sweat, watery eyes), drink water / milk, fan his face,
   shake his head, raise a finger, thumbs up. An explanation bubble shows the tongue close-up:
   capsaicin stays when water washes over it; milk proteins carry it away.
-  Variables: mouth = JSON [[t, "A".."H"|"X"], ...] (absolute clip times), actions = JSON [{"t":s,"do":name}, ...],
-  labels = JSON {name: text} used by "label:<name>" actions. Arms use 2-bone IK. Deterministic per frame.
+  Variables: mouth = JSON [[t, "A".."H"|"X"], ...] (absolute clip times), actions = JSON [{"t":s,"do":name, ...args}],
+  labels = JSON {name: {text,color}} used by "label:<name>" actions, speech = JSON [[start,end], ...] spoken phrases
+  (talking gestures, nods, brow accents), credit = source line. Arms use 2-bone IK inside the body's transform
+  (DOMMatrix), props follow the hand in world space. Deterministic per frame (no random/time).
 -->
 <html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
   {"id":"mouth","type":"string","label":"lip-sync cues JSON","default":"[]"},
   {"id":"actions","type":"string","label":"actions JSON","default":"[]"},
   {"id":"labels","type":"string","label":"labels JSON","default":"{}"},
+  {"id":"speech","type":"string","label":"spoken phrases JSON","default":"[]"},
+  {"id":"credit","type":"string","label":"source credit","default":""},
   {"id":"shirt","type":"string","label":"shirt colour","default":"#1f9e8f"}
 ]'>
   <head>
@@ -25,9 +29,12 @@
       html, body { width: __W__px; height: __H__px; overflow: hidden; background: #f7e4c4; }
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; }
       svg { position: absolute; left: 0; top: 0; }
-      .lab { position: absolute; left: 540px; top: 1225px; width: 0; height: 0; opacity: 0; }
+      .lab { position: absolute; left: 540px; top: 150px; width: 0; height: 0; opacity: 0; }
       .lab > div { position: absolute; left: 0; top: 0; transform: translateX(-50%); white-space: nowrap; color: #fff; font-weight: 700;
                    font-size: 54px; padding: 10px 30px; border-radius: 22px; box-shadow: 0 10px 26px rgba(0,0,0,.3); }
+      #credit { position: absolute; right: 36px; top: 44px; color: #6b4a2a; font-weight: 700; font-size: 28px; opacity: 0;
+                background: rgba(255,255,255,.75); padding: 6px 16px; border-radius: 14px; }
+      .tag { font-family: "StudioSans", "StudioLatin", sans-serif; }
     </style>
   </head>
   <body>
@@ -59,7 +66,7 @@
           <ellipse cx="760" cy="1098" rx="70" ry="14" fill="#fff" stroke="#d8d8d8" stroke-width="4"/>
           <g id="plateChillies">
             <path d="M712,1090 C735,1070 775,1068 800,1082 C780,1086 740,1090 712,1090 Z" fill="#d81f1f"/>
-            <path d="M725,1080 C750,1060 790,1062 810,1074" stroke="#d81f1f" stroke-width="14" fill="none" stroke-linecap="round"/>
+            <path id="plateTop" d="M725,1080 C750,1060 790,1062 810,1074" stroke="#d81f1f" stroke-width="14" fill="none" stroke-linecap="round"/>
             <path d="M706,1088 L696,1078" stroke="#2f8a3a" stroke-width="6" stroke-linecap="round"/>
           </g>
           <!-- presenter -->
@@ -74,8 +81,7 @@
               <path d="M505,790 L540,850 L575,790 Z" fill="#c88458"/>
               <text x="540" y="975" text-anchor="middle" font-size="40" font-weight="700" fill="#fff" opacity=".9" font-family="StudioLatin">HK</text>
               <rect x="515" y="735" width="50" height="70" rx="20" fill="#c88458"/>
-              <!-- arms are drawn by script -->
-              <g id="armL"></g>
+              <ellipse id="adam" cx="540" cy="786" rx="10" ry="7" fill="#b06f47"/>
               <g id="head">
                 <ellipse cx="425" cy="640" rx="20" ry="30" fill="#c88458"/><ellipse cx="655" cy="640" rx="20" ry="30" fill="#c88458"/>
                 <ellipse id="face" cx="540" cy="620" rx="115" ry="132" fill="#d99a6c"/>
@@ -83,12 +89,14 @@
                 <path d="M428,600 C415,500 480,455 548,462 C620,466 672,510 655,600 C640,560 610,540 590,545 C560,520 520,525 500,545 C470,530 440,560 428,600 Z" fill="#1d1410"/>
                 <path d="M520,470 C540,440 575,445 585,470" fill="#1d1410"/>
                 <g id="eyes">
-                  <g id="eL" transform="translate(497 612)"><ellipse rx="26" ry="30" fill="#fff"/><g class="pup"><circle r="13" fill="#2a1a10"/><circle cx="-5" cy="-5" r="4" fill="#fff"/></g><rect class="lid" x="-30" y="-34" width="60" height="68" rx="26" fill="#d99a6c"/></g>
-                  <g id="eR" transform="translate(583 612)"><ellipse rx="26" ry="30" fill="#fff"/><g class="pup"><circle r="13" fill="#2a1a10"/><circle cx="-5" cy="-5" r="4" fill="#fff"/></g><rect class="lid" x="-30" y="-34" width="60" height="68" rx="26" fill="#d99a6c"/></g>
+                  <g transform="translate(497 612)"><g id="eL"><ellipse rx="26" ry="30" fill="#fff"/><g class="pup"><circle r="13" fill="#2a1a10"/><circle cx="-5" cy="-5" r="4" fill="#fff"/></g><rect class="lid" x="-30" y="-34" width="60" height="68" rx="26" fill="#d99a6c"/></g></g>
+                  <g transform="translate(583 612)"><g id="eR"><ellipse rx="26" ry="30" fill="#fff"/><g class="pup"><circle r="13" fill="#2a1a10"/><circle cx="-5" cy="-5" r="4" fill="#fff"/></g><rect class="lid" x="-30" y="-34" width="60" height="68" rx="26" fill="#d99a6c"/></g></g>
                 </g>
                 <rect class="brow" id="bL" x="470" y="563" width="56" height="12" rx="6" fill="#1d1410"/>
                 <rect class="brow" id="bR" x="555" y="563" width="56" height="12" rx="6" fill="#1d1410"/>
                 <path d="M540,630 C530,660 528,668 545,670" stroke="#a86a42" stroke-width="7" fill="none" stroke-linecap="round"/>
+                <ellipse id="chkL" cx="472" cy="688" rx="30" ry="24" fill="#e58f6a" opacity="0"/>
+                <ellipse id="chkR" cx="608" cy="688" rx="30" ry="24" fill="#e58f6a" opacity="0"/>
                 <g id="mouth" transform="translate(540 708)">
                   <path class="ms" data-s="X" d="M-30,-2 Q0,10 30,-2" stroke="#7a2b1f" stroke-width="8" fill="none" stroke-linecap="round"/>
                   <path class="ms" data-s="A" d="M-26,0 L26,0" stroke="#7a2b1f" stroke-width="10" stroke-linecap="round"/>
@@ -100,24 +108,32 @@
                   <g class="ms" data-s="G"><rect x="-22" y="-10" width="44" height="10" rx="3" fill="#fff"/><path d="M-26,4 Q0,12 26,4" stroke="#7a2b1f" stroke-width="9" fill="none" stroke-linecap="round"/></g>
                   <g class="ms" data-s="H"><ellipse rx="27" ry="19" fill="#5a1410"/><ellipse cy="-6" rx="15" ry="8" fill="#ff7b8a"/></g>
                   <path class="ms" data-s="smile" d="M-38,-6 Q0,34 38,-6 Q0,14 -38,-6 Z" fill="#5a1410" stroke="#7a2b1f" stroke-width="5"/>
+                  <g class="ms" data-s="chew"><path d="M-24,0 Q0,8 24,0" stroke="#7a2b1f" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="4" rx="14" ry="5" fill="#d81f1f"/></g>
                 </g>
+                <path id="must" d="M-36,0 Q-18,-12 0,-4 Q18,-12 36,0 Q18,9 0,5 Q-18,9 -36,0 Z" transform="translate(540 690)" fill="#fffdf6" stroke="#e8e2d0" stroke-width="3" opacity="0"/>
                 <g id="sweat"></g>
                 <path id="tearL" d="M480,640 q-6,22 0,30 q6,-8 0,-30 Z" fill="#8fd6ff" opacity="0"/>
                 <path id="tearR" d="M600,640 q-6,22 0,30 q6,-8 0,-30 Z" fill="#8fd6ff" opacity="0"/>
                 <g id="fire"></g>
                 <g id="steam"></g>
               </g>
+              <!-- arms are drawn by script (in front of the body and head) -->
+              <g id="armL"></g>
               <g id="armR"></g>
             </g>
           </g>
           <!-- props (glasses on the counter or in hand) -->
-          <g id="water"><g clip-path="url(#glassW)"><rect id="wLiq" x="-38" y="-30" width="76" height="100" fill="#6cc6ff" opacity=".85"/></g>
+          <g id="water"><g clip-path="url(#glassW)"><g id="wLiqG"><rect id="wLiq" x="-120" y="-30" width="240" height="200" fill="#6cc6ff" opacity=".85"/></g></g>
             <rect x="-38" y="-60" width="76" height="120" rx="8" fill="#ffffff" fill-opacity=".25" stroke="#e6f6ff" stroke-width="6"/>
             <rect x="-26" y="-50" width="8" height="90" rx="4" fill="#fff" opacity=".7"/></g>
-          <g id="milk"><g clip-path="url(#glassM)"><rect id="mLiq" x="-38" y="-30" width="76" height="100" fill="#fffdf6"/></g>
+          <g id="milk"><g clip-path="url(#glassM)"><g id="mLiqG"><rect id="mLiq" x="-120" y="-30" width="240" height="200" fill="#fffdf6"/></g></g>
             <rect x="-38" y="-60" width="76" height="120" rx="8" fill="#ffffff" fill-opacity=".15" stroke="#e6f6ff" stroke-width="6"/>
             <rect x="-26" y="-50" width="8" height="90" rx="4" fill="#fff" opacity=".5"/></g>
-          <g id="heldChilli"><path d="M0,0 C-30,-14 -70,-12 -96,4 C-70,2 -30,8 0,10 Z" fill="#d81f1f"/><path d="M0,4 L14,-6" stroke="#2f8a3a" stroke-width="7" stroke-linecap="round"/></g>
+          <g id="heldChilli"><path d="M0,0 C-22,-12 -44,-13 -58,-9 L-56,8 C-36,7 -18,9 0,10 Z" fill="#d81f1f"/>
+            <path id="chTip" d="M-58,-9 C-74,-6 -88,-2 -98,4 C-84,4 -70,7 -56,8 Z" fill="#d81f1f"/>
+            <path id="chBite" d="M-58,-9 l-6,4 l5,3 l-6,4 l5,3 l-4,3" stroke="#ffb3a0" stroke-width="4" fill="none" opacity="0"/>
+            <path d="M0,4 L14,-6" stroke="#2f8a3a" stroke-width="7" stroke-linecap="round"/></g>
+          <g id="crumbs"></g>
           <g id="handR"></g>
         </g>
         <!-- explanation bubble -->
@@ -126,10 +142,12 @@
           <g clip-path="url(#bubbleClip)">
             <rect x="40" y="260" width="420" height="420" fill="#4a1630"/>
             <path d="M40,560 C120,520 380,520 460,560 L460,700 L40,700 Z" fill="#ff8fa3"/>
-            <g id="gates"></g><g id="mols"></g><g id="drops"></g><g id="prots"></g>
+            <g id="gates"></g><g id="sig"></g><g id="mols"></g><g id="drops"></g><g id="prots"></g>
           </g>
           <circle cx="250" cy="470" r="190" fill="none" stroke="#2a1a3a" stroke-width="10"/>
           <path d="M395,610 L455,665" stroke="#2a1a3a" stroke-width="10" stroke-linecap="round"/>
+          <rect x="135" y="650" width="230" height="52" rx="26" fill="#2a1a3a"/>
+          <text class="tag" x="250" y="686" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">నాలుక · క్లోజప్</text>
         </g>
         <g id="bulb" opacity="0" transform="translate(330 560)">
           <circle r="46" fill="#ffd166"/><rect x="-22" y="40" width="44" height="26" rx="6" fill="#9aa"/>
@@ -137,6 +155,7 @@
         </g>
       </svg>
       <div id="labs"></div>
+      <div id="credit"></div>
     </div>
     <script>
       const v = window.__hyperframes.getVariables();
@@ -144,29 +163,38 @@
       const $ = (s) => document.querySelector(s);
       const NS = "http://www.w3.org/2000/svg";
       const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
-      const MOUTH = JSON.parse(v.mouth || "[]"), ACT = JSON.parse(v.actions || "[]"), LABELS = JSON.parse(v.labels || "{}");
-      $("#torso").setAttribute("fill", v.shirt || "#1f9e8f");
+      const J = (s, d) => { try { return JSON.parse(s || d); } catch (e) { return JSON.parse(d); } };
+      const MOUTH = J(v.mouth, "[]"), ACT = J(v.actions, "[]"), LABELS = J(v.labels, "{}"), SPEECH = J(v.speech, "[]");
+      const SHIRT = v.shirt || "#1f9e8f";
+      $("#torso").setAttribute("fill", SHIRT);
+      if (v.credit) $("#credit").textContent = v.credit;
       const labEls = {};
-      Object.entries(LABELS).forEach(([k, txt], i) => { const d = document.createElement("div"); d.className = "lab"; d.id = "lab_" + k;
+      Object.entries(LABELS).forEach(([k, txt]) => { const d = document.createElement("div"); d.className = "lab"; d.id = "lab_" + k;
         const inner = document.createElement("div"); inner.textContent = txt.text || txt; inner.style.background = txt.color || "#e8322b";
         if (txt.top) d.style.top = txt.top + "px"; d.appendChild(inner); $("#labs").appendChild(d); labEls[k] = d; });
+      const mat = (m) => `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((x) => x.toFixed(4)).join(" ")})`;
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const lerp = (a, b, k) => a + (b - a) * k, L2p = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+      const rot = (p, deg) => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; };
+      const add = (p, q) => [p[0] + q[0], p[1] + q[1]], sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
 
-      // ---- arms (2-bone IK, drawn as thick strokes) ----
+      // ---- arms (2-bone IK in the body's local space) ----
       const mk = (g, col, w) => el("path", { stroke: col, "stroke-width": w, "stroke-linecap": "round", fill: "none" }, g);
-      const ARM = (side, g) => ({ side, S: side < 0 ? [432, 822] : [648, 822], up: mk(g, v.shirt || "#1f9e8f", 50), lo: mk(g, "#d99a6c", 40),
-        hand: el("circle", { r: 30, fill: "#d99a6c" }, side < 0 ? g : $("#handR")), thumb: el("path", { d: "", stroke: "#d99a6c", "stroke-width": 18, "stroke-linecap": "round" }, side < 0 ? g : $("#handR")) });
-      const AL = ARM(-1, $("#armL")), AR = ARM(1, $("#armR"));
+      const ARM = (side, g, hg) => ({ side, S: side < 0 ? [432, 822] : [648, 822], up: mk(g, SHIRT, 50), lo: mk(g, "#d99a6c", 40),
+        hand: el("circle", { r: 30, fill: "#d99a6c" }, hg), fin: el("path", { d: "", stroke: "#d99a6c", "stroke-width": 18, "stroke-linecap": "round" }, hg) });
+      const AL = ARM(-1, $("#armL"), $("#armL")), AR = ARM(1, $("#armR"), $("#handR"));
       const L1 = 180, L2 = 175;
       function solve(A, tx, ty) {
-        let dx = tx - A.S[0], dy = ty - A.S[1]; let d = Math.hypot(dx, dy); const dd = Math.min(Math.max(d, 40), L1 + L2 - 1);
+        const dx = tx - A.S[0], dy = ty - A.S[1]; const d = Math.hypot(dx, dy); const dd = Math.min(Math.max(d, 60), L1 + L2 - 1);
         const ux = dx / (d || 1), uy = dy / (d || 1);
-        const a = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd))));
-        const s = A.side;                                       // elbow bends outwards/down
-        const ex = A.S[0] + L1 * (ux * Math.cos(a) - uy * Math.sin(a) * -s), ey = A.S[1] + L1 * (uy * Math.cos(a) + ux * Math.sin(a) * -s);
+        const a = Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1));
+        // two possible elbows: take the one that hangs lower and further out (never into the face/chest)
+        const cand = [1, -1].map((s) => [A.S[0] + L1 * (ux * Math.cos(a) - uy * Math.sin(a) * s), A.S[1] + L1 * (uy * Math.cos(a) + ux * Math.sin(a) * s)]);
+        const score = (e) => e[1] + A.side * (e[0] - A.S[0]) * .8;
+        const [ex, ey] = score(cand[0]) >= score(cand[1]) ? cand[0] : cand[1];
         const hx = A.S[0] + ux * dd, hy = A.S[1] + uy * dd;
         A.up.setAttribute("d", `M${A.S[0]},${A.S[1]} L${ex.toFixed(1)},${ey.toFixed(1)}`);
         A.lo.setAttribute("d", `M${ex.toFixed(1)},${ey.toFixed(1)} L${hx.toFixed(1)},${hy.toFixed(1)}`);
-        A.hand.setAttribute("cx", hx.toFixed(1)); A.hand.setAttribute("cy", hy.toFixed(1));
         return [hx, hy];
       }
       // ---- effects ----
@@ -174,129 +202,207 @@
         fill: i === 1 ? "#ffc23a" : "#ff6a1f", opacity: 0 }, $("#fire")));
       const puffs = []; for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) puffs.push({ sx, i, c: el("circle", { r: 16, fill: "#fff", opacity: 0 }, $("#steam")) });
       const drops = [[470, 560], [612, 555], [440, 610], [640, 615], [540, 525]].map(([x, y], i) => ({ x, y, i, p: el("path", { d: `M0,0 q-9,20 0,26 q9,-6 0,-26 Z`, fill: "#8fd6ff", opacity: 0 }, $("#sweat")) }));
-      // bubble contents
+      const crumbs = [[-1.2, .9], [-.6, 1.3], [.1, 1.1], [.8, 1.4], [1.3, .8], [-.2, 1.6]].map(([vx, vy]) => ({ vx, vy, e: el("ellipse", { rx: 7, ry: 5, fill: "#e0281f", opacity: 0 }, $("#crumbs")) }));
       const GX = [150, 250, 350];
       const gates = GX.map((x) => { const g = el("g", { transform: `translate(${x} 540)` }, $("#gates"));
         return { l: el("rect", { x: -26, y: -46, width: 20, height: 52, rx: 9, fill: "#ff3b30" }, g), r: el("rect", { x: 6, y: -46, width: 20, height: 52, rx: 9, fill: "#ff3b30" }, g) }; });
+      const sigs = GX.map((x) => el("path", { d: `M${x},470 l-12,-22 l16,-10 l-12,-24`, stroke: "#ffd23a", "stroke-width": 6, fill: "none", "stroke-linecap": "round", opacity: 0 }, $("#sig")));
       const mols = GX.map((x) => el("polygon", { points: "0,-22 19,-11 19,11 0,22 -19,11 -19,-11", fill: "#e8322b", stroke: "#ffd0c8", "stroke-width": 5, transform: `translate(${x} 515)` }, $("#mols")));
       const wd = []; for (let i = 0; i < 12; i++) wd.push(el("circle", { r: 13, fill: "#59b8ff", opacity: 0 }, $("#drops")));
       const pr = GX.map(() => el("g", { opacity: 0 }, $("#prots")));
       pr.forEach((g) => { el("circle", { cx: -14, cy: 0, r: 20, fill: "#fffdf6", stroke: "#d8d2c0", "stroke-width": 4 }, g); el("circle", { cx: 12, cy: -6, r: 18, fill: "#fffdf6", stroke: "#d8d2c0", "stroke-width": 4 }, g); el("circle", { cx: 2, cy: 14, r: 15, fill: "#fffdf6", stroke: "#d8d2c0", "stroke-width": 4 }, g); });
 
-      // ---- state ----
-      const P = { counter: [742, 1086], water: [830, 1050], milk: [905, 1050], mouthR: [612, 728], drinkR: [598, 748], restR: [690, 1110],
-                  restL: [392, 1110], tipL: [372, 690], fanL: [430, 650], thumbL: [380, 780] };
-      const S = { t: 0, rR: 0, rToMouth: 0, rX: 0, holdChilli: 0, bitten: 0, holdW: 0, holdM: 0, tilt: 0, lvlW: 1, lvlM: 1,
-                  lTip: 0, lFan: 0, lThumb: 0, burn: 0, fire: 0, steam: 0, sweat: 0, tears: 0, calm: 0, shake: 0, jump: 0,
-                  override: 0, ovShape: 0, bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0 };
-      const OV = ["X", "D", "F", "E", "smile", "A"];
+      // ---- poses (local = body space; W = world/kitchen space) ----
+      const P = { plateW: [770, 1070], water: [830, 1050], milk: [925, 1050], restR: [690, 1110], restL: [392, 1110],
+                  tipL: [372, 690], fanL: [430, 650], thumbL: [380, 780], shockL: [452, 700], pointL: [318, 640], chinL: [512, 800],
+                  showR: [700, 860] };
+      const GRIP = [40, 10];           // where the hand holds a glass (glass coordinates)
+      const S = { t: 0, rR: 0, rToMouth: 0, rX: 0, holdChilli: 0, bitten: 0, holdW: 0, holdM: 0, lift: 0, show: 0, tilt: 0, lvlW: 1, lvlM: 1,
+                  lTip: 0, lFan: 0, lThumb: 0, lShock: 0, lPoint: 0, lChin: 0, lWipe: 0, wipeX: 0, burn: 0, fire: 0, steam: 0, sweat: 0, tears: 0,
+                  calm: 0, shake: 0, no: 0, nod: 0, jump: 0, shock: 0, override: 0, ovShape: 0, cheek: 0, gulp: 0, back: 0, must: 0, crumb: 0,
+                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1 };
+      const OV = ["X", "D", "F", "E", "smile", "A", "B", "chew"];
       const shapes = {}; document.querySelectorAll(".ms").forEach((m) => shapes[m.dataset.s] = m);
       function lip(t) { let s = "X"; for (let i = 0; i < MOUTH.length && MOUTH[i][0] <= t; i++) s = MOUTH[i][1]; return s; }
-      const lerp = (a, b, k) => a + (b - a) * k, L2p = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+      const ramp = (t, a, b, r = .22) => clamp(Math.min((t - a + r) / r, (b + r - t) / r));
+      const speechEnv = (t) => SPEECH.reduce((m, [a, b]) => Math.max(m, ramp(t, a, b)), 0);
+      const accent = (t) => SPEECH.reduce((m, [a]) => (t >= a && t < a + .9 ? Math.max(m, Math.exp(-(t - a) * 4)) : m), 0);
+      const BLINKS = []; for (let b = .9, k = 1; b < D; k++) { BLINKS.push(b); b += 2.1 + ((k * 0.618) % 1) * 1.9; }
+      const blinkAt = (t) => BLINKS.reduce((m, b) => Math.max(m, 1 - Math.abs(t - b - .07) / .08), 0);
+      const P_ = (q) => [q.x, q.y];
       function apply() {
         const t = S.t;
-        // camera: gentle drift + push-in on the face for reactions
-        const cs = 1 + .14 * S.cam, cx = 560, cy = 700;
+        const cs = 1 + .16 * S.cam, cx = 560, cy = 700;
         $("#cam").setAttribute("transform", `translate(${(540 - cx * cs + (1 - S.cam) * (cx - 540) + Math.sin(t * .5) * 8).toFixed(1)} ${(960 - cy * cs + (1 - S.cam) * (cy - 960)).toFixed(1)}) scale(${cs.toFixed(4)})`);
         $("#cloud").setAttribute("transform", `translate(${(t * 12) % 120} 0)`);
-        // body: breathing, weight shift, jump on the burn
-        const sway = Math.sin(t * 1.4) * 6, br = 1 + Math.sin(t * 2.2) * .008;
-        $("#upper").setAttribute("transform", `translate(${sway.toFixed(1)} ${(-S.jump * 40).toFixed(1)}) translate(540 1090) scale(1 ${br.toFixed(4)}) translate(-540 -1090)`);
+        const env = speechEnv(t), acc = accent(t);
+        // body: breathing, weight shift, lean towards the counter, jump
+        const sway = Math.sin(t * 1.3) * 6 + env * Math.sin(t * 2.1) * 3;
+        const theta = 3.2 * S.lean + Math.sin(t * .9) * .8 + env * Math.sin(t * 1.7) * .9 - S.back * 1.5;
+        const br = 1 + Math.sin(t * 2.2) * .009;
+        const M = new DOMMatrix().translate(sway, -S.jump * 40).translate(540, 1090).rotate(theta).scale(1, br).translate(-540, -1090);
+        const Mi = M.inverse();
+        const W = (p) => P_(M.transformPoint({ x: p[0], y: p[1] })), Lc = (p) => P_(Mi.transformPoint({ x: p[0], y: p[1] }));
+        $("#upper").setAttribute("transform", mat(M));
         $("#legs").setAttribute("transform", `translate(${(sway * .3).toFixed(1)} ${(-S.jump * 30).toFixed(1)})`);
-        // talking: lip-sync unless an action owns the mouth
-        const ls = lip(t), shape = S.override > .5 ? OV[Math.round(S.ovShape)] : (S.happy > .5 && ls === "X" ? "smile" : ls);
-        Object.entries(shapes).forEach(([k, m]) => m.setAttribute("opacity", k === shape ? 1 : 0));
+        // head: talking nods, accents, gulps, drinking tilt, head shake
+        const ls = lip(t);
         const open = { A: 0, B: .3, C: .6, D: 1, E: .7, F: .3, G: .2, H: .6, X: 0 }[ls] || 0;
-        const hr = Math.sin(t * 22) * 14 * S.shake + Math.sin(t * 1.1) * 2 + open * 2.5 * (1 - S.override);
-        $("#head").setAttribute("transform", `rotate(${hr.toFixed(2)} 540 760) translate(0 ${(open * 3).toFixed(1)})`);
-        // eyes
-        const blink = Math.max(0, 1 - Math.abs(((t + .7) % 3.1) - .1) * 12);
-        const lid = Math.min(1, Math.max(blink, S.burn * .45 * (1 - S.calm), S.happy * .25));
-        document.querySelectorAll(".lid").forEach((l) => l.setAttribute("transform", `translate(0 ${(-34 * (1 - lid)).toFixed(1)}) scale(1 ${Math.max(lid, .001).toFixed(3)})`));
-        document.querySelectorAll(".pup").forEach((p) => p.setAttribute("transform", `translate(${(Math.sin(t * .8) * 3).toFixed(1)} ${(S.burn * 2).toFixed(1)}) scale(${(1 - .25 * S.burn * (1 - S.calm)).toFixed(2)})`));
-        const ang = (S.burn * (1 - S.calm)) * 16 - S.happy * 6;
-        $("#bL").setAttribute("transform", `rotate(${-ang} 498 569) translate(0 ${(-S.burn * 10).toFixed(1)})`); $("#bR").setAttribute("transform", `rotate(${ang} 583 569) translate(0 ${(-S.burn * 10).toFixed(1)})`);
+        const hr = Math.sin(t * 22) * 14 * S.shake + Math.sin(t * 15) * 10 * S.no + Math.sin(t * 1.1) * 2 + env * Math.sin(t * 3.3) * 2.2
+                   + open * 2 * (1 - S.override) - 8 * S.back + 3 * S.think;
+        const hy = open * 3 * (1 - S.override) - 10 * S.back + 6 * S.gulp + 12 * S.nod - 5 * acc;
+        const H = new DOMMatrix().translate(540, 760).rotate(hr).translate(-540, -760).translate(0, hy);
+        $("#head").setAttribute("transform", mat(H));
+        const mouthW = W(P_(H.transformPoint({ x: 540, y: 708 })));
+        // mouth
         const heat = S.burn * (1 - S.calm);
+        let shape = ls;
+        if (S.override > .5) shape = OV[Math.round(S.ovShape)];
+        else if (ls === "X") shape = heat > .5 ? (Math.sin(t * 7) > 0 ? "E" : "B") : S.happy > .5 ? "smile" : "X";
+        Object.entries(shapes).forEach(([k, m]) => m.setAttribute("opacity", k === shape ? 1 : 0));
+        $("#chkL").setAttribute("opacity", (S.cheek * .9).toFixed(2)); $("#chkR").setAttribute("opacity", (S.cheek * .9).toFixed(2));
+        $("#chkL").setAttribute("transform", `translate(472 688) scale(${(1 + .25 * S.cheek).toFixed(3)}) translate(-472 -688)`);
+        $("#chkR").setAttribute("transform", `translate(608 688) scale(${(1 + .25 * S.cheek).toFixed(3)}) translate(-608 -688)`);
+        $("#adam").setAttribute("transform", `translate(0 ${(-10 * S.gulp).toFixed(1)})`);
+        $("#must").setAttribute("opacity", S.must.toFixed(2));
+        // eyes: look target + small saccades, blinks, shock, squint
+        const k = Math.floor(t * 1.6), sx = (((k * 0.618) % 1) - .5) * 5, sy = (((k * 0.414) % 1) - .5) * 3;
+        const lid = Math.min(1, Math.max(blinkAt(t), heat * .45 * (1 - S.shock), S.happy * .25, S.back * .5));
+        document.querySelectorAll(".lid").forEach((l) => l.setAttribute("transform", `translate(0 ${(-34 * (1 - lid)).toFixed(1)}) scale(1 ${Math.max(lid, .001).toFixed(3)})`));
+        document.querySelectorAll(".pup").forEach((p) => p.setAttribute("transform", `translate(${(S.lx * 9 + sx).toFixed(1)} ${(S.ly * 8 + sy + heat * 2).toFixed(1)}) scale(${(1 - .3 * S.shock - .15 * heat).toFixed(2)})`));
+        const es = (1 + .28 * S.shock).toFixed(3); $("#eL").setAttribute("transform", `scale(${es})`); $("#eR").setAttribute("transform", `scale(${es})`);
+        const ang = heat * 16 - S.happy * 6;
+        const up = -S.burn * 8 - S.shock * 14 - acc * 9;
+        $("#bL").setAttribute("transform", `rotate(${-ang} 498 569) translate(0 ${(up - S.think * 8).toFixed(1)})`);
+        $("#bR").setAttribute("transform", `rotate(${ang} 583 569) translate(0 ${up.toFixed(1)})`);
         $("#redface").setAttribute("opacity", (.45 * heat).toFixed(2));
         $("#tearL").setAttribute("opacity", (S.tears * (1 - S.calm)).toFixed(2)); $("#tearR").setAttribute("opacity", (S.tears * (1 - S.calm)).toFixed(2));
-        flames.forEach((f, i) => { const k = S.fire * (1 - S.calm); f.setAttribute("opacity", Math.min(1, k * 1.2).toFixed(2));
-          f.setAttribute("transform", `translate(${540 + [-55, 0, 55][i]} 470) scale(${(k * (1 + .12 * Math.sin(t * 17 + i))).toFixed(3)} ${(k * (1 + .22 * Math.sin(t * 13 + i * 2))).toFixed(3)}) translate(${-(540 + [-55, 0, 55][i])} -470)`); });
-        puffs.forEach((p) => { const k = (t * 1.3 + p.i / 3) % 1, on = S.steam * (1 - S.calm);
-          p.c.setAttribute("cx", (540 + p.sx * (130 + k * 90)).toFixed(1)); p.c.setAttribute("cy", (630 - k * 70).toFixed(1));
-          p.c.setAttribute("r", (10 + k * 26).toFixed(1)); p.c.setAttribute("opacity", (on * .8 * (1 - k)).toFixed(2)); });
-        drops.forEach((d) => { const k = (t * .6 + d.i * .21) % 1; d.p.setAttribute("transform", `translate(${d.x} ${(d.y + k * 90).toFixed(1)})`);
-          d.p.setAttribute("opacity", (S.sweat * (1 - S.calm * .8) * (1 - k * .6)).toFixed(2)); });
-        // arms
-        const lT = S.lFan > 0 ? [P.fanL[0] + Math.sin(t * 16) * 45 * S.lFan, P.fanL[1]] : P.restL;
-        let lt = L2p(P.restL, lT, Math.max(S.lFan, 0));
-        lt = L2p(lt, P.tipL, S.lTip); lt = L2p(lt, P.thumbL, S.lThumb);
-        const hl = solve(AL, lt[0] + sway, lt[1] - S.jump * 40);
-        AL.thumb.setAttribute("d", S.lTip > .3 || S.lThumb > .3 ? `M${hl[0].toFixed(1)},${(hl[1] - 10).toFixed(1)} L${hl[0].toFixed(1)},${(hl[1] - 58).toFixed(1)}` : "");
-        const pick = S.holdM > 0 || S.rX >= 2 ? P.milk : S.holdW > 0 || S.rX >= 1 ? P.water : P.counter;
-        const toM = S.holdW > 0 || S.holdM > 0 ? P.drinkR : P.mouthR;
-        let rt = L2p(P.restR, pick, S.rR); rt = L2p(rt, toM, S.rToMouth);
-        const hr2 = solve(AR, rt[0] + sway, rt[1] - S.jump * 40);
-        AR.thumb.setAttribute("d", "");
-        // props
+        flames.forEach((f, i) => { const kk = S.fire * (1 - S.calm); f.setAttribute("opacity", Math.min(1, kk * 1.2).toFixed(2));
+          f.setAttribute("transform", `translate(${540 + [-55, 0, 55][i]} 470) scale(${(kk * (1 + .12 * Math.sin(t * 17 + i))).toFixed(3)} ${(kk * (1 + .22 * Math.sin(t * 13 + i * 2))).toFixed(3)}) translate(${-(540 + [-55, 0, 55][i])} -470)`); });
+        puffs.forEach((p) => { const kk = (t * 1.3 + p.i / 3) % 1, on = S.steam * (1 - S.calm);
+          p.c.setAttribute("cx", (540 + p.sx * (130 + kk * 90)).toFixed(1)); p.c.setAttribute("cy", (630 - kk * 70).toFixed(1));
+          p.c.setAttribute("r", (10 + kk * 26).toFixed(1)); p.c.setAttribute("opacity", (on * .8 * (1 - kk)).toFixed(2)); });
+        drops.forEach((d) => { const kk = (t * .6 + d.i * .21) % 1; d.p.setAttribute("transform", `translate(${d.x} ${(d.y + kk * 90).toFixed(1)})`);
+          d.p.setAttribute("opacity", (S.sweat * (1 - S.calm * .8) * (1 - kk * .6)).toFixed(2)); });
+        // ---- left arm: talking gestures when free, then poses ----
+        const busyL = clamp(Math.max(S.lTip, S.lFan, S.lThumb, S.lShock, S.lPoint, S.lChin, S.lWipe));
+        const g = env * (1 - busyL) * S.talk;
+        let lt = L2p(P.restL, [440 + 26 * Math.sin(t * 2.6), 975 - 38 * Math.sin(t * 3.7 + 1)], g);   // open-palm talking beats
+        lt = L2p(lt, P.shockL, S.lShock); lt = L2p(lt, P.tipL, S.lTip);
+        lt = L2p(lt, [P.fanL[0] + Math.sin(t * 16) * 45, P.fanL[1]], S.lFan);
+        lt = L2p(lt, P.pointL, S.lPoint); lt = L2p(lt, P.chinL, S.lChin);
+        lt = L2p(lt, [470 + 150 * S.wipeX, 730], S.lWipe); lt = L2p(lt, P.thumbL, S.lThumb);
+        const hl = solve(AL, lt[0], lt[1]);
+        AL.hand.setAttribute("cx", hl[0].toFixed(1)); AL.hand.setAttribute("cy", hl[1].toFixed(1));
+        const fin = S.lPoint > .5 ? [-34, -40] : (S.lTip > .3 || S.lThumb > .3) ? [0, -52] : null;
+        AL.fin.setAttribute("d", fin ? `M${hl[0].toFixed(1)},${(hl[1] - 8).toFixed(1)} l${fin[0]},${fin[1]}` : "");
+        // ---- right arm: chilli / glasses / talking ----
+        const holdG = S.holdW > .5 ? "water" : S.holdM > .5 ? "milk" : null;
+        const gAng = holdG ? -(22 * S.rToMouth + 58 * S.tilt) : 0;
+        const chA = -12 + 20 * S.rToMouth;
+        const home = S.rX >= 2 ? P.milk : S.rX >= 1 ? P.water : null;
+        const pickW = home ? add(add(home, GRIP), [0, -80 * S.lift]) : P.plateW;
+        const mouthT = (S.rX >= 1) ? add(add(mouthW, [6, 2]), sub(rot(GRIP, gAng), rot([-34, -60], gAng)))
+                                   : sub(add(mouthW, [10, 0]), rot([-96, 4], chA));
+        const freeR = (1 - clamp(S.rR)) * S.talk * env;
+        let rt = L2p(P.restR, [650 + 20 * Math.sin(t * 2.2 + 2), 990 - 30 * Math.sin(t * 3.1)], freeR * .8);
+        rt = L2p(rt, Lc(pickW), S.rR); rt = L2p(rt, P.showR, S.show); rt = L2p(rt, Lc(mouthT), S.rToMouth);
+        const hrL = solve(AR, rt[0], rt[1]); const hW = W(hrL);
+        AR.hand.setAttribute("cx", hW[0].toFixed(1)); AR.hand.setAttribute("cy", hW[1].toFixed(1)); AR.fin.setAttribute("d", "");
+        // props follow the hand
         const ch = $("#heldChilli"); ch.setAttribute("opacity", S.holdChilli);
-        ch.setAttribute("transform", `translate(${hr2[0].toFixed(1)} ${hr2[1].toFixed(1)}) rotate(${(-12 + 20 * S.rToMouth).toFixed(1)}) scale(${(1 - .45 * S.bitten).toFixed(3)} 1)`);
-        $("#plateChillies").setAttribute("opacity", 1);
-        const glass = (id, hold, lvl, home, liq) => { const g = $("#" + id);
-          if (hold > .5) g.setAttribute("transform", `translate(${(hr2[0] + 10).toFixed(1)} ${(hr2[1] - 30).toFixed(1)}) rotate(${(-62 * S.tilt).toFixed(1)})`);
-          else g.setAttribute("transform", `translate(${home[0]} ${home[1]})`);
-          $(liq).setAttribute("y", (60 - 100 * lvl).toFixed(1)); };
-        glass("water", S.holdW, S.lvlW, [830, 1050], "#wLiq"); glass("milk", S.holdM, S.lvlM, [925, 1050], "#mLiq");
-        // explanation bubble
+        ch.setAttribute("transform", `translate(${hW[0].toFixed(1)} ${hW[1].toFixed(1)}) rotate(${chA.toFixed(1)})`);
+        $("#chTip").setAttribute("opacity", (1 - S.bitten).toFixed(2)); $("#chBite").setAttribute("opacity", S.bitten.toFixed(2));
+        $("#plateTop").setAttribute("opacity", (1 - S.holdChilli).toFixed(2));
+        crumbs.forEach((c) => { const kk = S.crumb; const on = kk > 0 && kk < 1;
+          c.e.setAttribute("cx", (mouthW[0] + c.vx * 70 * kk).toFixed(1)); c.e.setAttribute("cy", (mouthW[1] - 30 * c.vy * kk + 220 * kk * kk).toFixed(1));
+          c.e.setAttribute("opacity", on ? (1 - kk).toFixed(2) : 0); });
+        const glass = (id, hold, lvl, hm, liq) => { const gEl = $("#" + id);
+          const a = hold > .5 ? gAng : 0; const G = hold > .5 ? sub(hW, rot(GRIP, a)) : hm;
+          gEl.setAttribute("transform", `translate(${G[0].toFixed(1)} ${G[1].toFixed(1)}) rotate(${a.toFixed(1)})`);
+          $(liq + "G").setAttribute("transform", `rotate(${(-a).toFixed(1)})`);
+          const surf = 60 - 112 * lvl - (lvl > .04 ? 38 * S.tilt * (hold > .5 ? 1 : 0) : 0);
+          $(liq).setAttribute("y", surf.toFixed(1)); $(liq).setAttribute("opacity", lvl > .02 ? .9 : 0); };
+        glass("water", S.holdW, S.lvlW, P.water, "#wLiq"); glass("milk", S.holdM, S.lvlM, P.milk, "#mLiq");
+        // ---- explanation bubble (tongue close-up) ----
         $("#bubble").setAttribute("opacity", S.bub.toFixed(2));
         $("#bubble").setAttribute("transform", `translate(250 470) scale(${(.6 + .4 * S.bub).toFixed(3)}) translate(-250 -470)`);
-        gates.forEach((g, i) => { const open = 1 - S.carry; g.l.setAttribute("transform", `rotate(${(-28 * open).toFixed(1)} -16 6)`); g.r.setAttribute("transform", `rotate(${(28 * open).toFixed(1)} 16 6)`);
-          const c = S.carry > .5 ? "#7b5cff" : "#ff3b30"; g.l.setAttribute("fill", c); g.r.setAttribute("fill", c); });
-        mols.forEach((m, i) => { const k = Math.min(1, Math.max(0, S.carry * 1.4 - i * .2));
-          m.setAttribute("transform", `translate(${(GX[i] + k * 160).toFixed(1)} ${(515 - k * 220 + Math.sin(t * 9 + i) * 4 * S.wash).toFixed(1)}) rotate(${(t * 40 * S.wash + k * 120).toFixed(1)})`);
-          m.setAttribute("opacity", (1 - Math.max(0, k - .8) * 5).toFixed(2));
-          const p = pr[i]; p.setAttribute("opacity", Math.min(1, S.carry * 3 - i * .4) > 0 ? Math.min(1, S.carry * 3 - i * .4).toFixed(2) : 0);
-          p.setAttribute("transform", `translate(${(GX[i] + 2 + k * 160).toFixed(1)} ${(488 - k * 220).toFixed(1)})`); });
-        wd.forEach((c, i) => { const k = (t * 1.1 + i / 12) % 1; const on = S.wash;
-          c.setAttribute("cx", (90 + (i * 37) % 320 + k * 60).toFixed(1)); c.setAttribute("cy", (300 + k * 260 - (k > .8 ? (k - .8) * 300 : 0)).toFixed(1));
-          c.setAttribute("opacity", (on * .9 * (k < .85 ? 1 : (1 - k) * 6)).toFixed(2)); });
+        gates.forEach((gg, i) => { const o = 1 - S.carry; gg.l.setAttribute("transform", `rotate(${(-28 * o).toFixed(1)} -16 6)`); gg.r.setAttribute("transform", `rotate(${(28 * o).toFixed(1)} 16 6)`);
+          const c = S.carry > .6 ? "#35b779" : "#ff3b30"; gg.l.setAttribute("fill", c); gg.r.setAttribute("fill", c);
+          sigs[i].setAttribute("opacity", ((1 - S.carry) * (.5 + .5 * Math.sin(t * 9 - i * 1.7)) * S.bub).toFixed(2)); });
+        mols.forEach((m, i) => { const kk = clamp(S.carry * 1.4 - i * .2);
+          m.setAttribute("transform", `translate(${(GX[i] + kk * 160).toFixed(1)} ${(515 - kk * 220 + Math.sin(t * 9 + i) * 4 * S.wash).toFixed(1)}) rotate(${(t * 40 * S.wash + kk * 120).toFixed(1)})`);
+          m.setAttribute("opacity", (1 - Math.max(0, kk - .8) * 5).toFixed(2));
+          const p = pr[i], po = clamp(S.carry * 3 - i * .4); p.setAttribute("opacity", po.toFixed(2));
+          p.setAttribute("transform", `translate(${(GX[i] + 2 + kk * 160 + Math.sin(t * 2 + i) * 6).toFixed(1)} ${(488 - kk * 220 + Math.cos(t * 2.4 + i) * 6).toFixed(1)})`); });
+        wd.forEach((c, i) => { const kk = (t * 1.1 + i / 12) % 1;
+          c.setAttribute("cx", (90 + (i * 37) % 320 + kk * 60).toFixed(1)); c.setAttribute("cy", (300 + kk * 260 - (kk > .8 ? (kk - .8) * 300 : 0)).toFixed(1));
+          c.setAttribute("opacity", (S.wash * .9 * (kk < .85 ? 1 : (1 - kk) * 6)).toFixed(2)); });
         $("#bulb").setAttribute("opacity", S.bulb.toFixed(2));
         $("#bulb").setAttribute("transform", `translate(330 ${(560 - 8 * Math.sin(t * 5)).toFixed(1)}) scale(${(.5 + .5 * S.bulb).toFixed(3)})`);
+        $("#credit").style.opacity = S.credit.toFixed(2);
       }
 
-      // ---- actions -> timeline ----
+      // ---- actions -> timeline (times and gulp/chew moments come from the narration analysis) ----
       const tl = gsap.timeline({ paused: true, onUpdate: apply });
       tl.to(S, { t: D, duration: D, ease: "none" }, 0);
       const pop = (k, t) => labEls[k] && tl.fromTo(labEls[k], { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .35, ease: "back.out(2.5)" }, t);
       const hide = (k, t) => labEls[k] && tl.to(labEls[k], { opacity: 0, duration: .25 }, t);
+      const ov = (i, t) => tl.set(S, { override: 1, ovShape: i }, t);
+      const gulp = (t) => tl.to(S, { gulp: 1, cheek: .8, duration: .13, ease: "power2.out" }, t).to(S, { gulp: 0, cheek: .3, duration: .2, ease: "power2.in" }, t + .13);
       const A = {
-        tip: (t) => tl.to(S, { lTip: 1, bulb: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { lTip: 0, bulb: 0, duration: .35 }, t + 1.1),
-        bite: (t) => tl.to(S, { rR: 1, duration: .4, ease: "power2.inOut" }, t - .75).set(S, { holdChilli: 1 }, t - .38)
-                      .to(S, { rToMouth: 1, duration: .35, ease: "power2.inOut" }, t - .35)
-                      .set(S, { override: 1, ovShape: 1 }, t - .12).set(S, { ovShape: 5, bitten: 1 }, t + .02)
-                      .to(S, { cam: 1, duration: .5, ease: "power2.out" }, t),
-        burn: (t) => tl.set(S, { override: 1, ovShape: 1 }, t).to(S, { burn: 1, fire: 1, steam: 1, tears: 1, duration: .35, ease: "back.out(2)" }, t)
-                       .to(S, { jump: 1, duration: .14, yoyo: true, repeat: 1, ease: "power2.out" }, t)
-                       .to(S, { rToMouth: 0, rR: 0, duration: .45 }, t + .2).set(S, { holdChilli: 0 }, t + .6).set(S, { override: 0 }, t + .55),
-        grabWater: (t) => tl.set(S, { rX: 1 }, t).to(S, { rR: 1, duration: .35, ease: "power2.inOut" }, t).set(S, { holdW: 1 }, t + .35),
-        grabMilk: (t) => tl.set(S, { rX: 2 }, t).to(S, { rR: 1, duration: .35, ease: "power2.inOut" }, t).set(S, { holdM: 1 }, t + .35),
-        drinkW: (t) => tl.to(S, { rToMouth: 1, duration: .35 }, t).set(S, { override: 1, ovShape: 2 }, t + .3).to(S, { tilt: 1, duration: .25 }, t + .3)
-                         .to(S, { lvlW: .25, duration: .8, ease: "none" }, t + .5).to(S, { tilt: 0, duration: .2 }, t + 1.3)
-                         .to(S, { rToMouth: 0, rR: 0, duration: .35 }, t + 1.45).set(S, { holdW: 0, override: 0 }, t + 1.8),
-        drinkM: (t) => tl.to(S, { rToMouth: 1, duration: .35 }, t).set(S, { override: 1, ovShape: 2 }, t + .3).to(S, { tilt: 1, duration: .25 }, t + .3)
-                         .to(S, { lvlM: .2, duration: .8, ease: "none" }, t + .5).to(S, { tilt: 0, duration: .2 }, t + 1.3)
-                         .to(S, { rToMouth: 0, rR: 0, duration: .35 }, t + 1.45).set(S, { holdM: 0, override: 0 }, t + 1.8),
-        stillHot: (t) => tl.to(S, { fire: 1.35, steam: 1.2, sweat: 1, duration: .35 }, t).to(S, { shake: 1, duration: .15 }, t).to(S, { shake: 0, duration: .25 }, t + .8),
-        fan: (t) => tl.to(S, { lFan: 1, duration: .3 }, t).to(S, { lFan: 0, duration: .3 }, t + 1.6),
+        look: (t, a) => tl.to(S, { lx: a.x || 0, ly: a.y || 0, duration: a.dur || .25, ease: "power2.out" }, t),
+        tip: (t, a) => tl.to(S, { lTip: 1, bulb: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { lTip: 0, bulb: 0, duration: .35 }, t + (a.dur || 1.1)),
+        // reach the plate, lift the chilli to the mouth, open wide, chomp, chew, put it back, swallow
+        bite: (t, a) => { const chew = a.chew || [], sw = a.swallow || t + 1;
+          tl.to(S, { lx: .8, ly: .7, duration: .3 }, t - 1.35).set(S, { rX: 0 }, t - 1.3).to(S, { rR: 1, lean: 1, duration: .45, ease: "power2.inOut" }, t - 1.3)
+            .set(S, { holdChilli: 1 }, t - .85).to(S, { rToMouth: 1, lean: 0, duration: .5, ease: "power2.inOut" }, t - .85)
+            .to(S, { lx: -.2, ly: .9, duration: .3 }, t - .8).to(S, { cam: 1, duration: .8, ease: "power2.inOut" }, t - .9);
+          ov(1, t - .3); tl.set(S, { ovShape: 5, bitten: 1 }, t).to(S, { crumb: 1, duration: .7, ease: "none" }, t).set(S, { crumb: 0 }, t + .72)
+            .to(S, { jump: .25, duration: .08, yoyo: true, repeat: 1 }, t);
+          chew.forEach((c, i) => tl.set(S, { ovShape: i % 2 ? 5 : 7 }, c).to(S, { cheek: 1, duration: .1 }, c).to(S, { cheek: .4, duration: .12 }, c + .12));
+          tl.to(S, { rToMouth: 0, duration: .45, ease: "power2.inOut" }, t + .2).set(S, { holdChilli: 0 }, t + .66)
+            .to(S, { rR: 0, duration: .4, ease: "power2.inOut" }, t + .66).to(S, { lx: 0, ly: 0, duration: .3 }, t + .5);
+          gulp(sw); tl.set(S, { ovShape: 5 }, sw).set(S, { override: 0, cheek: 0 }, sw + .3); },
+        burn: (t) => tl.to(S, { shock: 1, lShock: 1, duration: .15, ease: "power3.out" }, t).to(S, { jump: 1, duration: .14, yoyo: true, repeat: 1, ease: "power2.out" }, t)
+                       .to(S, { burn: 1, fire: 1, steam: 1, tears: 1, duration: .6, ease: "power2.out" }, t + .05)
+                       .to(S, { shake: 1, duration: .1 }, t + .1).to(S, { shake: 0, duration: .3 }, t + .6)
+                       .to(S, { shock: .25, lShock: 0, duration: .4 }, t + .75).to(S, { cam: .45, duration: .8, ease: "power2.inOut" }, t + .6),
+        grab: (t, a) => { const w = a.which === "milk" ? 2 : 1;
+          tl.set(S, { rX: w }, t).to(S, { lx: .9, ly: .8, duration: .25 }, t).to(S, { rR: 1, lean: 1, duration: .45, ease: "power2.inOut" }, t)
+            .set(S, w === 2 ? { holdM: 1 } : { holdW: 1 }, t + .45).to(S, { lift: 1, lean: .2, duration: .35, ease: "power2.out" }, t + .45)
+            .to(S, { lx: .3, ly: .3, duration: .3 }, t + .6); },
+        show: (t, a) => tl.to(S, { show: 1, lift: 0, duration: .4, ease: "back.out(1.6)" }, t).to(S, { lx: 0, ly: 0, duration: .3 }, t),
+        // raise, tilt the head back, tilt the glass more and more, gulps, lower, put the empty glass down
+        drink: (t, a) => { const dur = a.dur || 1.8, w = a.which === "milk" ? "lvlM" : "lvlW";
+          tl.to(S, { rToMouth: 1, show: 0, lift: 0, duration: .45, ease: "power2.inOut" }, t).to(S, { cam: 1, duration: .6, ease: "power2.inOut" }, t)
+            .to(S, { back: 1, lx: 0, ly: -.6, duration: .35 }, t + .3).to(S, { tilt: 1, duration: dur - .95, ease: "power1.in" }, t + .4)
+            .to(S, { [w]: .05, duration: dur - 1.0, ease: "none" }, t + .45);
+          ov(2, t + .35); (a.gulps || []).forEach(gulp);
+          tl.to(S, { rToMouth: 0, tilt: 0, back: 0, ly: 0, duration: .45, ease: "power2.inOut" }, t + dur - .5)
+            .set(S, { ovShape: 1 }, t + dur - .45).set(S, { override: 0 }, t + dur - .1)
+            .set(S, a.which === "milk" ? { holdM: 0 } : { holdW: 0 }, t + dur - .05).to(S, { rR: 0, lean: 0, duration: .4 }, t + dur - .05)
+            .to(S, { cam: .3, duration: .7, ease: "power2.inOut" }, t + dur - .3);
+          if (a.which === "milk") tl.to(S, { must: 1, duration: .2 }, t + dur - .45); },
+        stillHot: (t) => tl.to(S, { fire: 1.35, steam: 1.2, sweat: 1, shock: .5, duration: .35 }, t).to(S, { shake: 1, duration: .15 }, t).to(S, { shake: 0, shock: 0, duration: .3 }, t + .7),
+        fan: (t, a) => tl.to(S, { lFan: 1, duration: .3 }, t).to(S, { lFan: 0, duration: .3 }, t + (a.dur || 1.6)),
         sweat: (t) => tl.to(S, { sweat: 1, duration: .4 }, t),
-        calm: (t) => tl.to(S, { calm: 1, duration: 1, ease: "power2.out" }, t).to(S, { cam: 0, duration: .9, ease: "power2.inOut" }, t + .3).to(S, { happy: 1, duration: .4 }, t + .5),
-        thumb: (t) => tl.to(S, { lThumb: 1, duration: .35, ease: "back.out(2)" }, t),
+        no: (t) => tl.to(S, { no: 1, duration: .15 }, t).to(S, { no: 0, duration: .25 }, t + .7),
+        nod: (t) => tl.to(S, { nod: 1, duration: .16, yoyo: true, repeat: 3, ease: "sine.inOut" }, t),
+        point: (t, a) => tl.to(S, { lPoint: 1, lx: -.8, ly: -.6, duration: .35, ease: "back.out(1.6)" }, t).to(S, { lPoint: 0, lx: 0, ly: 0, duration: .35 }, t + (a.dur || 1.2)),
+        think: (t, a) => tl.to(S, { lChin: 1, think: 1, lx: -.5, ly: -.8, duration: .35 }, t).to(S, { lChin: 0, think: 0, lx: 0, ly: 0, duration: .35 }, t + (a.dur || 1.2)),
+        wipe: (t) => tl.to(S, { lWipe: 1, wipeX: 0, duration: .25 }, t).to(S, { wipeX: 1, duration: .35, ease: "power1.inOut" }, t + .25)
+                       .to(S, { must: 0, duration: .25 }, t + .3).to(S, { lWipe: 0, duration: .3 }, t + .62),
+        calm: (t, a) => tl.to(S, { calm: 1, duration: a.dur || 1.2, ease: "power2.out" }, t).to(S, { cam: 0, duration: .9, ease: "power2.inOut" }, t + .2).to(S, { happy: 1, duration: .4 }, t + (a.dur || 1.2) * .7),
+        thumb: (t) => tl.to(S, { lThumb: 1, happy: 1, duration: .35, ease: "back.out(2)" }, t).to(S, { jump: .35, duration: .16, yoyo: true, repeat: 1 }, t + .1),
         bubbleOn: (t) => tl.to(S, { bub: 1, duration: .4, ease: "back.out(1.8)" }, t),
         bubbleOff: (t) => tl.to(S, { bub: 0, duration: .3 }, t),
-        wash: (t) => tl.to(S, { wash: 1, duration: .3 }, t).to(S, { wash: 0, duration: .3 }, t + 2.2),
-        carry: (t) => tl.to(S, { carry: 1, duration: 2.2, ease: "power1.inOut" }, t),
+        wash: (t, a) => tl.to(S, { wash: 1, duration: .3 }, t).to(S, { wash: 0, duration: .3 }, t + (a.dur || 2.2)),
+        carry: (t, a) => tl.to(S, { carry: 1, duration: a.dur || 2.2, ease: "power1.inOut" }, t),
+        credit: (t) => tl.to(S, { credit: 1, duration: .4 }, t),
       };
       ACT.forEach((a) => { const [k, arg] = a.do.split(":");
-        if (k === "label") pop(arg, a.t); else if (k === "unlabel") hide(arg, a.t); else if (A[k]) A[k](a.t); });
+        if (k === "label") pop(arg, a.t); else if (k === "unlabel") hide(arg, a.t); else if (A[k]) A[k](a.t, a); });
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;
       tl.seek(0); apply();
