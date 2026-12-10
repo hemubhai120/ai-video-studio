@@ -1,0 +1,104 @@
+<!doctype html>
+<!--
+  HKstories · HyperFrames template: fact-card  (Phase 2, Mode B)
+  One verified fact as a big value + label over a darkened, blurred background
+  image, with a small source line. Use for numbers and key facts in facts /
+  science / history videos. The source line must name where the fact comes from.
+
+  Rendered by scripts/hf_render.mjs (fills __W__ / __H__ / __DURATION__ / __RESOLUTION__).
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"kicker","type":"string","label":"Small label above (e.g. రహస్యం 1)","default":"నిజం"},
+  {"id":"value","type":"string","label":"Big value","default":"3"},
+  {"id":"label","type":"string","label":"What the value means","default":"గుండెలు"},
+  {"id":"detail","type":"string","label":"One-line explanation","default":""},
+  {"id":"source","type":"string","label":"Source line","default":""},
+  {"id":"background","type":"string","label":"Background image","default":""},
+  {"id":"accent","type":"color","label":"Accent colour","default":"#4fd1ff"},
+  {"id":"ground","type":"color","label":"Background colour","default":"#03121f"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Regular.ttf"); font-weight: 400; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Regular.ttf"); font-weight: 400; }
+      :root { --accent: #4fd1ff; --ground: #03121f; --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+              font-family: "StudioLatin", "StudioSans", sans-serif; }
+      .clip { position: absolute; inset: 0; }
+      #bg { position: absolute; inset: -6%; background-size: cover; background-position: center;
+            filter: blur(6px) brightness(.55) saturate(1.1);
+            background-image: radial-gradient(ellipse at 50% 30%, #0b4a6e 0%, var(--ground) 75%); }
+      #shade { position: absolute; inset: 0;
+               background: radial-gradient(ellipse at center, rgba(0,0,0,.05) 20%, rgba(0,0,0,.7) 100%); }
+      /* top-anchored so the card never collides with burned-in subtitles in the lower third */
+      #stack { position: absolute; left: 0; right: 0; top: 19%; display: flex; flex-direction: column; align-items: center;
+               text-align: center; padding: 0 calc(var(--u) * 9); gap: calc(var(--u) * 2.6); }
+      @media (min-aspect-ratio: 1/1) { #stack { top: 9%; } }
+      #kicker { color: var(--accent); font-size: calc(var(--u) * 4.4); font-weight: 700; opacity: 0;
+                padding: calc(var(--u) * .8) calc(var(--u) * 3); border: calc(var(--u) * .35) solid var(--accent);
+                border-radius: 99px; }
+      #value { color: #ffffff; font-size: calc(var(--u) * 30); line-height: 1.05; font-weight: 700; opacity: 0; white-space: nowrap;
+               text-shadow: 0 0 calc(var(--u) * 5) var(--accent); }
+      #value.long { font-size: calc(var(--u) * 17); }
+      #label { color: #ffffff; font-size: calc(var(--u) * 9); font-weight: 700; line-height: 1.35; opacity: 0; }
+      #rule { width: calc(var(--u) * 40); height: calc(var(--u) * .5); border-radius: 99px;
+              background: linear-gradient(90deg, transparent, var(--accent), transparent); transform: scaleX(0); }
+      #detail { color: #dff6ff; font-size: calc(var(--u) * 4.8); max-width: calc(var(--u) * 82); font-weight: 400; line-height: 1.5; opacity: 0; }
+      #source { position: absolute; left: 0; right: 0; top: 11%; text-align: center; color: rgba(223,246,255,.75);
+                font-size: calc(var(--u) * 3.2); font-weight: 400; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__"
+         data-width="__W__" data-height="__H__">
+      <div id="scene" class="clip">
+        <div id="bg"></div>
+        <div id="shade"></div>
+        <div id="stack">
+          <div id="kicker"></div>
+          <div id="value"></div>
+          <div id="label"></div>
+          <div id="rule"></div>
+          <div id="detail"></div>
+        </div>
+        <div id="source"></div>
+      </div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__;
+      const $ = (s) => document.querySelector(s);
+      document.documentElement.style.setProperty("--accent", v.accent);
+      document.documentElement.style.setProperty("--ground", v.ground);
+      $("#kicker").textContent = v.kicker;
+      $("#value").textContent = v.value;
+      $("#label").textContent = v.label;
+      $("#detail").textContent = v.detail;
+      $("#source").textContent = v.source;
+      if (!v.kicker) $("#kicker").style.display = "none";
+      if ([...v.value].length > 3) $("#value").classList.add("long");
+      if (v.background) $("#bg").style.backgroundImage = `url("${v.background}")`;
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bg", { scale: 1.0 }, { scale: 1.1, duration: D, ease: "none" }, 0)
+        .fromTo("#kicker", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.2)
+        .fromTo("#value", { opacity: 0, scale: 0.6, filter: "blur(16px)" },
+                { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.9, ease: "back.out(1.6)" }, 0.4)
+        .fromTo("#label", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.9)
+        .fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "power2.inOut" }, 1.2)
+        .fromTo("#detail", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 1.5)
+        .fromTo("#source", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power1.out" }, 1.8)
+        .to("#stack", { opacity: 0, duration: 0.5, ease: "power2.in" }, Math.max(D - 0.5, 2.5));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

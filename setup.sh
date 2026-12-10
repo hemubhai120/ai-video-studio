@@ -69,7 +69,7 @@ if ! python3 -c "import torch" 2>/dev/null; then
     && ok "torch (CPU wheel)" \
     || { warn "CPU wheel index unreachable; using default PyPI torch (larger download)"; pip3 install -q torch; }
 fi
-pip3 install -q -r requirements.txt && ok "pip requirements installed"
+pip3 install -q -r requirements.txt -r requirements-studio.txt && ok "pip requirements installed (Phase 1 + studio)"
 
 say "Node packages (hyperframes, gsap)"
 if [[ -f package-lock.json ]]; then npm ci --no-audit --no-fund --silent; else npm install --no-audit --no-fund --silent; fi

@@ -2,7 +2,7 @@
 /**
  * Render a HyperFrames template (templates/hyperframes/<name>) to MP4.
  *
- * Copies the template into output/.hf/<name>-<format>/, fills the size and
+ * Copies the template into output/.hf/<name>-<format>/ (or $HKSTORIES_HF_BUILD_ROOT), fills the size and
  * duration placeholders, vendors GSAP + Noto fonts (so renders work offline and
  * deterministically), copies any background image into the build, then runs
  * `hyperframes lint` and `hyperframes render --variables-file`.
@@ -69,7 +69,9 @@ export function buildProject(template, { format = "youtube", duration = 6, vars 
   const fmt = FORMATS[format];
   if (!fmt) throw new Error(`unknown format ${format}`);
   const [w, h, res] = fmt;
-  const build = join(ROOT, "output", ".hf", `${template}-${format}`);
+  // HKSTORIES_HF_BUILD_ROOT: set by `studio job` so a job's card builds stay inside the job folder
+  // (and HyperFrames' render history for them can be removed with the job). Unset = unchanged.
+  const build = join(process.env.HKSTORIES_HF_BUILD_ROOT || join(ROOT, "output", ".hf"), `${template}-${format}`);
   rmSync(build, { recursive: true, force: true });
   mkdirSync(join(build, "fonts"), { recursive: true });
   mkdirSync(join(build, "assets"), { recursive: true });
@@ -80,6 +82,10 @@ export function buildProject(template, { format = "youtube", duration = 6, vars 
     .replaceAll("__RESOLUTION__", res).replaceAll("__DURATION__", String(duration));
   writeFileSync(join(build, "index.html"), html);
   cpSync(join(ROOT, "node_modules", "gsap", "dist", "gsap.min.js"), join(build, "gsap.min.js"));
+  if (html.includes("three.module.js")) {           // Three.js (MIT) for 3D templates, vendored like GSAP
+    for (const f of ["three.module.js", "three.core.js"])
+      cpSync(join(ROOT, "node_modules", "three", "build", f), join(build, f));
+  }
   for (const f of FONT_FILES) {
     const p = join(ROOT, "assets", "fonts", f);
     if (existsSync(p)) cpSync(p, join(build, "fonts", f));
@@ -99,7 +105,27 @@ export function buildProject(template, { format = "youtube", duration = 6, vars 
   return build;
 }
 
-const HF = join(ROOT, "node_modules", ".bin", "hyperframes");
+// Run the CLI through node itself: node_modules/.bin/hyperframes is a .cmd shim on
+// Windows, which spawnSync cannot start without a shell.
+const HF_ENTRY = join(ROOT, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
+const HF = process.execPath;
+const hf = (args) => [HF_ENTRY, ...args];
+
+/** Selected hardware profile (config/profiles/<name>.json): env HKSTORIES_PROFILE,
+ * else "profile" in studio.local.json; {} when none (HyperFrames defaults). */
+function hardwareProfile() {
+  let name = (process.env.HKSTORIES_PROFILE || "").trim();
+  // "none" = no profile, ignoring studio.local.json (same as lib.studio.hardware_profile in Python)
+  if (name.toLowerCase() === "none") return {};
+  const local = join(ROOT, "studio.local.json");
+  // strip a UTF-8 BOM: Windows PowerShell 5.1 and Notepad may write one, and JSON.parse rejects it
+  const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
+  if (!name && existsSync(local)) name = (readJson(local).profile || "").trim();
+  if (!name) return {};
+  const f = join(ROOT, "config", "profiles", `${name}.json`);
+  if (!existsSync(f)) throw new Error(`Unknown hardware profile '${name}' (no ${f})`);
+  return readJson(f);
+}
 
 /** Prefer chrome-headless-shell: it supports HeadlessExperimental.beginFrame, so
  * HyperFrames captures frames deterministically instead of falling back to
@@ -107,12 +133,14 @@ const HF = join(ROOT, "node_modules", ".bin", "hyperframes");
 function browserEnv() {
   if (process.env.HYPERFRAMES_BROWSER_PATH) return {};
   const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, "/opt/pw-browsers",
-    join(process.env.HOME || "", ".cache", "ms-playwright")].filter(Boolean);
+    join(process.env.HOME || "", ".cache", "ms-playwright"),
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "ms-playwright")].filter(Boolean);
+  const exeName = process.platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
   for (const r of roots) {
     if (!existsSync(r)) continue;
     for (const d of readdirSync(r).filter((x) => x.startsWith("chromium_headless_shell")).sort().reverse()) {
       for (const sub of readdirSync(join(r, d))) {
-        const exe = join(r, d, sub, "chrome-headless-shell");
+        const exe = join(r, d, sub, exeName);
         if (existsSync(exe)) return { HYPERFRAMES_BROWSER_PATH: exe, PUPPETEER_EXECUTABLE_PATH: exe };
       }
     }
@@ -121,12 +149,15 @@ function browserEnv() {
 }
 
 export function render(build, output, quality = "delivery") {
-  sh(HF, ["lint", "."], { cwd: build });
+  sh(HF, hf(["lint", "."]), { cwd: build });
   const benv = browserEnv();
   console.error(`[hf] browser: ${benv.HYPERFRAMES_BROWSER_PATH || process.env.HYPERFRAMES_BROWSER_PATH || "hyperframes default (CHROME_PATH / bundled)"}`);
   const outAbs = resolve(ROOT, output);
   mkdirSync(dirname(outAbs), { recursive: true });
-  sh(HF, ["render", "-o", outAbs, "--fps", "30", "--quality", quality, "--variables-file", "variables.json", "--quiet"],
+  const workers = hardwareProfile().hyperframes_workers;
+  const extra = workers ? ["--workers", String(workers)] : [];
+  sh(HF, hf(["render", "-o", outAbs, "--fps", "30", "--quality", quality, "--variables-file", "variables.json",
+    "--quiet", ...extra]),
     { cwd: build, env: { ...process.env, ...benv, HYPERFRAMES_SKIP_SKILLS: "1" } });
   return outAbs;
 }
@@ -140,7 +171,18 @@ function main() {
   const vars = { ...(a.vars ? JSON.parse(readFileSync(a.vars, "utf8")) : {}), ...a.set };
   const build = buildProject(a.template, { format: a.format, duration: a.duration, vars });
   if (a.snapshot) {
-    sh(HF, ["snapshot", "--at", a.snapshot], { cwd: build, env: { ...process.env, ...browserEnv() } });
+    // `hyperframes snapshot` has no --variables-file: bake this build's values into the declared
+    // defaults so the stills show the real content (the render itself still passes variables.json).
+    const idx = join(build, "index.html");
+    const html = readFileSync(idx, "utf8");
+    const m = html.match(/data-composition-variables='([^']*)'/);
+    if (m) {
+      const decl = JSON.parse(m[1].replaceAll("&#39;", "'"));
+      for (const d of decl) if (d.id in vars) d.default = JSON.parse(readFileSync(join(build, "variables.json"), "utf8"))[d.id];
+      writeFileSync(idx, html.replace(m[0], `data-composition-variables='${JSON.stringify(decl).replaceAll("'", "&#39;")}'`));
+    }
+    sh(HF, hf(["snapshot", "--at", a.snapshot]), { cwd: build, env: { ...process.env, ...browserEnv() } });
+    writeFileSync(idx, html);
   }
   if (a.output) console.log(render(build, a.output, a.quality));
   else if (!a.snapshot) console.error(`[hf] built ${build} (pass -o out.mp4 to render)`);

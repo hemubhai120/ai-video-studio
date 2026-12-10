@@ -23,3 +23,12 @@ assets/audio/.*.raw.wav
 *.key
 credentials*.json
 *.bundle
+
+# HKstories data root (large media, models, renders) — lives OUTSIDE git.
+# Default location when HKSTORIES_DATA is not set; point HKSTORIES_DATA at an
+# external HDD / PC folder to move it. See docs/STORAGE.md.
+data/
+studio.local.json
+
+# Python virtual environment (setup_windows.ps1 creates .venv)
+.venv/

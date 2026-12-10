@@ -114,7 +114,7 @@ def hf_card(pr: Project, key: str) -> str | None:
            "--format", pr.format, "--duration", str(spec.get("duration", 4)), "--vars", str(vfile),
            "-o", str(out), "--quality", spec.get("quality", "delivery")]
     log(f"HyperFrames {key}: {' '.join(cmd[2:])}")
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode:
         raise SystemExit(f"HyperFrames {key} failed:\n{proc.stderr[-3000:]}")
     return str(out)
@@ -230,7 +230,7 @@ def produce(project_file: str, skip_intro: bool = False, draft: bool = False) ->
     final = str(pr.out / f"{pr.slug}.mp4")
     render_final.render(mixed, final, pr.format, cfg.get("fit", "cover"), ass,
                         pr.path(cfg.get("logo")), cfg.get("logo_pos", "br"),
-                        fade=float(cfg.get("fade", 0.5)), crf=28 if draft else None)
+                        logo_width=float(cfg.get("logo_width", 0.12)), fade=float(cfg.get("fade", 0.5)), crf=28 if draft else None)
 
     # 7. thumbnail
     thumb = None

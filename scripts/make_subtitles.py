@@ -32,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.studio import (AUDIO_ARGS, FINAL_VIDEO_ARGS, ROOT, TELUGU_FONT_FAMILY,  # noqa: E402
-                        log, probe, run, srt_time, subs_filter, write_json)
+                        cap_whisper_model, log, probe, run, srt_time, subs_filter, write_json)
 
 STYLES = {
     # name: (font size @1080 short side, margin_v, outline, alignment[2=bottom-center, 5=middle])
@@ -50,6 +50,7 @@ def transcribe(media: str, model_name: str, language: str | None, task: str,
                initial_prompt: str | None) -> dict:
     warnings.filterwarnings("ignore")
     import whisper  # lazy: torch import is slow
+    model_name = cap_whisper_model(model_name)
     log(f"loading whisper model '{model_name}' (cached in ~/.cache/whisper)")
     model = whisper.load_model(model_name, device="cpu")
     log(f"transcribing {media} (language={language or 'auto'}, task={task})")

@@ -99,6 +99,13 @@ python3 scripts/download_media.py URL --i-have-rights --license "CC-BY 4.0"
 - `title-card` — kicker, title (serif Telugu), accent rule, subtitle, background push-in.
 - `shloka-card` — ॐ symbol, verse lines (separate with `|`) revealed one by one, meaning.
 - `end-screen` — thanks, channel, subscribe pill, next-episode teaser.
+- Mode B explanatory animations (2D, synced to narration via `t0`/`speech`/`cues`):
+  `kinetic` (hook|tip|molecule|nobel|pepper|follow), `science-sensor` (heat|chilli|sweat),
+  `science-milk` (water|milk), `char3d` (3D full-body character in a kitchen, Three.js, procedural: eat|drink(water|milk)|sweat, X-ray brain + nerve signal), `map-route` (origin|route), `map-india` (state|city; layers from
+  `python3 -m studio.production.maps world|india OUT`). In a storyboard: `visual.source: "animation"`,
+  `template`, `vars`, `cues: {name: keyword in the narration}` (compile computes the times);
+  `"footage"` = licensed clip with `<clip>.source.json`; `"missing"` + `need` blocks the build
+  (never substitute a still for an action scene).
 
 Template rules: placeholders `__W__ __H__ __DURATION__ __RESOLUTION__` are filled
 by `hf_render.mjs`; everything else is a HyperFrames variable
@@ -155,3 +162,66 @@ subtitles/     standalone subtitle outputs (make_subtitles.py default)
 output/        renders (gitignored)
 docs/          PROJECT_FORMAT.md, WORKFLOWS.md, TOOLS_STATUS.md, samples/
 ```
+
+## 8. Phase 2 — Mode B prototype (facts & storytelling), zero additional cost
+
+Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
+`docs/STORAGE.md` (data root) and `docs/Z0_BENCHMARKS.md` (measured limits).
+
+- **Budget: ₹0.** No paid APIs/services/subscriptions/credits. Research, scripts,
+  storyboards and metadata are written by Claude interactively in this session,
+  following `studio/playbooks/*.md` — never via an API key.
+- Large files (projects, media, models, renders) live in the **data root**
+  (`HKSTORIES_DATA`, `studio.local.json`, default gitignored `data/`) — never commit them.
+- Pipeline: `python3 -m studio check|images|voice|build|render|qc|pack <storyboard.json>`.
+  `render` runs Phase 1 `scripts/produce.py` unchanged.
+- Every narrated factual sentence must link to a claim in `claims.json`; mythology,
+  beliefs, interpretations and hypotheses must carry attribution phrases (`studio check`).
+- Only commercial-safe models (see `studio/production/images.py` MODELS, Depth Anything
+  V2 **Small** only). Placeholder espeak voice must never be published (QC blocks it).
+- Tests: `python3 -m pytest -q tests/test_studio_mode_b.py`.
+- Hugging Face downloads here use `HF_HUB_DISABLE_XET=1` (set by `studio.config`) and,
+  in the cloud, `HF_TOKEN=proxy-injected` (the real token is injected by the proxy).
+
+## 9. Hardware profiles, job runtime, map data
+
+- `config/profiles/*.json` — selected by env `HKSTORIES_PROFILE` or `"profile"` in
+  `studio.local.json`. With none selected, Phase 1 behaves exactly as before. The
+  profile is read in ONE place per language: `scripts/lib/studio.hardware_profile()`
+  (FFmpeg thread flags in `run()`, Whisper cap) and `hardwareProfile()` in
+  `scripts/hf_render.mjs` (Chrome workers). `hp-15s-du3563tu` = the user's Windows
+  laptop (i3, 8 GB, no NVIDIA): provisional until `python -m studio validate` (env checks, tests, bench, self-test, sample render -> one report) is run there.
+  See `docs/LAPTOP_WINDOWS.md`; installer `setup_windows.ps1` (fail-fast; not yet run successfully on Windows).
+  Windows Pillow has no FriBiDi: `python -m studio windeps install-fribidi` (verified conda-forge DLL, venv only)
+  and `windeps telugu-test` (real raqm-vs-basic render) before claiming Telugu thumbnails work there.
+- `studio/runtime.py`: one job at a time (lock in the data root), memory monitor
+  (stop a step below the profile's threshold), resumable steps in `<project>/jobs.json`
+  (`studio all|resume|status`), `studio produce` for Phase 1 projects, `studio clean`
+  (dry run unless `--yes`; only `work/` in the data root/output and stale `studio_*` temp dirs).
+- Map data: `python -m studio geo fetch|verify` — Natural Earth v5.1.2 (public domain),
+  checksums in `config/natural_earth.json`, files in `<data root>/library/geo/natural-earth`.
+  Use the India point-of-view file (`ne_10m_admin_0_countries_ind`) for India and neighbours.
+- Three.js (MIT) is an npm devDependency, for the 3D documentary style's HyperFrames templates.
+- **One video at a time** (`docs/JOBS.md`, `studio/jobs.py`): `studio job new|run|resume|status`,
+  `deliver --to <folder>` (SHA-256 verified copy), `confirm`, `clean --job|--work|--reports|--hf-history|--legacy`
+  (dry run unless `--yes`), `keep`, `storage`. Jobs live in `<data root>/jobs/active/<id>/`; the final video is
+  deleted only after a verified delivery + confirmation; legacy projects/renders are never deleted.
+- `studio validate [--only env,unit,bench,selftest,sample]` / `validate status`: RAM check before each step,
+  stops at the first problem, verdict PASSED only if all five steps are done. Tests run isolated from the
+  machine (tests/conftest.py: HKSTORIES_PROFILE=none + temp data root).
+- Tests: `python3 -m pytest -q tests` (also run by `scripts/test_studio.sh`).
+- **M1 browser studio** (`docs/M1_UI.md`, `studio/ui/`): `python -m studio ui` → http://127.0.0.1:8765 only
+  (FastAPI + Uvicorn; Host/Origin/X-HKstories guards). Copies a project into the one job (without its old
+  `audio/`), per-scene record/upload → `voice.clean_scene`, Produce = `studio job resume --from build`,
+  preview, publish texts, approval (refused for previews/QC fail), MP4/zip download, verified deliver.
+  Never uploads or publishes. Narration provenance (`studio/production/provenance.py`, `audio/takes.json`):
+  per line missing/recorded/uploaded/verified/TEST/placeholder; publishable ONLY when every line is verified by
+  the speaker + own-voice confirmation (digest of the files). Test/placeholder audio is never publishable;
+  compile (watermark), QC, pack (PREVIEW — NOT FOR UPLOAD) and approval all check it. The studio cannot identify voices.
+  One full voiceover (`studio/production/fullvoice.py`, UI mode, `studio voice <sb> script|full|full-accept`):
+  whole script to copy, one file (own voice or AI tool, e.g. ElevenLabs used by the user — no API), local Whisper
+  (RAM-monitored subprocess) + letter alignment -> coverage per line, cuts at pauses, submit -> takes of kind "full".
+  AI-voice takes get their own declaration + AI-voice disclosure in the pack; the studio cannot check tool licences.
+  Voice package (`studio/production/voicepack.py`, UI "Download voice package", `studio voice <sb> export-voice|import-voice`):
+  laptop does voice + review + confirmation, the cloud imports (SHA-256 + same storyboard lines, active job only) and produces.
+  Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).

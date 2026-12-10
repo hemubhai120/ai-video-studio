@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  HKstories · HyperFrames template: map-india  (animated storytelling map)
+  India (point-of-view outline) + one highlighted state (studio.production.maps india).
+  mode "state": chillies pop up across India, then the state rises and glows with a "No. 1" badge.
+  mode "city":  the camera dives into the state, a pin with ripples marks the city, a label card and
+                stacking sacks illustrate a market. Synced via t0/speech/cues. Transforms/opacity only.
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"mode","type":"string","label":"state | city","default":"state"},
+  {"id":"india","type":"string","label":"india.svg","default":""},
+  {"id":"state","type":"string","label":"state_<slug>.svg","default":""},
+  {"id":"geo","type":"string","label":"india.json content","default":"{}"},
+  {"id":"city","type":"string","label":"place name in geo.places","default":"Guntur"},
+  {"id":"cues","type":"string","label":"cue times JSON","default":"{}"},
+  {"id":"t0","type":"number","label":"speech start (s)","default":0.3},
+  {"id":"speech","type":"number","label":"speech length (s)","default":4},
+  {"id":"kicker","type":"string","label":"Top label","default":""},
+  {"id":"headline","type":"string","label":"Headline","default":""},
+  {"id":"badge","type":"string","label":"Badge","default":""},
+  {"id":"state_label","type":"string","label":"State label","default":""},
+  {"id":"city_label","type":"string","label":"City label","default":""},
+  {"id":"source","type":"string","label":"Source line","default":""}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      :root { --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #071a24; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; color: #fff; }
+      #sea { position: absolute; inset: -10%; background: radial-gradient(ellipse at 50% 45%, #0e3b4c 0%, #08222f 55%, #030e15 100%); }
+      .grid { position: absolute; left: -10%; width: 120%; height: 2px; background: rgba(120,220,230,.08); }
+      #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+      .layer { position: absolute; left: 0; top: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+      #stateGlow { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,80,50,.55) 0%, rgba(255,80,50,0) 70%); opacity: 0; }
+      .chil { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; opacity: 0; }
+      .pin { position: absolute; width: 0; height: 0; opacity: 0; transform-origin: 0 0; }
+      .pin .ring { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 7px solid #ffd166; }
+      .pin .core { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 20px #ffb703; }
+      #top { position: absolute; left: 0; right: 0; top: 7%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2); text-align: center; padding: 0 6%; }
+      #kicker { color: #ffd166; font-size: calc(var(--u)*5); font-weight: 700; opacity: 0; padding: calc(var(--u)*.6) calc(var(--u)*3); border: calc(var(--u)*.35) solid #ffd166; border-radius: 99px; background: rgba(3,16,28,.6); }
+      #headline { font-size: calc(var(--u)*8); font-weight: 700; line-height: 1.3; opacity: 0; text-shadow: 0 4px 18px rgba(0,0,0,.8); }
+      #badge { position: absolute; left: 0; right: 0; top: 1190px; margin: 0 auto; width: max-content; max-width: 92%; text-align: center;
+               color: #1a0a00; background: linear-gradient(#ffe08a, #ffb703); font-size: 52px; font-weight: 700; padding: 14px 34px;
+               border-radius: 22px; opacity: 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+      .lab { position: absolute; white-space: nowrap; font-weight: 700; font-size: 52px; padding: 8px 26px; border-radius: 18px;
+             background: rgba(3,16,28,.88); border: 4px solid #ffd166; opacity: 0; }
+      #sacks { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .sack { position: absolute; width: 150px; height: 150px; opacity: 0; }
+      #source { position: absolute; left: 0; right: 0; bottom: 3.5%; text-align: center; color: rgba(223,246,255,.7); font-size: calc(var(--u)*3); opacity: 0; }
+      #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+      <div id="sea"></div><div id="grids"></div>
+      <div id="world">
+        <div id="india" class="layer"></div>
+        <div id="stateGlow"></div>
+        <div id="state" class="layer"></div>
+        <div id="chillies"></div>
+        <div id="pins"></div>
+      </div>
+      <div id="sacks"></div>
+      <div id="vignette"></div>
+      <div class="lab" id="stateLab"></div>
+      <div class="lab" id="cityLab"></div>
+      <div id="badge"></div>
+      <div id="top"><div id="kicker"></div><div id="headline"></div></div>
+      <div id="source"></div>
+    </div>
+    <script>
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__, W = __W__, H = __H__;
+      const $ = (s) => document.querySelector(s);
+      const geo = JSON.parse(v.geo || "{}"), cues = JSON.parse(v.cues || "{}");
+      const t0 = Number(v.t0) || 0.3, SP = Number(v.speech) || Math.max(D - 1, 1);
+      const cue = (k, f) => Math.min(k in cues ? cues[k] : t0 + SP * f, D - .5);
+      const MW = geo.width || 1600, MH = geo.height || 1775;
+      for (const id of ["india", "state"]) { const el = $("#" + id); el.style.backgroundImage = `url("${v[id]}")`; el.style.width = MW + "px"; el.style.height = MH + "px"; }
+      const txt = (id, t) => { $(id).textContent = t || ""; if (!t) $(id).style.display = "none"; };
+      txt("#kicker", v.kicker); txt("#headline", v.headline); txt("#badge", v.badge); txt("#stateLab", v.state_label); txt("#cityLab", v.city_label); $("#source").textContent = v.source || "";
+      for (let i = 0; i < 14; i++) { const g = document.createElement("div"); g.className = "grid"; g.style.top = (i * 7.5) + "%"; $("#grids").appendChild(g); }
+      const sb = geo.state_box || [0, 0, MW, MH];
+      const sc = [(sb[0] + sb[2]) / 2, (sb[1] + sb[3]) / 2];
+      const glow = $("#stateGlow"); const gr = Math.max(sb[2] - sb[0], sb[3] - sb[1]) * 1.1;
+      Object.assign(glow.style, { left: (sc[0] - gr / 2) + "px", top: (sc[1] - gr / 2) + "px", width: gr + "px", height: gr + "px" });
+      // the state layer scales around the state's centre (so it "rises" in place)
+      $("#state").style.transformOrigin = `${sc[0]}px ${sc[1]}px`;
+      const camY = H * 0.43;
+      const cam = (x, y, s) => ({ x: W / 2 - x * s, y: camY - y * s, scale: s });
+      const fitS = Math.min(W * .92 / MW, H * .52 / MH);
+      const tl = gsap.timeline({ paused: true });
+      gsap.utils.toArray(".grid").forEach((g, i) => tl.fromTo(g, { x: -40 }, { x: 40, duration: D, ease: "none" }, 0));
+      tl.fromTo("#kicker", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: .5, ease: "back.out(2)" }, .1)
+        .fromTo("#headline", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .6, ease: "back.out(1.8)" }, .25)
+        .fromTo("#source", { opacity: 0 }, { opacity: 1, duration: .6 }, .6);
+      const chilliSVG = '<svg viewBox="-85 -85 170 170" width="70" height="70"><path d="M-58,-30 C-30,-60 30,-40 44,10 C54,46 40,70 22,76 C34,40 10,-10 -48,-16 Z" fill="#e8322b" stroke="#8f0f0b" stroke-width="6"/><path d="M-58,-30 C-72,-44 -66,-62 -50,-68 C-44,-56 -50,-44 -40,-36 Z" fill="#2f9e44"/></svg>';
+
+      if (v.mode === "city") {
+        const c = geo.places[v.city] || sc;
+        tl.set("#world", cam(sc[0], sc[1], fitS * 1.6), 0)
+          .set("#state", { opacity: 1 }, 0)
+          .to("#world", { ...cam(c[0], c[1], fitS * 4.2), duration: Math.max(cue("city", .1) + .4, 1), ease: "power2.inOut" }, 0)
+          .to("#world", { ...cam(c[0], c[1], fitS * 4.6), duration: D, ease: "none" }, cue("city", .1) + .4);
+        const el = document.createElement("div"); el.className = "pin"; el.style.left = c[0] + "px"; el.style.top = c[1] + "px";
+        el.innerHTML = '<div class="ring"></div><div class="core"></div>'; $("#pins").appendChild(el);
+        const tp = cue("city", .1);
+        tl.fromTo(el, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1 / (fitS * 4.2) * 1.4, duration: .5, ease: "back.out(2.5)" }, tp)
+          .fromTo(el.querySelector(".ring"), { scale: .5, opacity: 1 }, { scale: 2.4, opacity: 0, duration: 1, repeat: Math.ceil(D), ease: "power1.out" }, tp + .2);
+        $("#cityLab").style.left = "0"; $("#cityLab").style.right = "0"; $("#cityLab").style.margin = "0 auto"; $("#cityLab").style.width = "max-content";
+        $("#cityLab").style.top = (camY - 210) + "px";
+        tl.fromTo("#cityLab", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .45, ease: "back.out(2)" }, tp + .3);
+        // market: sacks of dried chillies stacking up below the pin
+        const SX = [150, 300, 450, 600, 225, 375, 525];
+        const SY = [960, 960, 960, 960, 870, 870, 870];
+        SX.forEach((x, i) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          s.setAttribute("viewBox", "0 0 150 150"); s.setAttribute("class", "sack");
+          s.innerHTML = '<path d="M25,40 Q75,20 125,40 L135,130 Q75,150 15,130 Z" fill="#d9b382" stroke="#8a6a3c" stroke-width="5"/><path d="M30,42 Q75,10 120,42 Q75,58 30,42 Z" fill="#c4281f"/><circle cx="55" cy="35" r="10" fill="#e8322b"/><circle cx="85" cy="30" r="11" fill="#ff3b30"/><circle cx="70" cy="40" r="9" fill="#b51f17"/>';
+          $("#sacks").appendChild(s);
+          tl.set(s, { x: x + 40, y: SY[i] + 100 }, 0)
+            .fromTo(s, { opacity: 0, y: SY[i] - 200 }, { opacity: 1, y: SY[i] + 100, duration: .45, ease: "bounce.out" }, cue("big", .55) + i * .12); });
+        tl.fromTo("#badge", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .5, ease: "back.out(2.4)" }, cue("big", .55));
+      } else {
+        tl.set("#world", cam(MW / 2, MH / 2, fitS * .9), 0)
+          .to("#world", { ...cam(MW / 2, MH / 2, fitS), duration: cue("state", .8), ease: "sine.out" }, 0)
+          .fromTo("#india", { opacity: 0 }, { opacity: 1, duration: .6 }, .2)
+          .set("#state", { opacity: 0 }, 0);
+        // chillies sprouting across the country (production), then the state wins
+        const pts = [[.3,.3],[.45,.42],[.6,.35],[.35,.55],[.5,.6],[.7,.5],[.4,.7],[.55,.78],[.25,.45],[.65,.65]];
+        pts.forEach((p, i) => { const d = document.createElement("div"); d.className = "chil"; d.innerHTML = chilliSVG;
+          d.style.left = (p[0] * MW) + "px"; d.style.top = (p[1] * MH) + "px"; $("#chillies").appendChild(d);
+          tl.fromTo(d, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1.4, duration: .35, ease: "back.out(3)" }, .8 + i * .14); });
+        const ts = cue("state", .8);
+        // many chillies gather into the state
+        gsap.utils.toArray(".chil").forEach((d, i) => tl.to(d, { x: sc[0] - parseFloat(d.style.left) + ((i % 3) - 1) * 60, y: sc[1] - parseFloat(d.style.top) + (Math.floor(i / 3) - 1) * 50,
+          scale: 1.1, duration: .6, ease: "power2.inOut" }, ts - .7 + i * .02));
+        tl.fromTo("#state", { opacity: 0, scale: 1 }, { opacity: 1, scale: 1.18, duration: .5, ease: "back.out(2.2)" }, ts)
+          .fromTo("#stateGlow", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1.2, duration: .6 }, ts)
+          .to("#stateGlow", { scale: 1.35, duration: .5, yoyo: true, repeat: Math.ceil(D), ease: "sine.inOut" }, ts + .6)
+          .to("#india", { opacity: .55, duration: .5 }, ts)
+          .to("#world", { ...cam(sc[0], sc[1], fitS * 1.5), duration: 1.2, ease: "power2.inOut" }, ts + .2)
+          .fromTo("#badge", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .5, ease: "back.out(2.4)" }, ts + .4);
+        $("#stateLab").style.left = "0"; $("#stateLab").style.right = "0"; $("#stateLab").style.margin = "0 auto"; $("#stateLab").style.width = "max-content";
+        $("#stateLab").style.top = (camY - 330) + "px";
+        tl.fromTo("#stateLab", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .45, ease: "back.out(2)" }, ts + .5);
+      }
+      tl.to("#top", { opacity: 0, duration: .4 }, Math.max(D - .45, 1));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

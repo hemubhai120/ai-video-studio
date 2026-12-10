@@ -37,7 +37,7 @@ def main() -> None:
     a = ap.parse_args()
     ytdlp = require("yt-dlp")
     if a.info:
-        out = subprocess.run([ytdlp, "-J", "--no-warnings", a.url], capture_output=True, text=True)
+        out = subprocess.run([ytdlp, "-J", "--no-warnings", a.url], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if out.returncode:
             raise SystemExit(out.stderr)
         j = json.loads(out.stdout)
@@ -56,7 +56,7 @@ def main() -> None:
     cmd = [ytdlp, *fmt, "--write-info-json", "--no-playlist", "--restrict-filenames", "-o", tmpl,
            "--print", "after_move:filepath", a.url]
     log("$ " + " ".join(cmd))
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode:
         raise SystemExit(proc.stderr[-2000:])
     path = Path(proc.stdout.strip().splitlines()[-1])

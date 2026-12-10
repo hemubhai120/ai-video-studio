@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "gsap": "^3.15.0",
-    "hyperframes": "^0.10.28"
+    "hyperframes": "^0.10.28",
+    "three": "0.187.0"
   }
 }

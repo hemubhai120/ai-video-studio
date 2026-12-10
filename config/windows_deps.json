@@ -1,0 +1,16 @@
+{
+  "fribidi": {
+    "purpose": "Pillow's Windows wheels include libraqm but load FriBiDi at runtime (LoadLibrary 'fribidi', 'fribidi-0', 'libfribidi-0'). Without it Pillow has no complex text layout and Telugu thumbnails shape incorrectly.",
+    "version": "1.0.18",
+    "licence": "LGPL-2.1-or-later (loaded dynamically, unmodified; licence text installed next to the DLL)",
+    "source": "conda-forge (https://conda-forge.org), package fribidi 1.0.18 build hfd05255_0, win-64",
+    "url": "https://conda.anaconda.org/conda-forge/win-64/fribidi-1.0.18-hfd05255_0.conda",
+    "package_sha256": "beb4dad871f0e1fcfb088698ec08898bca9f4b0b385053aafafe4eee352654b5",
+    "pkg_member": "pkg-fribidi-1.0.18-hfd05255_0.tar.zst",
+    "info_member": "info-fribidi-1.0.18-hfd05255_0.tar.zst",
+    "dll_member": "Library/bin/fribidi-0.dll",
+    "dll_sha256": "97b32cb28a6c6b4322bbda2de308ba122339dc3859adbbdc36361d16b4cf2cf2",
+    "licence_member": "info/licenses/COPYING",
+    "dll_imports": "VCRUNTIME140.dll (ships with python.org Python), Windows UCRT api-ms-win-crt-*, KERNEL32.dll"
+  }
+}
