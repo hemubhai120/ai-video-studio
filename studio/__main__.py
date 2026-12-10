@@ -5,6 +5,11 @@
   python3 -m studio images  <storyboard.json>     generate missing scene images (free model, cached)
   python3 -m studio voice   <storyboard.json> sheet|prep|status|espeak
   python3 -m studio voice   <storyboard.json> confirm --name NAME   you confirm each line is your own voice
+  python3 -m studio voice   <storyboard.json> script                 the whole script (for one full voiceover)
+  python3 -m studio voice   <storyboard.json> full FILE --source own|ai [--tool ElevenLabs] [--test]
+                                   check that FILE (one voiceover of the whole script) covers every line and
+                                   cut it into one piece per scene (Whisper, on this computer)
+  python3 -m studio voice   <storyboard.json> full-accept [--force]  use those pieces as the scene takes
   python3 -m studio build   <storyboard.json>     parallax clips, cards, subtitles, music -> project.json
   python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
   python3 -m studio qc      <storyboard.json>     quality gate -> qc_report.md
@@ -171,6 +176,24 @@ def main(argv: list[str]) -> None:
             voice.synth(sb, "espeak")
         elif action == "status":
             voice.print_status(sb)
+        elif action == "script":
+            from studio.production import fullvoice
+            print(fullvoice.full_script(json.loads(sb.read_text(encoding="utf-8"))), end="")
+        elif action == "full":
+            from studio.production import fullvoice
+            if len(rest) < 3:
+                raise SystemExit("usage: studio voice <storyboard> full FILE --source own|ai [--tool NAME] [--test]")
+            src = rest[rest.index("--source") + 1] if "--source" in rest else ""
+            tool = rest[rest.index("--tool") + 1] if "--tool" in rest else None
+            from studio import runtime
+            with runtime.JobLock(f"full voiceover check {sb.parent.name}"):
+                fullvoice.stage(sb.parent, Path(rest[2]), src, tool, "--test" in rest)
+                fullvoice.print_report(fullvoice.analyse(sb))
+        elif action == "full-accept":
+            from studio.production import fullvoice
+            for r in fullvoice.accept(sb, force="--force" in rest):
+                print(f"  {r['scene']}: {r['seconds']} s {r['state']}" + "".join(f" — {w}" for w in r["warnings"]))
+            print("[voice] listen to each line and verify it (studio voice <sb> confirm --name NAME)")
         elif action == "confirm":
             nm = rest[rest.index("--name") + 1] if "--name" in rest and rest.index("--name") + 1 < len(rest) else ""
             voice.confirm_cli(sb, nm)

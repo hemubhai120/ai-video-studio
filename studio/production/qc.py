@@ -95,7 +95,7 @@ def run_qc(sb_path: Path) -> dict:
         measures["voice_engine"] = json.loads(vm.read_text(encoding="utf-8")).get("engine")
     measures["voice_states"] = ev["counts"]
     if not ev["publishable"]:
-        kind = "TEST/placeholder audio" if ev["has_test_audio"] else "narration not verified as your own voice"
+        kind = "TEST/placeholder audio" if ev["has_test_audio"] else "narration not verified/confirmed by you"
         issues.append(_i("fail", "voice", f"{kind}: " + "; ".join(ev["reasons"][:8])))
     elif (timing.get("voice") or {}).get("digest") != ev["digest"]:
         issues.append(_i("fail", "voice", "the narration changed after the video was built — produce it again"))

@@ -211,4 +211,8 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   per line missing/recorded/uploaded/verified/TEST/placeholder; publishable ONLY when every line is verified by
   the speaker + own-voice confirmation (digest of the files). Test/placeholder audio is never publishable;
   compile (watermark), QC, pack (PREVIEW — NOT FOR UPLOAD) and approval all check it. The studio cannot identify voices.
+  One full voiceover (`studio/production/fullvoice.py`, UI mode, `studio voice <sb> script|full|full-accept`):
+  whole script to copy, one file (own voice or AI tool, e.g. ElevenLabs used by the user — no API), local Whisper
+  (RAM-monitored subprocess) + letter alignment -> coverage per line, cuts at pauses, submit -> takes of kind "full".
+  AI-voice takes get their own declaration + AI-voice disclosure in the pack; the studio cannot check tool licences.
   Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).

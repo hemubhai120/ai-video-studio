@@ -50,6 +50,13 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
 .testbanner { background:#ff9f1c; color:#1d1d1f; font-weight:600; padding:8px 12px; border-radius:7px; margin:8px 0; }
 .decl { border:2px solid var(--acc); border-radius:10px; padding:14px 16px; margin-top:14px; background:#f4f8fe; }
 .scene.is-test { background:#fff6e8; }
+.modes { display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 10px; }
+.modes label { margin:0; color:var(--ink); font-size:14px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; }
+.modes label.on { border-color:var(--acc); background:#f4f8fe; }
+#full-script { min-height:220px; font-size:16px; line-height:1.6; }
+table.cov { border-collapse:collapse; width:100%; font-size:14px; margin-top:10px; }
+table.cov td, table.cov th { border-top:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+table.cov audio { height:30px; width:200px; }
 </style>
 </head>
 <body>
@@ -71,7 +78,42 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
   </section>
 
   <section id="s-rec" class="hidden">
-    <h2>2 · Record the narration</h2>
+    <h2>2 · Narration</h2>
+    <div class="small">How will you give the narration?</div>
+    <div class="modes" id="modes">
+      <label><input type="radio" name="mode" value="line" checked> <b>Line by line</b> — record or upload each scene</label>
+      <label><input type="radio" name="mode" value="full"> <b>One full voiceover</b> — the whole script in one file; the studio checks every line and cuts it into scenes</label>
+    </div>
+    <div class="small">Whose voice?</div>
+    <div class="modes" id="voices">
+      <label><input type="radio" name="vsrc" value="own" checked> <b>My own voice</b></label>
+      <label><input type="radio" name="vsrc" value="ai"> <b>AI voice from a tool</b>
+        <input type="text" id="tool" value="ElevenLabs" style="width:140px;display:inline-block;padding:3px 6px" title="name of the AI voice tool"></label>
+    </div>
+    <p id="ai-note" class="notice hidden">AI voice: you make the voiceover yourself in the tool (nothing is sent from here) and upload the file.
+      Before publishing, check that your plan in that tool allows publishing/monetising the audio, and do not use a voice that imitates a real person
+      without permission. The publishing pack will mark the narration as an <b>AI-generated voice</b>.</p>
+    <div id="full" class="hidden">
+      <h2 style="margin-top:14px">One full voiceover</h2>
+      <p class="small">1. Copy the whole script (one paragraph per scene) — paste it into your AI voice tool, or read it aloud with a short
+        pause (about 1 second) between paragraphs. 2. Upload the single audio file. 3. The studio transcribes it on this computer (Whisper),
+        checks that every line is there and cuts it into the scenes at the pauses. 4. Listen and submit.</p>
+      <div class="row">
+        <button id="btn-copy">Copy whole script</button>
+        <a href="/script.txt"><button>Download script (.txt)</button></a>
+        <span id="script-count" class="small"></span>
+      </div>
+      <textarea id="full-script" class="te" readonly style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:10px">
+        <input type="file" id="full-file" accept="audio/*,.wav,.m4a,.mp3,.ogg,.webm,.aac,.flac,.mp4" style="max-width:320px">
+        <button class="primary" id="btn-full">Upload and check</button>
+      </div>
+      <div id="full-msg" class="msg"></div>
+      <pre class="log hidden" id="full-log"></pre>
+      <div id="full-res"></div>
+    </div>
+    <div id="line-head">
+    <h2 style="margin-top:14px">Lines</h2>
     <div class="row">
       <div class="bar"><div id="rec-bar"></div></div>
       <span id="rec-count"></span>
@@ -92,9 +134,10 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
       (allow the microphone once) or upload a file (WAV, M4A, MP3…). Each take is cleaned at once: noise
       removal, silence trimming, long pauses shortened, clarity and volume levelled. Listen to the cleaned result;
       record again until you like it. <b>Bold words</b> are highlighted in the subtitles — stress them a little.</p>
+    </div>
     <div id="scenes"></div>
     <div class="decl" id="decl">
-      <b>Own-voice confirmation</b>
+      <b id="decl-title">Voice confirmation</b>
       <div id="decl-state" class="small"></div>
       <div id="decl-form">
         <label style="color:var(--ink)"><input type="checkbox" id="decl-ok"> <span id="decl-text"></span></label>
@@ -102,7 +145,7 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
           <input type="text" id="decl-name" placeholder="Your name" style="max-width:240px">
           <button class="primary" id="btn-decl">Confirm</button>
         </div>
-        <p class="small">This is your own statement — the studio cannot check whose voice a recording contains. It is
+        <p class="small">This is your own statement — the studio cannot check whose voice a recording contains, or an AI tool's licence. It is
           needed before the video is produced without the TECHNICAL PREVIEW watermark and before approval.
           Re-recording or un-verifying any line cancels it.</p>
       </div>
@@ -209,6 +252,8 @@ async function load() {
   }
   if (j.unsupported) { showErr("The active job is not a storyboard job; use the command line for it."); return; }
   renderScenes(j);
+  if (j.full && !fullPoll) { if (j.full.running) { document.querySelector('input[name=mode][value=full]').checked = true; syncModes(); startFullPoll(); }
+    else if (mode() === "full") renderFull(j.full); }
   $("s-run").classList.remove("hidden");
   const all = j.recorded === j.total;
   $("btn-run").disabled = !all || j.running;
@@ -225,7 +270,7 @@ async function load() {
 }
 
 const STATE = {missing: ["", "missing"], recorded: ["info", "recorded — not verified"], uploaded: ["info", "uploaded — not verified"],
-  file: ["info", "file — not verified"], verified: ["ok", "✓ verified by you"], test: ["test", "TEST AUDIO"],
+  file: ["info", "file — not verified"], full: ["info", "from full voiceover — not verified"], verified: ["ok", "✓ verified by you"], test: ["test", "TEST AUDIO"],
   placeholder: ["test", "PLACEHOLDER"], changed: ["bad", "changed — verify again"], unknown: ["bad", "unknown file"]};
 function renderDecl(j) {
   const V = j.voice;
@@ -264,10 +309,11 @@ function renderScenes(j) {
       <div class="ctl">
         <div><span class="pill ${STATE[s.state][0]}">${STATE[s.state][1]}</span>${s.seconds ? ` <span class="small">${s.seconds} s</span>` : ""}</div>
         ${s.ready ? `<audio controls preload="none" data-aud="${s.id}" src="/api/scene/${s.id}/audio?v=${Date.now()}"></audio>` : ""}
-        ${["recorded", "uploaded", "file"].includes(s.state) ? `<button class="primary" data-ver="${s.id}" disabled title="Listen to the cleaned take to the end first">✓ My voice — verified</button><span class="small">listen to the end to enable</span>` : ""}
+        ${s.source === "ai" ? `<div class="small">AI voice · ${esc(s.tool || "")}</div>` : ""}
+        ${["recorded", "uploaded", "file", "full"].includes(s.state) ? `<button class="primary" data-ver="${s.id}" disabled title="Listen to the cleaned take to the end first">${s.source === "ai" ? "✓ Listened — correct" : "✓ My voice — verified"}</button><span class="small">listen to the end to enable</span>` : ""}
         ${s.state === "verified" ? `<button data-unver="${s.id}">Undo verification</button>` : ""}
         <div class="row">
-          <button class="rec" data-rec="${s.id}" ${j.running ? "disabled" : ""}>● Record</button>
+          <button class="rec" data-rec="${s.id}" ${j.running || vsrc() === "ai" ? "disabled" : ""} title="${vsrc() === "ai" ? "the microphone records your own voice — choose 'My own voice'" : ""}">● Record</button>
           <label style="margin:0"><input type="file" accept="audio/*,.wav,.m4a,.mp3,.ogg,.webm,.aac,.flac" data-up="${s.id}" ${j.running ? "disabled" : ""} style="width:110px;font-size:12px"></label>
         </div>
       </div>
@@ -307,6 +353,87 @@ async function setVerified(sid, v) {
   try { await post(`/api/scene/${sid}/verify`, {verified: v}); await load(); }
   catch (e) { const m = $("msg-" + sid); m.className = "msg err"; m.textContent = e.message; }
 }
+const vsrc = () => document.querySelector('input[name=vsrc]:checked').value;
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+let fullPoll = null, scriptLoaded = false;
+function syncModes() {
+  document.querySelectorAll(".modes label").forEach(l => l.classList.toggle("on", l.querySelector("input[type=radio]").checked));
+  $("ai-note").classList.toggle("hidden", vsrc() !== "ai");
+  $("full").classList.toggle("hidden", mode() !== "full");
+  if (mode() === "full") loadScript();
+  if (S && S.job && !S.job.unsupported) {
+    renderScenes(S.job);
+    if (mode() === "full" && S.job.full && !fullPoll) renderFull(S.job.full);
+  }
+}
+document.querySelectorAll("input[name=mode], input[name=vsrc]").forEach(r => r.onchange = syncModes);
+async function loadScript() {
+  if (scriptLoaded) return;
+  try { const sc = await api("/api/script"); $("full-script").value = sc.text;
+        $("script-count").textContent = `${sc.scenes} paragraphs · ${sc.characters} characters (${sc.characters_no_spaces} without spaces) — AI voice tools usually count characters`;
+        scriptLoaded = true; } catch (e) { $("full-msg").className = "msg err"; $("full-msg").textContent = e.message; }
+}
+$("btn-copy").onclick = async () => {
+  await loadScript();
+  try { await navigator.clipboard.writeText($("full-script").value); $("full-msg").className = "msg ok"; $("full-msg").textContent = "Script copied."; }
+  catch (e) { $("full-script").select(); document.execCommand("copy"); $("full-msg").className = "msg ok"; $("full-msg").textContent = "Script copied."; }
+};
+$("btn-full").onclick = async () => {
+  const f = $("full-file").files[0];
+  if (!f) { $("full-msg").className = "msg err"; $("full-msg").textContent = "Choose the voiceover file first."; return; }
+  const fd = new FormData(); fd.append("file", f, f.name);
+  fd.append("voice_source", vsrc()); fd.append("tool", vsrc() === "ai" ? $("tool").value : "");
+  fd.append("test", $("testmode").checked ? "1" : "0");
+  $("full-msg").className = "msg"; $("full-msg").textContent = "Uploading…";
+  try { await api("/api/full", {method: "POST", body: fd}); startFullPoll(); }
+  catch (e) { $("full-msg").className = "msg err"; $("full-msg").textContent = e.message; }
+};
+function startFullPoll() {
+  if (fullPoll) return;
+  $("btn-full").disabled = true;
+  const tick = async () => {
+    let f; try { f = await api("/api/full"); } catch (e) { return; }
+    renderFull(f);
+    if (!f.running) { clearInterval(fullPoll); fullPoll = null; $("btn-full").disabled = false; load(); }
+  };
+  fullPoll = setInterval(tick, 2000); tick();
+}
+const COV = {ok: ["ok", "covered"], check: ["warn", "check"], missing: ["bad", "missing"]};
+function renderFull(f) {
+  const log = $("full-log");
+  if (!f || !f.status) { $("full-res").innerHTML = ""; return; }
+  if (f.running) {
+    $("full-msg").className = "msg"; $("full-msg").textContent = `Checking ${f.file}… transcribing on this computer (${Math.round(f.elapsed_s || 0)} s; about 1–3 minutes for a 2-minute voiceover on the laptop).`;
+    log.classList.remove("hidden"); log.textContent = (f.log || []).join("\n");
+  } else log.classList.add("hidden");
+  if (f.status === "failed") { $("full-msg").className = "msg err"; $("full-msg").textContent = "The check failed: " + (f.error || "see the log"); log.classList.remove("hidden"); log.textContent = (f.log || []).join("\n"); }
+  if (!["analysed", "accepted"].includes(f.status)) { $("full-res").innerHTML = ""; return; }
+  const c = f.counts || {};
+  const src = f.source === "ai" ? `AI voice (${esc(f.tool || "")})` : "own voice";
+  if (f.status === "accepted") { $("full-msg").className = "msg ok"; $("full-msg").textContent = `Submitted: ${f.file} (${src}) is now the narration of all lines. Listen to each line below and verify it.`; }
+  else { $("full-msg").className = f.all_covered ? "msg ok" : "msg warn";
+         $("full-msg").textContent = f.all_covered ? `All ${f.scenes.length} lines found in ${f.file} (${src}${f.test ? ", TEST" : ""}). Listen to the pieces, then submit.`
+           : `${c.ok || 0} of ${f.scenes.length} lines found; ${c.check || 0} to check, ${c.missing || 0} missing. Listen to the flagged lines.`; }
+  const rows = f.scenes.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.id)}</td><td><span class="pill ${COV[r.status][0]}">${COV[r.status][1]}</span> ${Math.round(r.coverage * 100)} %</td>
+    <td>${r.start.toFixed(1)}–${r.end.toFixed(1)} s${r.at_pause ? "" : ' <span class="pill warn" title="no pause found here">cut</span>'}</td>
+    <td class="te small">${r.missing_words.length ? "not recognised: " + esc(r.missing_words.slice(0, 10).join(" ")) : ""}</td>
+    <td>${f.status === "analysed" ? `<audio controls preload="none" src="/api/full/${r.id}/audio?v=${Date.now()}"></audio>` : ""}</td></tr>`).join("");
+  const flagged = (c.check || 0) + (c.missing || 0);
+  $("full-res").innerHTML = `<p class="small">Overall ${Math.round((f.coverage || 0) * 100)} % of the script's letters recognised. Recognition of Telugu is not perfect — a word marked "not recognised" may still be spoken correctly: listen to it.</p>
+    <table class="cov"><tr><th>#</th><th>scene</th><th>coverage</th><th>piece</th><th>words</th><th>listen</th></tr>${rows}</table>` +
+    (f.status === "analysed" ? `<div class="row" style="margin-top:10px">
+      ${flagged ? `<label style="margin:0;color:var(--ink)"><input type="checkbox" id="full-force"> I listened to the flagged lines — the words are spoken</label>` : ""}
+      <button class="primary" id="btn-full-ok">Submit — use these pieces for all ${f.scenes.length} lines</button></div>
+      <p class="small">This replaces the current take of every line. Lines that are really missing: fix the voiceover and upload it again, or switch to "Line by line" afterwards and record just those lines.</p>` : "");
+  const b = $("btn-full-ok");
+  if (b) b.onclick = async () => {
+    const force = !!($("full-force") && $("full-force").checked);
+    if (flagged && !force) { $("full-msg").className = "msg err"; $("full-msg").textContent = "Listen to the flagged lines and tick the box first (or fix the voiceover)."; return; }
+    b.disabled = true;
+    try { await post("/api/full/accept", {force}); await load(); startFullPoll(); }
+    catch (e) { $("full-msg").className = "msg err"; $("full-msg").textContent = e.message; b.disabled = false; }
+  };
+}
 $("testmode").onchange = () => $("testbanner").classList.toggle("hidden", !$("testmode").checked);
 $("btn-decl").onclick = async () => {
   if (!$("decl-ok").checked) { $("decl-msg").className = "msg err"; $("decl-msg").textContent = "Tick the confirmation first."; return; }
@@ -319,6 +446,7 @@ async function upload(sid, blob, name, source) {
   m.className = "msg"; m.textContent = "Cleaning the recording…";
   const fd = new FormData(); fd.append("file", blob, name);
   fd.append("source", source); fd.append("test", $("testmode").checked ? "1" : "0");
+  fd.append("voice_source", source === "recorded" ? "own" : vsrc()); fd.append("tool", vsrc() === "ai" ? $("tool").value : "");
   try {
     const r = await api(`/api/scene/${sid}/audio`, {method: "POST", body: fd});
     await load();

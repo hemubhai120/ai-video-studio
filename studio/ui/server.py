@@ -31,17 +31,18 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from studio import config, jobs, runtime
-from studio.production import provenance, voice
+from studio.production import fullvoice, provenance, voice
 
 STATIC = Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024          # 60 MB per recording
 # not copied into a new job: the source's narration (placeholder or someone else's voice)
 # and files the build regenerates from the new narration
-JOB_EXCLUDE = {"audio", "raw", "subs", "timing.json", "qc_report.json", "qc_report.md", "logs"}
+JOB_EXCLUDE = {"audio", "raw", "fullvoice", "subs", "timing.json", "qc_report.json", "qc_report.md", "logs"}
 PUBLISH_FIELDS = {"title": str, "description": str, "tags": list, "hashtags": list,
                   "instagram_caption": str, "instagram_hashtags": list, "thumbnail_text": str,
                   "primary_keyword": str}
 RUN: dict = {"proc": None, "job": None, "started": None, "log": None}
+FULL: dict = {"proc": None, "job": None, "started": None, "log": None}     # full-voiceover check
 PREVIEW_TAG = jobs.PREVIEW_TAG
 
 
@@ -104,6 +105,18 @@ def _running() -> bool:
     return p is not None and p.poll() is None
 
 
+def _full_running() -> bool:
+    p = FULL["proc"]
+    return p is not None and p.poll() is None
+
+
+def _busy() -> None:
+    if _running():
+        raise UIError("Wait until the current production run finishes.", 409)
+    if _full_running():
+        raise UIError("Wait until the full-voiceover check finishes.", 409)
+
+
 def _tail(path: Path | None, n: int = 25) -> list[str]:
     if not path or not path.exists():
         return []
@@ -137,6 +150,7 @@ def job_summary(job: jobs.Job) -> dict:
         "format": sb.get("format"), "target_s": sb.get("target_duration_s", 120),
         "scenes": rows, "recorded": sum(r["ready"] for r in rows), "total": len(rows),
         "voice": voice_summary(pdir, sb),
+        "full": full_summary(job, pdir),
         "estimate_s": estimate_seconds(sb, rows),
         "steps": {k: {"status": v.get("status"), "wall_s": v.get("wall_s")} for k, v in steps.items()},
         "running": _running() and RUN["job"] == job.id,
@@ -155,10 +169,26 @@ def voice_summary(pdir: Path, sb: dict) -> dict:
     ev = provenance.evaluate(pdir, voice.scene_ids(sb))
     d = ev["declaration"] or {}
     return {"publishable": ev["publishable"], "reasons": ev["reasons"], "counts": ev["counts"],
-            "has_test_audio": ev["has_test_audio"],
+            "has_test_audio": ev["has_test_audio"], "source": ev["source"], "tools": ev["tools"],
             "verified": sum(1 for v in ev["states"].values() if v == "verified"),
-            "declaration": {"name": d.get("name"), "at": d.get("at")} if ev["declaration"] else None,
-            "statement": provenance.DECLARATION_TEXT.format(n=len(sb["scenes"]))}
+            "declaration": {"name": d.get("name"), "at": d.get("at"), "source": d.get("source")}
+            if ev["declaration"] else None,
+            "statement": ev["statement"]}
+
+
+def full_summary(job: jobs.Job, pdir: Path) -> dict | None:
+    rep = fullvoice.load_report(pdir)
+    running = _full_running() and FULL["job"] == job.id
+    if not rep:
+        return None
+    out = {k: rep.get(k) for k in ("status", "file", "source", "tool", "test", "seconds", "coverage", "counts",
+                                   "scenes", "error", "all_covered", "transcribe", "forced")}
+    out["running"] = running
+    if rep.get("status") in ("queued", "transcribing") and not running:
+        # the check process ended without writing a result (killed, crashed)
+        log = _tail(FULL["log"] if FULL["job"] == job.id else pdir / fullvoice.FULL_DIR / "analyse.log", 6)
+        out.update(status="failed", error=out.get("error") or "the check stopped: " + " | ".join(log[-3:]))
+    return out
 
 
 def approved(job: jobs.Job) -> bool:
@@ -185,6 +215,8 @@ def _spawn(cmd: list[str], **kw) -> subprocess.Popen:
 def start_run(job: jobs.Job) -> dict:
     if _running():
         raise UIError("The video is already being produced.", 409)
+    if _full_running():
+        raise UIError("Wait until the full-voiceover check finishes.", 409)
     if runtime.job_running():
         raise UIError("Another studio process holds the one-job lock (a render is running). Wait for it to finish.", 409)
     sbp, sb = _sb(job)
@@ -328,15 +360,20 @@ def create_app(port: int = 8765) -> FastAPI:
 
     @app.post("/api/scene/{sid}/audio")
     async def upload(sid: str, file: UploadFile = File(...), source: str = Form("uploaded"),
-                     test: str = Form("0")):
+                     test: str = Form("0"), voice_source: str = Form("own"), tool: str = Form("")):
         job = _job()
-        if _running():
-            raise UIError("Wait until the current production run finishes.", 409)
+        _busy()
         sbp, sb = _sb(job)
         _scene(sb, sid)
         if source not in ("recorded", "uploaded"):
             raise UIError("source must be 'recorded' or 'uploaded'")
         is_test = test in ("1", "true", "yes")
+        if voice_source not in provenance.SOURCES:
+            raise UIError("voice source must be 'own' or 'ai'")
+        if voice_source == "ai" and not tool.strip():
+            raise UIError("Name the AI voice tool (e.g. ElevenLabs).")
+        if voice_source == "ai" and source == "recorded":
+            raise UIError("A take recorded here with the microphone is your own voice — choose 'My own voice'.")
         ext = Path(file.filename or "").suffix.lower() or ".webm"
         if ext not in voice.AUDIO_EXT:
             raise UIError(f"Unsupported file type {ext}. Use {', '.join(voice.AUDIO_EXT)}")
@@ -360,7 +397,8 @@ def create_app(port: int = 8765) -> FastAPI:
         dst = raw / f"{sid}{ext}"
         os.replace(tmp, dst)
         try:
-            r = voice.clean_scene(sbp.parent, sid, voice.suggested_seconds(sb)[sid], kind=source, test=is_test)
+            r = voice.clean_scene(sbp.parent, sid, voice.suggested_seconds(sb)[sid], kind=source, test=is_test,
+                                  source=voice_source, tool=tool.strip() or None)
         except (SystemExit, subprocess.CalledProcessError) as e:
             dst.unlink(missing_ok=True)
             (sbp.parent / "audio" / f"{sid}.wav").unlink(missing_ok=True)
@@ -374,8 +412,7 @@ def create_app(port: int = 8765) -> FastAPI:
         """YOUR confirmation (after listening) that this take is your own voice.
         The studio cannot recognise voices."""
         job = _job()
-        if _running():
-            raise UIError("Wait until the current production run finishes.", 409)
+        _busy()
         sbp, sb = _sb(job)
         _scene(sb, sid)
         body = await request.json()
@@ -386,8 +423,7 @@ def create_app(port: int = 8765) -> FastAPI:
     @app.post("/api/declare")
     async def declare(request: Request):
         job = _job()
-        if _running():
-            raise UIError("Wait until the current production run finishes.", 409)
+        _busy()
         sbp, sb = _sb(job)
         body = await request.json()
         if body.get("confirm") is not True:
@@ -395,6 +431,103 @@ def create_app(port: int = 8765) -> FastAPI:
         d = _cli(provenance.declare, sbp.parent, voice.scene_ids(sb), body.get("name", ""))
         _cli(voice.update_meta, sbp)
         return {"declaration": {"name": d["name"], "at": d["at"]}}
+
+    # ---------------------------------------------------------------- one full voiceover
+    @app.get("/api/script")
+    def script():
+        job = _job()
+        _, sb = _sb(job)
+        info = fullvoice.script_info(sb)
+        return {**info, "lines": [{"no": i, "id": s["id"], "text": s["narration"]}
+                                  for i, s in enumerate(sb["scenes"], 1)]}
+
+    @app.get("/script.txt")
+    def script_txt():
+        job = _job()
+        _, sb = _sb(job)
+        from fastapi.responses import Response
+        return Response(fullvoice.full_script(sb), media_type="text/plain; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{job.render_slug()}_script.txt"'})
+
+    @app.post("/api/full")
+    async def full_upload(file: UploadFile = File(...), voice_source: str = Form("own"), tool: str = Form(""),
+                          test: str = Form("0")):
+        """ONE voiceover of the whole script: stored in the job, then checked and cut into scenes by
+        a separate process (Whisper on this computer, under the job lock and the RAM checks)."""
+        job = _job()
+        _busy()
+        if runtime.job_running():
+            raise UIError("Another studio process holds the one-job lock. Wait for it to finish.", 409)
+        sbp, sb = _sb(job)
+        if voice_source not in provenance.SOURCES:
+            raise UIError("voice source must be 'own' or 'ai'")
+        if voice_source == "ai" and not tool.strip():
+            raise UIError("Name the AI voice tool (e.g. ElevenLabs).")
+        ext = Path(file.filename or "").suffix.lower()
+        if ext not in voice.AUDIO_EXT:
+            raise UIError(f"Unsupported file type {ext or '(none)'}. Use {', '.join(voice.AUDIO_EXT)}")
+        tmpdir = sbp.parent / fullvoice.FULL_DIR / ".upload"
+        if tmpdir.exists():
+            shutil.rmtree(tmpdir)
+        tmpdir.mkdir(parents=True)
+        tmp = tmpdir / f"{Path(file.filename).stem[:60] or 'voiceover'}{ext}"
+        size = 0
+        with open(tmp, "wb") as fh:
+            while chunk := await file.read(1 << 20):
+                size += len(chunk)
+                if size > MAX_UPLOAD * 3:
+                    fh.close()
+                    shutil.rmtree(tmpdir)
+                    raise UIError("The file is larger than 180 MB.")
+                fh.write(chunk)
+        if size < 1000:
+            shutil.rmtree(tmpdir)
+            raise UIError("The file is empty.")
+        held = tmpdir.parent.parent / ".fullvoice_upload"     # stage() replaces the fullvoice folder
+        if held.exists():
+            shutil.rmtree(held)
+        tmpdir.rename(held)
+        try:
+            _cli(fullvoice.stage, sbp.parent, held / tmp.name, voice_source, tool, test in ("1", "true", "yes"))
+        finally:
+            shutil.rmtree(held, ignore_errors=True)
+        log = sbp.parent / fullvoice.FULL_DIR / "analyse.log"
+        cmd = [sys.executable, "-m", "studio.production.fullvoice", "analyse", str(sbp)]
+        env = {**os.environ, "PYTHONUNBUFFERED": "1", **runtime.UTF8_ENV}
+        fh = open(log, "w", encoding="utf-8")
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+        FULL.update(proc=_spawn(cmd, cwd=config.REPO, stdout=fh, stderr=subprocess.STDOUT, env=env,
+                                creationflags=flags), job=job.id, started=time.time(), log=log)
+        fh.close()
+        return {"started": True, "file": tmp.name, "bytes": size}
+
+    @app.get("/api/full")
+    def full_state():
+        job = _job()
+        sbp, _ = _sb(job)
+        out = full_summary(job, sbp.parent) or {"status": None}
+        out["log"] = _tail(sbp.parent / fullvoice.FULL_DIR / "analyse.log", 8)
+        out["elapsed_s"] = round(time.time() - FULL["started"], 1) if out.get("running") else None
+        return out
+
+    @app.get("/api/full/{sid}/audio")
+    def full_piece(sid: str):
+        job = _job()
+        sbp, sb = _sb(job)
+        _scene(sb, sid)
+        f = sbp.parent / fullvoice.FULL_DIR / "pending" / f"{sid}.wav"
+        if not f.exists():
+            raise HTTPException(404)
+        return FileResponse(f, media_type="audio/wav")
+
+    @app.post("/api/full/accept")
+    async def full_accept(request: Request):
+        job = _job()
+        _busy()
+        sbp, sb = _sb(job)
+        body = await request.json()
+        res = _cli(fullvoice.accept, sbp, bool(body.get("force")))
+        return {"scenes": res}
 
     @app.get("/guide")
     def guide():

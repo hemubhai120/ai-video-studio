@@ -128,6 +128,11 @@ def guide_text(sb: dict) -> str:
          "(the studio cannot recognise voices — it relies on your confirmation). Only then can the video be "
          "produced without the TECHNICAL PREVIEW watermark and approved.",
          "",
+         "**One full voiceover instead:** in the studio choose *One full voiceover*, copy the whole script (one "
+         "paragraph per line), record it in one go — or generate it with an AI voice tool — with a pause of about "
+         "1 second between paragraphs, and upload the single file. The studio checks every line and cuts it into "
+         "the scenes; you listen, submit, and verify each line as usual.",
+         "",
          "Test audio (for trying the studio) must be recorded or uploaded with **Test mode** switched on; it is "
          "labelled TEST AUDIO, can never be verified, and always gives a watermarked preview.",
          "",
@@ -190,7 +195,8 @@ def _probe(path: Path) -> dict:
 
 
 def clean_scene(pdir: Path, sid: str, suggested: float | None = None, kind: str = "file",
-                test: bool = False) -> dict:
+                test: bool = False, source: str = "own", tool: str | None = None,
+                split_from: dict | None = None) -> dict:
     """Clean raw/<sid>.* into audio/<sid>.wav, register the take (studio.production.provenance:
     kind recorded/uploaded/file, or TEST audio) and report duration + warnings for the UI.
     A new take is never 'verified': you confirm it is your voice after listening."""
@@ -210,9 +216,10 @@ def clean_scene(pdir: Path, sid: str, suggested: float | None = None, kind: str 
         warn.append("almost no speech was found — check the microphone and record again")
     if suggested and cleaned["duration"] > suggested * 1.5:
         warn.append(f"{cleaned['duration']:.1f} s is much longer than the suggested ≈{suggested} s")
-    rec = provenance.record_take(pdir, sid, kind, take, test=test)
+    rec = provenance.record_take(pdir, sid, kind, take, test=test, source=source, tool=tool, split_from=split_from)
     return {"scene": sid, "raw": take.name, "raw_seconds": raw["duration"], "seconds": cleaned["duration"],
-            "warnings": warn, "state": "test" if rec["test"] else rec["kind"]}
+            "warnings": warn, "state": "test" if rec["test"] else rec["kind"], "source": rec["source"],
+            "tool": rec["tool"]}
 
 
 def recording_status(sb_path: Path) -> list[dict]:
@@ -220,6 +227,7 @@ def recording_status(sb_path: Path) -> list[dict]:
     sb, pdir = _load(sb_path)
     sug = suggested_seconds(sb)
     states = provenance.status(pdir, [s["id"] for s in sb["scenes"]])
+    takes = provenance.load(pdir)["scenes"]
     rows = []
     for n, s in enumerate(sb["scenes"], 1):
         take, wav = raw_take(pdir, s["id"]), pdir / "audio" / f"{s['id']}.wav"
@@ -227,7 +235,9 @@ def recording_status(sb_path: Path) -> list[dict]:
         rows.append({"no": n, "id": s["id"], "text": s["narration"], "beat": s.get("beat", ""),
                      "emphasis": s.get("emphasis", []), "suggested": sug[s["id"]],
                      "recorded": take is not None, "raw": take.name if take else None, "ready": ready,
-                     "seconds": _probe(wav)["duration"] if ready else None, "state": states[s["id"]]})
+                     "seconds": _probe(wav)["duration"] if ready else None, "state": states[s["id"]],
+                     "source": (takes.get(s["id"]) or {}).get("source", "own") if s["id"] in takes else None,
+                     "tool": (takes.get(s["id"]) or {}).get("tool")})
     return rows
 
 
@@ -347,16 +357,19 @@ def confirm_cli(sb_path: Path, name: str, answer=input) -> dict:
         st = provenance.status(pdir, [s["id"]])[s["id"]]
         if st == "verified":
             continue
-        if st not in ("recorded", "uploaded", "file"):
-            raise SystemExit(f"[voice] {s['id']} is '{st}' — it cannot be confirmed as your voice")
-        a = answer(f"{s['id']}: {s['narration']}\n  Did you listen to audio/{s['id']}.wav, and is it your own "
-                   "voice? (yes/no) ")
+        if st not in ("recorded", "uploaded", "file", "full"):
+            raise SystemExit(f"[voice] {s['id']} is '{st}' — it cannot be confirmed")
+        rec = provenance.load(pdir)["scenes"].get(s["id"]) or {}
+        what = (f"the AI voice you generated with {rec.get('tool')}, and correct" if rec.get("source") == "ai"
+                else "your own voice")
+        a = answer(f"{s['id']}: {s['narration']}\n  Did you listen to audio/{s['id']}.wav, and is it {what}? (yes/no) ")
         if a.strip().lower() != "yes":
             raise SystemExit("[voice] not confirmed; nothing more changed")
         provenance.verify(pdir, s["id"])
-    stmt = provenance.DECLARATION_TEXT.format(n=len(ids))
+    src = provenance.sources(pdir, ids)
+    stmt = provenance.declaration_text(len(ids), src["source"], src["tools"])
     if answer(f"{stmt}\nType I CONFIRM to agree: ").strip().upper() != "I CONFIRM":
-        raise SystemExit("[voice] own-voice confirmation not given")
+        raise SystemExit("[voice] confirmation not given")
     d = provenance.declare(pdir, ids, name)
     update_meta(sb_path)
     print(f"[voice] confirmed by {d['name']} — run build/render again (studio resume --from build)")

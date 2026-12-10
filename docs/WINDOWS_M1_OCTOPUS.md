@@ -76,7 +76,9 @@ Command-line view of the same rules:
 ## 5. The real Short
 
 Follow the **Recording guide** button (or `docs/recording_guides/octopus-facts-short.md`):
-record all 16 lines, verify each after listening, give the own-voice confirmation, close other
+record all 16 lines (or upload **one full voiceover** of the whole script — your own voice or an
+AI voice tool such as ElevenLabs — and let the studio check and cut it; see `docs/M1_UI.md`,
+"One full voiceover"), verify each after listening, give the voice confirmation, close other
 heavy apps (about 2.5 GB free RAM needed), press **Produce video**. Rebuilding the 12 moving
 pictures and 4 cards to the length of your lines takes several minutes on the laptop; the RAM
 monitor stops a step safely if memory runs low (press Produce again to continue).

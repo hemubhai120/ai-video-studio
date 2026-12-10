@@ -99,11 +99,21 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
     preview = bool(tdata.get("technical_preview", True)) or bool(reasons)
     decl = ev["declaration"] or {}
     pack["technical_preview"] = preview
-    pack["voice"] = {"status": "own voice — confirmed by the speaker" if not preview else
+    src, tools = ev.get("source"), ", ".join(ev.get("tools") or [])
+    ok_status = {"ai": f"AI voice ({tools}) — rights confirmed by the creator; disclose as AI voice",
+                 "mixed": f"own voice + AI voice ({tools}) — confirmed by the creator; disclose the AI voice"
+                 }.get(src, "own voice — confirmed by the speaker")
+    voice_disclosure = (f"The narration uses an AI-generated voice ({tools})." if src == "ai" else
+                        f"Part of the narration uses an AI-generated voice ({tools})." if src == "mixed" else "")
+    if voice_disclosure:
+        pack["ai_disclosure"] = (pack["ai_disclosure"] + " " + voice_disclosure).strip()
+    pack["voice"] = {"status": ok_status if not preview else
                      ("TEST / PLACEHOLDER AUDIO" if ev["has_test_audio"] else "NOT VERIFIED"),
+                     "source": src, "tools": ev.get("tools") or [], "disclosure": voice_disclosure,
                      "reasons": reasons, "states": ev["counts"], "digest": ev["digest"],
                      "confirmed_by": decl.get("name"), "confirmed_at": decl.get("at"),
-                     "note": "the studio cannot identify voices; this is the speaker's own confirmation"}
+                     "note": "the studio cannot identify voices or check AI-voice licences; this is the "
+                             "creator's own confirmation"}
     pack["status"] = "PREVIEW — NOT FOR UPLOAD" if preview else "ready for approval"
     marker = out / "NOT_FOR_UPLOAD.txt"
     if preview:
@@ -114,19 +124,20 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
         marker.unlink()
     if approve:
         if preview:
-            raise SystemExit("TECHNICAL PREVIEW (narration is not verified as your own voice: "
+            raise SystemExit("TECHNICAL PREVIEW (narration is not verified and confirmed: "
                              + "; ".join(reasons[:5] or ["preview build"]) + ") — cannot be approved for publishing")
         if qc.get("result") == "fail":
             raise SystemExit("QC result is FAIL — fix the failures before approving")
         pack["approval"] = {"approved_by": approve, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                             "sha256": pack["sha256"], "voice_digest": ev["digest"],
-                            "own_voice_confirmed_by": decl.get("name")}
+                            "voice_source": src, "voice_tools": ev.get("tools") or [],
+                            "own_voice_confirmed_by" if src == "own" else "voice_confirmed_by": decl.get("name")}
         pack["status"] = "approved"
     (out / "publish_pack.json").write_text(json.dumps(pack, ensure_ascii=False, indent=2), encoding="utf-8")
     ck = ["# Manual upload checklist", "",
           *(["> **PREVIEW — NOT FOR UPLOAD.** The narration is test/placeholder audio or not yet verified as "
-             "your own voice: " + "; ".join(reasons[:6] or ["technical preview"]) + ". Record every line, verify it, "
-             "confirm all lines are your own voice, then produce the video again.", ""]
+             "your own voice: " + "; ".join(reasons[:6] or ["technical preview"]) + ". Record (or upload) every line, "
+             "verify it, give the final voice confirmation, then produce the video again.", ""]
             if preview else []),
           f"QC: **{qc.get('result', 'not run')}** · SEO (internal): **{score['score']}/100** · "
           f"Approval: **{'APPROVED by ' + approve if approve else 'PENDING — review, then run with --approve'}**", "",
@@ -134,7 +145,10 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
           f"1. Upload `{files['video'].name}` (next to this `publish` folder). Title/description/tags: copy from `youtube.txt`.",
           f"2. Thumbnail: `{files['thumbnail'].name}`" + (" (Shorts: pick a frame or cover in the mobile app)" if sb.get('format') == 'shorts' else ""),
           f"3. Subtitles → Upload file → `{files['captions_srt'].name}` (Telugu).",
-          f"4. Altered or synthetic content: **{meta.get('ai_disclosure_answer', 'Yes')}** — {meta.get('ai_disclosure', '')}",
+          f"4. Altered or synthetic content: **{meta.get('ai_disclosure_answer', 'Yes')}** — {pack['ai_disclosure']}",
+          *([f"   **AI voice:** {voice_disclosure} Check that your {tools} plan allows publishing / monetising it "
+             "and keep a copy of its licence terms. Mention it in the description if you are unsure."]
+            if voice_disclosure else []),
           "5. Audience: not made for kids (unless decided otherwise). Visibility: Private → check → Public.", "",
           "## Instagram (app → Reel)",
           f"1. Upload `{files['video'].name}`; caption + hashtags from `instagram.txt`.",
