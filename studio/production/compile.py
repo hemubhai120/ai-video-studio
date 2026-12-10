@@ -131,7 +131,7 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
     vcheck = _voice_check(pdir, sb)
     preview = not vcheck["publishable"]
     subs = subtitles.write_all(cues, subs_dir / f"{sb['slug']}.{sb.get('language', 'te')}",
-                               watermark=subtitles.PREVIEW_MARK if preview else None, total=total)
+                               watermark=subtitles.preview_mark(vcheck["has_test_audio"]) if preview else None, total=total)
 
     mcfg = sb.get("music", {})
     mfile = pdir / mcfg.get("file", "music/ambient.wav")
@@ -170,7 +170,7 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
          "voice": {"publishable": vcheck["publishable"], "digest": vcheck["digest"], "states": vcheck["states"],
                    "reasons": vcheck["reasons"], "has_test_audio": vcheck["has_test_audio"]}}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[compile] {len(scenes)} scenes, {total:.1f} s -> {out}"
-          + ("  [TECHNICAL PREVIEW watermark: narration is not your recording]" if preview else ""))
+          + (("  [TECHNICAL PREVIEW watermark: " + ("TEST/placeholder narration]" if vcheck["has_test_audio"] else "narration not yet verified/confirmed by you]")) if preview else ""))
     return out
 
 

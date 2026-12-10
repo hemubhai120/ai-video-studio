@@ -101,7 +101,14 @@ def scene_cues(text: str, emphasis: list[str], speech_start: float, speech_len: 
     return cues
 
 
-PREVIEW_MARK = r"{\an8\fs34\b1\c&H3C3CFF&\bord3\pos(540,150)}TECHNICAL PREVIEW · placeholder voice · NOT FOR PUBLICATION"
+_MARK_STYLE = r"{\an8\fs34\b1\c&H3C3CFF&\bord3\pos(540,150)}"
+PREVIEW_MARK = _MARK_STYLE + "TECHNICAL PREVIEW · placeholder voice · NOT FOR PUBLICATION"
+UNCONFIRMED_MARK = _MARK_STYLE + "PREVIEW · voice not yet confirmed · NOT FOR PUBLICATION"
+
+
+def preview_mark(has_test_audio: bool) -> str:
+    """Watermark text that says truthfully why the video is only a preview."""
+    return PREVIEW_MARK if has_test_audio else UNCONFIRMED_MARK
 
 
 def write_all(cues: list[dict], base: Path, watermark: str | None = None, total: float | None = None) -> dict:

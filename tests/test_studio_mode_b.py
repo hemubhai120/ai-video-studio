@@ -139,6 +139,12 @@ def test_preview_watermark_only_in_burn_file(tmp_path):
     assert "NOT FOR PUBLICATION" not in Path(files["srt"]).read_text(encoding="utf-8")
 
 
+def test_preview_watermark_says_why():
+    assert "placeholder voice" in subtitles.preview_mark(True)
+    real = subtitles.preview_mark(False)              # real/AI voice, only not confirmed yet
+    assert "placeholder" not in real and "not yet confirmed" in real and "NOT FOR PUBLICATION" in real
+
+
 def test_recording_sheet_has_text_file_and_duration(tmp_path):
     from studio.production import voice
     story = sb(scene(1, TEXT), scene(2, "ఇది మన సముద్రాల్లోనే నివసించే ఆక్టోపస్!"), target=30)
