@@ -1,0 +1,268 @@
+<!doctype html>
+<!--
+  HKstories · HyperFrames template: char3d  (3D character scene, Three.js MIT, procedural — no downloaded models)
+  A full-body young man in a kitchen, toy-figure style, acting out the narration:
+    mode "eat":   picks a chilli from the plate, bites ("bite" cue), chews, face burns ("burn"),
+                  X-ray head: brain + nerve signal from the tongue ("xray"), "nothing is burning" ("nofire")
+    mode "drink": already burning; picks the glass ("drink"), drinks; result ("result"):
+                  liquid "water" -> shakes head, fire stays · "milk" -> fire goes out, calm brain
+    mode "sweat": burning; sweat drops ("sweat"), fans his face ("cool")
+  Arms use analytic two-bone IK; every frame is a pure function of timeline time (deterministic).
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"mode","type":"string","label":"eat | drink | sweat","default":"eat"},
+  {"id":"liquid","type":"string","label":"water | milk","default":"water"},
+  {"id":"cues","type":"string","label":"cue times JSON","default":"{}"},
+  {"id":"t0","type":"number","label":"speech start (s)","default":0.3},
+  {"id":"speech","type":"number","label":"speech length (s)","default":5},
+  {"id":"kicker","type":"string","label":"Top label","default":""},
+  {"id":"headline","type":"string","label":"Headline","default":""},
+  {"id":"label_brain","type":"string","label":"Brain label","default":""},
+  {"id":"label_mouth","type":"string","label":"Mouth label","default":""},
+  {"id":"label_result","type":"string","label":"Result label","default":""},
+  {"id":"shirt","type":"string","label":"Shirt colour","default":"#e8833a"},
+  {"id":"source","type":"string","label":"Source line","default":""}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+      @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+      :root { --u: calc(min(__W__px, __H__px) / 100); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; color: #fff; }
+      #c { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; }
+      #top { position: absolute; left: 0; right: 0; top: 6%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2); text-align: center; padding: 0 6%; }
+      #kicker { color: #ffd166; font-size: calc(var(--u)*5); font-weight: 700; opacity: 0; padding: calc(var(--u)*.6) calc(var(--u)*3); border: calc(var(--u)*.35) solid #ffd166; border-radius: 99px; background: rgba(0,0,0,.45); }
+      #headline { font-size: calc(var(--u)*8); font-weight: 700; line-height: 1.3; opacity: 0; text-shadow: 0 4px 14px rgba(0,0,0,.9), 0 0 4px #000; }
+      .anc { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+      .lab { position: absolute; left: 0; top: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 50px; padding: 8px 26px; border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+      #labBrain .lab { background: #7b2cbf; } #labMouth .lab { background: #e8322b; } #labResult .lab { font-size: 58px; } #labResult { left: 540px; top: 1190px; }
+      #source { position: absolute; left: 0; right: 0; bottom: 3.5%; text-align: center; color: rgba(255,255,255,.8); font-size: calc(var(--u)*3); opacity: 0; text-shadow: 0 2px 6px #000; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+      <canvas id="c" width="__W__" height="__H__"></canvas>
+      <div class="anc" id="labBrain"><div class="lab"></div></div><div class="anc" id="labMouth"><div class="lab"></div></div><div class="anc" id="labResult"><div class="lab"></div></div>
+      <div id="top"><div id="kicker"></div><div id="headline"></div></div>
+      <div id="source"></div>
+    </div>
+    <script type="module">
+      import * as THREE from "./three.module.js";
+      const v = window.__hyperframes.getVariables();
+      const D = __DURATION__, W = __W__, H = __H__;
+      const $ = (s) => document.querySelector(s);
+      const cues = JSON.parse(v.cues || "{}");
+      const t0 = Number(v.t0) || 0.3, SP = Number(v.speech) || Math.max(D - 1, 1);
+      const cue = (k, f) => Math.min(k in cues ? cues[k] : t0 + SP * f, D - .5);
+      const mode = v.mode || "eat", milk = v.liquid === "milk";
+      const txt = (id, t) => { ($(id).querySelector(".lab") || $(id)).textContent = t || ""; if (!t) $(id).style.display = "none"; };
+      txt("#kicker", v.kicker); txt("#headline", v.headline); txt("#labBrain", v.label_brain); txt("#labMouth", v.label_mouth);
+      txt("#labResult", v.label_result); $("#source").textContent = v.source || "";
+      $("#labResult .lab").style.background = (mode === "drink" && !milk) ? "#c0392b" : "#1f8a5b";
+
+      // ---------- renderer / scene ----------
+      const r = new THREE.WebGLRenderer({ canvas: $("#c"), antialias: true, preserveDrawingBuffer: true });
+      r.setSize(W, H, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      const sc = new THREE.Scene(); sc.background = new THREE.Color(0xf3e3c8);
+      const cam = new THREE.PerspectiveCamera(30, W / H, .05, 50);
+      sc.add(new THREE.HemisphereLight(0xfff4e0, 0x7a5a40, 1.6));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.5, 4, 3.5); sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); sc.add(sun);
+      const fill = new THREE.DirectionalLight(0xbfd8ff, .7); fill.position.set(-3, 2, 2); sc.add(fill);
+      const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, ...o });
+      const mesh = (g, m, p = [0, 0, 0], parent = sc) => { const x = new THREE.Mesh(g, m); x.position.set(...p); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
+
+      // room
+      mesh(new THREE.PlaneGeometry(10, 10), M(0xb07a4a), [0, 0, 0]).rotation.x = -Math.PI / 2;
+      for (let i = 0; i < 12; i++) mesh(new THREE.BoxGeometry(10, .002, .01), M(0x8f5f35), [0, .001, -4 + i * .7]);
+      mesh(new THREE.PlaneGeometry(10, 5), M(0x8ec5c0), [0, 2.5, -1.4]);
+      mesh(new THREE.BoxGeometry(10, .12, .04), M(0xf6efe3), [0, .06, -1.38]);
+      const win = new THREE.Group(); win.position.set(.75, 1.75, -1.38); sc.add(win);
+      mesh(new THREE.PlaneGeometry(.9, .9), M(0xcfeeff, { emissive: 0x9fd4ff, emissiveIntensity: .7 }), [0, 0, .005], win);
+      for (const [w, h, x, y] of [[1, .06, 0, .47], [1, .06, 0, -.47], [.06, 1, .47, 0], [.06, 1, -.47, 0], [.9, .03, 0, 0], [.03, .9, 0, 0]])
+        mesh(new THREE.BoxGeometry(w, h, .05), M(0xffffff), [x, y, .02], win);
+      // shelf with jars
+      mesh(new THREE.BoxGeometry(1, .04, .25), M(0x7a4a2a), [-.8, 1.62, -1.26]);
+      [[0xd94f30, -1.15], [0xf2c14e, -.95], [0x5a9e5a, -.75], [0xe8e2d0, -.55]].forEach(([c, x], i) => {
+        mesh(new THREE.CylinderGeometry(.06, .06, .16 + (i % 2) * .05, 20), M(c), [x, 1.72 + (i % 2) * .025, -1.25]);
+        mesh(new THREE.CylinderGeometry(.064, .064, .03, 20), M(0x553322), [x, 1.81 + (i % 2) * .05, -1.25]); });
+      // counter (screen left) with plate + chillies + glass
+      mesh(new THREE.BoxGeometry(.62, .9, .55), M(0xf2ece1), [-.68, .45, .05]);
+      mesh(new THREE.BoxGeometry(.66, .04, .59), M(0x4a4f57, { roughness: .3 }), [-.68, .92, .05]);
+      mesh(new THREE.BoxGeometry(.02, .5, .01), M(0x999999), [-.52, .55, .33]);
+      mesh(new THREE.CylinderGeometry(.11, .08, .02, 32), M(0xffffff), [-.45, .95, .2]);
+      const chilliGeo = (len = .14) => {
+        const g = new THREE.Group();
+        const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(len * .55, .02, 0), new THREE.Vector3(len, -.025, 0));
+        mesh(new THREE.TubeGeometry(curve, 20, .016, 12), M(0xd61f1f, { roughness: .25 }), [0, 0, 0], g);
+        mesh(new THREE.SphereGeometry(.016, 12, 8), M(0xd61f1f, { roughness: .25 }), [len, -.025, 0], g);
+        mesh(new THREE.CylinderGeometry(.006, .009, .04, 8), M(0x2f8a3a), [-.018, .006, 0], g).rotation.z = Math.PI / 2.4;
+        return g; };
+      [[-.5, .975, .17, .5], [-.44, .975, .24, -.3], [-.4, .975, .16, 2.2]].forEach(([x, y, z, ry]) => { const c = chilliGeo(); c.position.set(x, y, z); c.rotation.y = ry; sc.add(c); });
+      const glass = new THREE.Group(); sc.add(glass);
+      mesh(new THREE.CylinderGeometry(.042, .036, .13, 28, 1, true), M(0xffffff, { transparent: true, opacity: .28, roughness: .05, side: THREE.DoubleSide }), [0, 0, 0], glass);
+      const liquid = mesh(new THREE.CylinderGeometry(.038, .034, .1, 28), M(milk ? 0xfbfaf4 : 0x6fc3ff, { transparent: !milk, opacity: milk ? 1 : .75 }), [0, -.01, 0], glass);
+      const GLASS_HOME = new THREE.Vector3(-.58, .995, -.02);
+
+      // ---------- character ----------
+      const SKIN = new THREE.Color(0xb9784a), HOT = new THREE.Color(0xe0442c);
+      const skinM = M(SKIN.clone(), { roughness: .5 }), faceM = M(SKIN.clone(), { transparent: true, opacity: 1, roughness: .5 });
+      const hairM = M(0x1d1410, { transparent: true, opacity: 1, roughness: .8 });
+      const shirtM = M(new THREE.Color(v.shirt || "#e8833a")), jeansM = M(0x2d4a7a), shoeM = M(0x2a2a2a);
+      const man = new THREE.Group(); sc.add(man);
+      const limb = (m, rad) => { const x = mesh(new THREE.CapsuleGeometry(rad, 1, 6, 14), m, [0, 0, 0], man); return x; };
+      const place = (x, a, b, rad) => { const d = new THREE.Vector3().subVectors(b, a); const len = d.length();
+        x.position.copy(a).addScaledVector(d, .5); x.scale.set(1, Math.max(len - 0 * rad, .001), 1);
+        x.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); };
+      // capsule of height 1 between caps is scaled in y only (caps stretch slightly: fine for a toy look)
+      for (const sx of [-1, 1]) {
+        place(limb(jeansM, .075), new THREE.Vector3(.1 * sx, .93, 0), new THREE.Vector3(.11 * sx, .52, .01), .075);
+        place(limb(jeansM, .066), new THREE.Vector3(.11 * sx, .52, .01), new THREE.Vector3(.11 * sx, .12, 0), .066);
+        mesh(new THREE.BoxGeometry(.12, .08, .25), shoeM, [.11 * sx, .05, .05], man);
+      }
+      mesh(new THREE.CapsuleGeometry(.15, .1, 6, 18), jeansM, [0, .9, 0], man).scale.set(1.12, 1, .78);
+      const torso = mesh(new THREE.CapsuleGeometry(.175, .3, 8, 24), shirtM, [0, 1.21, 0], man); torso.scale.set(1.05, 1, .68);
+      mesh(new THREE.CylinderGeometry(.168, .168, .05, 32), M(0x5a3a22), [0, .95, 0], man).scale.set(1.03, 1, .74);
+      mesh(new THREE.CylinderGeometry(.055, .06, .1, 16), skinM, [0, 1.47, 0], man);
+      const head = new THREE.Group(); head.position.set(0, 1.66, 0); man.add(head);
+      const skull = mesh(new THREE.SphereGeometry(.15, 40, 30), faceM, [0, 0, 0], head); skull.scale.set(.95, 1.08, 1); head.scale.setScalar(1.12);
+      const hair = mesh(new THREE.SphereGeometry(.158, 40, 20, 0, Math.PI * 2, 0, 1.25), hairM, [0, .025, -.012], head); hair.rotation.x = -.35;
+      for (const sx of [-1, 1]) {
+        mesh(new THREE.SphereGeometry(.03, 12, 10), faceM, [.142 * sx, -.005, 0], head).scale.set(.5, 1, .8);
+        mesh(new THREE.SphereGeometry(.024, 16, 12), M(0xffffff), [.052 * sx, .02, .13], head);
+        mesh(new THREE.SphereGeometry(.013, 12, 10), M(0x1a1008), [.052 * sx, .02, .15], head);
+        mesh(new THREE.BoxGeometry(.05, .012, .01), hairM, [.052 * sx, .062, .14], head).rotation.z = -.12 * sx;
+      }
+      mesh(new THREE.SphereGeometry(.02, 12, 10), faceM, [0, -.02, .152], head);
+      const mouth = mesh(new THREE.SphereGeometry(.035, 20, 14), M(0x5a1010), [0, -.07, .128], head);
+      const tongue = mesh(new THREE.SphereGeometry(.02, 16, 12), M(0xff6b88), [0, -.082, .14], head);
+      // brain + nerve (X-ray)
+      const brainGeo = new THREE.IcosahedronGeometry(.085, 5); const pa = brainGeo.attributes.position;
+      for (let i = 0; i < pa.count; i++) { const p = new THREE.Vector3().fromBufferAttribute(pa, i); const n = p.clone().normalize();
+        const k = 1 + .07 * Math.sin(n.x * 23) * Math.sin(n.y * 19 + 1) * Math.sin(n.z * 21 + 2); p.copy(n).multiplyScalar(.085 * k); p.y *= .82; p.z *= 1.15; pa.setXYZ(i, p.x, p.y, p.z); }
+      brainGeo.computeVertexNormals();
+      const brainM = M(0xff9ab0, { emissive: 0xff2040, emissiveIntensity: 0, roughness: .45 });
+      const brain = mesh(brainGeo, brainM, [0, .045, -.01], head); brain.visible = false;
+      const nerveCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -.08, .12), new THREE.Vector3(0, -.06, .05), new THREE.Vector3(0, -.02, .02), new THREE.Vector3(0, .01, 0)]);
+      const nerve = mesh(new THREE.TubeGeometry(nerveCurve, 30, .006, 8), M(0xffd166, { emissive: 0xffaa00, emissiveIntensity: 1 }), [0, 0, 0], head); nerve.visible = false;
+      const pulses = [0, 1, 2].map(() => { const p = mesh(new THREE.SphereGeometry(.013, 12, 10), M(0xffffff, { emissive: 0xffee88, emissiveIntensity: 2 }), [0, 0, 0], head); p.visible = false; return p; });
+      // fire, steam, sweat
+      const fire = new THREE.Group(); fire.position.set(0, .2, 0); head.add(fire);
+      const flames = [[-.07, .8], [0, 1.15], [.07, .9]].map(([x, s], i) => { const f = mesh(new THREE.ConeGeometry(.045 * s, .16 * s, 16), M(i === 1 ? 0xffb020 : 0xff5a1a, { emissive: i === 1 ? 0xff9900 : 0xff3300, emissiveIntensity: 1.2 }), [x, .06 * s, 0], fire); f.castShadow = false; return f; });
+      const puffs = []; for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const p = mesh(new THREE.SphereGeometry(.025, 12, 10), M(0xffffff, { transparent: true, opacity: .8 }), [0, 0, 0], head); p.userData = { sx, i }; puffs.push(p); }
+      const drops = [[-.08, .07], [.06, .09], [.1, .0], [-.11, -.01], [0, .11]].map(([x, y]) => { const d = mesh(new THREE.SphereGeometry(.013, 12, 10), M(0xbfe9ff, { transparent: true, opacity: .9, roughness: .05, emissive: 0x4fb8ff, emissiveIntensity: .6 }), [x, y, .14], head); d.scale.set(1, 1.4, 1); d.userData.y = y; return d; });
+      // arms (two-bone IK)
+      const L1 = .29, L2 = .27;
+      const arm = (sx) => ({ sx, S: new THREE.Vector3(.215 * sx, 1.38, 0), up: limb(shirtM, .052), lo: limb(skinM, .042),
+        hand: mesh(new THREE.SphereGeometry(.048, 16, 12), skinM, [0, 0, 0], man), sh: mesh(new THREE.SphereGeometry(.07, 16, 12), shirtM, [.215 * sx, 1.38, 0], man) });
+      const RA = arm(-1), LA = arm(1);
+      const solve = (A, T) => {
+        const d0 = new THREE.Vector3().subVectors(T, A.S); const d = Math.min(Math.max(d0.length(), .08), L1 + L2 - .002);
+        const u = d0.clone().normalize(); const pole = new THREE.Vector3(1.2 * A.sx, -1, -.5);
+        const p = pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
+        const a = Math.acos(Math.min(Math.max((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1), 1));
+        const E = A.S.clone().addScaledVector(u, L1 * Math.cos(a)).addScaledVector(p, L1 * Math.sin(a));
+        const Tc = A.S.clone().addScaledVector(u, d);
+        place(A.up, A.S, E, .052); place(A.lo, E, Tc, .042); A.hand.position.copy(Tc); return Tc; };
+      const held = chilliGeo(.15); sc.add(held);
+
+      // ---------- state & timeline ----------
+      const P = (x, y, z) => new THREE.Vector3(x, y, z);
+      const RREST = P(-.27, .88, .06), LREST = P(.27, .88, .06), PLATE = P(-.45, 1.0, .2), MOUTH = P(-.035, 1.575, .24);
+      const CHEST = P(-.16, 1.18, .3), GLASSG = P(-.56, 1.0, .02), GMOUTH = P(-.03, 1.55, .22), FAN = P(.13, 1.7, .32);
+      const S = { t: 0, rh: 0, rh2: 0, rh3: 0, lh: 0, fan: 0, mouth: .12, bite: 0, burn: 0, xray: 0, pulse: 0, sweat: 0, fire: 0, steam: 0,
+                  tilt: 0, level: 1, shake: 0, calm: 0, camA: 0, camB: 0, carry: 0, held: 0 };
+      const camKeys = [[P(0, 1.0, 5.4), P(0, .96, 0)], [P(-.05, 1.4, 3.1), P(-.05, 1.36, 0)], [P(.02, 1.7, 1.75), P(0, 1.72, 0)]];
+      const lerpV = (a, b, k) => a.clone().lerp(b, k);
+      const anchor = (obj, off) => { const p = new THREE.Vector3(); obj.getWorldPosition(p); p.add(off); p.project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+      const putLab = (id, obj, off, dx, dy) => { const el = $(id); if (el.style.display === "none") return; const [x, y] = anchor(obj, off);
+        el.style.left = Math.round(Math.min(Math.max(x + dx, 300), W - 300)) + "px"; el.style.top = Math.round(y + dy) + "px"; };
+      function apply() {
+        const t = S.t;
+        // camera
+        const c1 = lerpV(camKeys[0][0], camKeys[1][0], S.camA), l1 = lerpV(camKeys[0][1], camKeys[1][1], S.camA);
+        cam.position.copy(lerpV(c1, camKeys[2][0], S.camB)); cam.lookAt(lerpV(l1, camKeys[2][1], S.camB));
+        cam.position.x += Math.sin(t * .6) * .03; cam.updateMatrixWorld();
+        // idle body + head
+        man.position.y = Math.sin(t * 2.1) * .004; head.rotation.y = Math.sin(t * 22) * .25 * S.shake + Math.sin(t * .9) * .05;
+        head.rotation.x = -.18 * S.tilt + .05 * Math.sin(t * 1.3);
+        // right hand: rest -> plate/glass -> mouth
+        const pick = mode === "drink" ? GLASSG : PLATE, toM = mode === "drink" ? GMOUTH : MOUTH;
+        let rT = S.rh2 > 0 ? lerpV(pick, toM, S.rh2) : lerpV(RREST, pick, S.rh);
+        if (S.rh3 > 0) rT = lerpV(rT, CHEST, S.rh3);
+        const rh = solve(RA, rT);
+        const fanT = FAN.clone().add(P(Math.sin(t * 14) * .05 * S.fan, 0, 0));
+        solve(LA, lerpV(LREST, fanT, S.lh));
+        // props
+        held.visible = mode === "eat" && S.held > 0; held.position.copy(rh).add(P(.0, .0, .02)); held.rotation.set(0, -.3, .25);
+        held.scale.set(1 - .45 * S.bite, 1, 1);
+        if (mode === "drink" && S.carry > 0) { glass.position.copy(rh).add(P(.045, .03, .01)); glass.rotation.set(-1.5 * S.tilt, 0, .9 * S.tilt); }
+        else { glass.position.copy(GLASS_HOME); glass.rotation.set(0, 0, 0); }
+        liquid.scale.y = Math.max(S.level, .02); liquid.position.y = -.06 + .05 * S.level;
+        // face
+        mouth.scale.set(1.2, Math.max(S.mouth, .08), .45); tongue.visible = S.mouth > .5; tongue.scale.set(1, .6, 1);
+        faceM.color.copy(SKIN).lerp(HOT, .55 * S.burn * (1 - S.calm));
+        // fire / steam / sweat
+        const f = S.fire * (1 - S.calm); fire.visible = f > .01;
+        flames.forEach((fl, i) => fl.scale.set(f * (1 + .15 * Math.sin(t * 17 + i * 2)), f * (1 + .25 * Math.sin(t * 13 + i)), f));
+        puffs.forEach((p) => { const k = ((t * 1.4 + p.userData.i / 3) % 1); const on = S.steam * (1 - S.calm);
+          p.visible = on > .01; p.position.set(p.userData.sx * (.16 + k * .18), .0 + k * .1, 0); p.scale.setScalar(.6 + k * 1.6); p.material.opacity = .85 * (1 - k) * on; });
+        drops.forEach((d, i) => { const k = ((t * .55 + i * .23) % 1); d.visible = S.sweat > .01; d.position.y = d.userData.y - k * .12; d.material.opacity = .9 * S.sweat * (1 - k * .5); });
+        // X-ray
+        const x = S.xray; faceM.opacity = 1 - .72 * x; hairM.opacity = 1 - .85 * x; faceM.depthWrite = hairM.depthWrite = x < .05;
+        brain.visible = nerve.visible = x > .02; brain.scale.setScalar(.9 + .1 * x + .04 * Math.sin(t * 9) * S.pulse);
+        brainM.emissive.setHex(S.calm > .5 ? 0x20a0ff : 0xff2040); brainM.emissiveIntensity = (.25 + .6 * (.5 + .5 * Math.sin(t * 9))) * S.pulse;
+        pulses.forEach((p, i) => { p.visible = x > .02 && S.pulse > .05; p.position.copy(nerveCurve.getPoint((t * 1.2 + i / 3) % 1)); });
+        r.render(sc, cam);
+        putLab("#labBrain", brain, P(0, .07, 0), 170, -60); putLab("#labMouth", mouth, P(0, -.02, 0), -150, 40);
+      }
+      
+
+      const tl = gsap.timeline({ paused: true, onUpdate: apply });
+      tl.to(S, { t: D, duration: D, ease: "none" }, 0)
+        .fromTo("#kicker", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: .5, ease: "back.out(2)" }, .1)
+        .fromTo("#headline", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .55, ease: "back.out(1.8)" }, .25)
+        .fromTo("#source", { opacity: 0 }, { opacity: 1, duration: .6 }, .6);
+      const lab = (id, at) => tl.fromTo(id, { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .4, ease: "back.out(2.5)" }, at);
+      const chew = (at, n) => { for (let i = 0; i < n; i++) tl.to(S, { mouth: .55, duration: .12, yoyo: true, repeat: 1, ease: "sine.inOut" }, at + i * .3); };
+      if (mode === "eat") {
+        const tb = cue("bite", .15), tu = cue("burn", .35), tx = cue("xray", .7), tn = cue("nofire", .5);
+        tl.set(S, { held: 0 }, 0).to(S, { rh: 1, duration: .55, ease: "power2.inOut" }, Math.max(tb - 1.3, .2))
+          .set(S, { held: 1 }, Math.max(tb - .75, .5)).to(S, { rh2: 1, duration: .6, ease: "power2.inOut" }, Math.max(tb - .75, .5))
+          .to(S, { mouth: 1.1, duration: .18 }, tb - .2).to(S, { mouth: .15, bite: 1, duration: .12 }, tb)
+          .to(S, { rh3: 1, duration: .5, ease: "power2.inOut" }, tb + .25);
+        chew(tb + .2, 3);
+        tl.to(S, { burn: 1, fire: 1, steam: 1, duration: .5, ease: "back.out(2)" }, tu).to(S, { mouth: 1, duration: .2 }, tu)
+          .to(S, { camA: 1, duration: 1.1, ease: "power2.inOut" }, tu - .3)
+          .to(S, { xray: 1, pulse: 1, camB: 1, duration: .9, ease: "power2.inOut" }, tx - .4).to(S, { steam: 0, duration: .3 }, tx - .4);
+        lab("#labMouth", tn); lab("#labBrain", tx + .3);
+      } else if (mode === "drink") {
+        const td = cue("drink", .1), tr = cue("result", .6);
+        tl.set(S, { burn: 1, fire: 1, steam: 1, mouth: .9 }, 0).to(S, { camA: .55, duration: D, ease: "sine.inOut" }, 0)
+          .to(S, { rh: 1, duration: .55, ease: "power2.inOut" }, Math.max(td - .7, .2)).set(S, { carry: 1 }, Math.max(td - .15, .75))
+          .to(S, { rh2: 1, duration: .6, ease: "power2.inOut" }, Math.max(td - .15, .75))
+          .to(S, { tilt: 1, mouth: .5, duration: .4 }, td + .45).to(S, { level: .25, duration: 1.2, ease: "none" }, td + .6)
+          .to(S, { tilt: 0, duration: .35 }, td + 1.8).to(S, { rh3: 1, duration: .4 }, td + 1.8);
+        if (milk) tl.to(S, { calm: 1, steam: 0, mouth: .15, duration: .9, ease: "power2.out" }, tr)
+                    .to(S, { xray: 1, pulse: 1, camB: .8, duration: .8, ease: "power2.inOut" }, tr + .2);
+        else tl.to(S, { fire: 1.35, steam: 1.2, duration: .4 }, tr).to(S, { shake: 1, duration: .2 }, tr).to(S, { shake: 0, duration: .3 }, tr + 1);
+        lab("#labResult", tr + .1); lab("#labBrain", tr + .6);
+      } else {   // sweat
+        const ts = cue("sweat", .1), tc = cue("cool", .5);
+        tl.set(S, { burn: 1, fire: .7, mouth: .6 }, 0).to(S, { camA: 1, duration: 1.4, ease: "power2.inOut" }, .2)
+          .to(S, { sweat: 1, duration: .6 }, ts).to(S, { lh: 1, fan: 1, duration: .5, ease: "power2.inOut" }, tc - .3)
+          .to(S, { fire: .3, duration: 1.5 }, tc);
+        lab("#labResult", tc); lab("#labBrain", ts + .3);
+      }
+      tl.to("#top", { opacity: 0, duration: .4 }, Math.max(D - .45, 1));
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0); apply();
+    </script>
+  </body>
+</html>

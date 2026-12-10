@@ -82,6 +82,10 @@ export function buildProject(template, { format = "youtube", duration = 6, vars 
     .replaceAll("__RESOLUTION__", res).replaceAll("__DURATION__", String(duration));
   writeFileSync(join(build, "index.html"), html);
   cpSync(join(ROOT, "node_modules", "gsap", "dist", "gsap.min.js"), join(build, "gsap.min.js"));
+  if (html.includes("three.module.js")) {           // Three.js (MIT) for 3D templates, vendored like GSAP
+    for (const f of ["three.module.js", "three.core.js"])
+      cpSync(join(ROOT, "node_modules", "three", "build", f), join(build, f));
+  }
   for (const f of FONT_FILES) {
     const p = join(ROOT, "assets", "fonts", f);
     if (existsSync(p)) cpSync(p, join(build, "fonts", f));

@@ -101,7 +101,7 @@ python3 scripts/download_media.py URL --i-have-rights --license "CC-BY 4.0"
 - `end-screen` — thanks, channel, subscribe pill, next-episode teaser.
 - Mode B explanatory animations (2D, synced to narration via `t0`/`speech`/`cues`):
   `kinetic` (hook|tip|molecule|nobel|pepper|follow), `science-sensor` (heat|chilli|sweat),
-  `science-milk` (water|milk), `map-route` (origin|route), `map-india` (state|city; layers from
+  `science-milk` (water|milk), `char3d` (3D full-body character in a kitchen, Three.js, procedural: eat|drink(water|milk)|sweat, X-ray brain + nerve signal), `map-route` (origin|route), `map-india` (state|city; layers from
   `python3 -m studio.production.maps world|india OUT`). In a storyboard: `visual.source: "animation"`,
   `template`, `vars`, `cues: {name: keyword in the narration}` (compile computes the times);
   `"footage"` = licensed clip with `<clip>.source.json`; `"missing"` + `need` blocks the build
