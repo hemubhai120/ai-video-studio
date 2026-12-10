@@ -1,0 +1,559 @@
+{
+ "slug": "karna-lesser-known-short",
+ "title": "కర్ణుడిని ఓడించిన 8 కారణాలు — నారదుడి చిట్టా",
+ "format": "shorts",
+ "language": "te",
+ "target_duration_s": 120,
+ "angle": "A1",
+ "category": "mythology-itihasa",
+ "status": "DRAFT — awaiting user approval; no images generated",
+ "character_bible": {
+  "karna": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets",
+  "karna_with_kavacha": "golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings",
+  "karna_after_indra": "polished bronze armour with a small sun emblem, no ear-rings",
+  "parashurama": "elderly ascetic, white matted hair piled high, long white beard, lean muscular body, bark-cloth and saffron garments, rudraksha beads, large battle axe",
+  "brahmin": "elderly Brahmin, shaven head with tuft, white dhoti and upper cloth, sacred thread, angry expression",
+  "indra-brahmin": "old Brahmin (Indra in disguise): plain white dhoti and upper cloth, wooden staff, kind but sly face, NO halo or glow (the disguise must look ordinary)",
+  "kunti": "queen Kunti, middle-aged, graceful, cream/white silk sari with thin gold border, simple jewellery, hair in a bun",
+  "bhishma": "Bhishma, very old warrior, long flowing white beard and hair, white garments, lying on a bed of arrows",
+  "shalya": "king Shalya of Madra, middle-aged, grey-streaked beard, ornate silver-gold crown, charioteer's whip",
+  "narada": "sage Narada, white beard, saffron robe, veena on shoulder",
+  "yudhishthira": "king Yudhishthira, calm bearded face, simple crown, white mourning cloth",
+  "surya-dream": "Surya appearing in a dream as a handsome Veda-learned Brahmin, radiant golden sunlight glowing from his skin and a soft solar halo, warm gold-white robes (clearly different from Indra's plain old-Brahmin disguise)"
+ },
+ "music": {
+  "mood": "tragic epic: low drone, slow tanpura/veena-like pad, swell at s16",
+  "volume": 0.16
+ },
+ "voice": {
+  "mode": "per-scene",
+  "dir": "audio",
+  "engine": "record"
+ },
+ "thumbnail_title": "8 కారణాలు",
+ "thumbnail_subtitle": "కర్ణుడి ఓటమి — నారదుడి చిట్టా",
+ "youtube": {
+  "title": "కర్ణుడిని ఓడించిన 8 కారణాలు | వ్యాస మహాభారతం ప్రకారం",
+  "tags": [
+   "కర్ణుడు",
+   "Karna",
+   "Mahabharata",
+   "మహాభారతం",
+   "Telugu",
+   "HKstories"
+  ]
+ },
+ "scenes": [
+  {
+   "id": "s01",
+   "beat": "hook",
+   "narration": "కర్ణుడిని ఓడించింది అర్జునుడి బాణం ఒక్కటేనా? మహాభారతం ప్రకారం — కాదు.",
+   "claims": [
+    "C1"
+   ],
+   "emphasis": [
+    "బాణం",
+    "కాదు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s01.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, polished bronze armour with a small sun emblem, no ear-rings, standing alone on a battlefield at sunset, back three-quarter view, a single arrow streaking past in the foreground, dust and smoke, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna"
+    ],
+    "camera": "slow push-in on Karna's silhouette; arrow streak foreground",
+    "depth_parallax": true,
+    "note": "Symbolic hook image; not a specific event."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 4.8
+  },
+  {
+   "id": "s02",
+   "beat": "context",
+   "narration": "శాంతి పర్వం ప్రకారం, ధర్మరాజు నారదుడిని అడిగాడు: 'నా అన్న కర్ణుడు ఎలా శాపం పొందాడు? అతని రథచక్రాన్ని భూమి ఎలా మింగింది?'",
+   "claims": [
+    "C16"
+   ],
+   "emphasis": [
+    "నా అన్న",
+    "ఎలా శాపం"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s02.png",
+    "prompt": "grieving king Yudhishthira in white mourning cloth asking sage Narada, who has a white beard and a veena, on the bank of the Ganga at dusk, funeral smoke in the distance, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [],
+    "camera": "drift-left, slow",
+    "depth_parallax": true,
+    "note": "Ganga bank and grief: 12.1.8. Funeral smoke is artistic."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 7.6
+  },
+  {
+   "id": "s03",
+   "beat": "context",
+   "narration": "నారదుడు చెప్పిన కారణాలు ఒకటి కాదు — ఎనిమిది.",
+   "claims": [
+    "C1"
+   ],
+   "emphasis": [
+    "ఎనిమిది"
+   ],
+   "visual": {
+    "source": "card",
+    "template": "fact-card",
+    "asset": "cards/s03.mp4",
+    "background": "images/s02.png",
+    "vars": {
+     "kicker": "శాంతి పర్వం 12.5",
+     "value": "8",
+     "label": "కారణాలు",
+     "detail": "శాపాలు · మాయ · మాట · వ్యూహం",
+     "source": "మూలం: మహాభారతం (BORI) 12.5.11–15"
+    },
+    "camera": "static"
+   },
+   "transition": "fade",
+   "sfx": [],
+   "est_duration_s": 5.0
+  },
+  {
+   "id": "s04",
+   "beat": "secret-1",
+   "narration": "ఒకటి — బ్రాహ్మణుడి శాపం. అదే పర్వం ప్రకారం, కర్ణుడి బాణం పొరపాటున ఒక హోమధేనువును చంపింది.",
+   "claims": [
+    "C2"
+   ],
+   "emphasis": [
+    "బ్రాహ్మణుడి శాపం",
+    "పొరపాటున"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s04.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, young, kneeling remorsefully beside a fallen white cow near a seaside hermitage with a sacred fire, an angry elderly Brahmin standing over him, bow lying on the sand, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna",
+     "brahmin"
+    ],
+    "camera": "rise (low to eye level)",
+    "depth_parallax": true,
+    "note": "Sea-coast near the Mahendra hermitage, accident, Karna informs the Brahmin: 12.2.17–21. Composition artistic."
+   },
+   "transition": "dissolve",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 5.8
+  },
+  {
+   "id": "s05",
+   "beat": "secret-1",
+   "narration": "'యుద్ధంలో నీ రథచక్రాన్ని భూమి మింగుతుంది' — అని ఆ బ్రాహ్మణుడు శపించాడు.",
+   "claims": [
+    "C2"
+   ],
+   "emphasis": [
+    "రథచక్రాన్ని",
+    "మింగుతుంది"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s05.png",
+    "prompt": "close-up of a golden chariot wheel half-sunk into cracked dark earth, dust rising, ominous red sky, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [],
+    "camera": "push-in on the wheel",
+    "depth_parallax": true,
+    "note": "Symbolic: the curse's content (12.2.24)."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 4.8
+  },
+  {
+   "id": "s06",
+   "beat": "secret-2",
+   "narration": "రెండు — గురువు శాపం. అదే పర్వం ప్రకారం, 'నేను భృగువంశపు బ్రాహ్మణుడిని' అని చెప్పి, కర్ణుడు పరశురాముడి దగ్గర బ్రహ్మాస్త్రం నేర్చుకున్నాడు.",
+   "claims": [
+    "C3"
+   ],
+   "emphasis": [
+    "గురువు శాపం",
+    "భృగువంశపు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s06.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, young, dressed as a young Brahmin student with sacred thread, sitting cross-legged as a disciple before the sage Parashurama, an elderly ascetic with white matted hair and beard holding a battle axe, Mahendra mountain hermitage at dawn, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna",
+     "parashurama"
+    ],
+    "camera": "drift-right",
+    "depth_parallax": true,
+    "note": "Mahendra mountain: 12.2.17. Brahmin-student dress is artistic (he claimed to be a Bhargava Brahmin)."
+   },
+   "transition": "dissolve",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 8.8
+  },
+  {
+   "id": "s07",
+   "beat": "secret-2",
+   "narration": "గురువు ఒడిలో నిద్రిస్తుంటే, అలర్కం అనే పురుగు కర్ణుడి తొడను తొలిచింది. గురువు కోసం అతను కదలలేదు.",
+   "claims": [
+    "C3"
+   ],
+   "emphasis": [
+    "అలర్కం",
+    "కదలలేదు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s07.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, young, seated under a tree, sage Parashurama asleep with his head on Karna's lap, a small dark bristled worm biting Karna's thigh, a trickle of blood, Karna's face enduring pain silently, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna",
+     "parashurama"
+    ],
+    "camera": "slow push-in to Karna's face",
+    "depth_parallax": true,
+    "note": "Alarka bristled worm: 12.3.13. Tree setting artistic."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 6.2
+  },
+  {
+   "id": "s08",
+   "beat": "secret-2",
+   "narration": "నిజం తెలిసిన పరశురాముడు శపించాడు: 'నీ మరణ సమయంలో, సమానుడితో పోరాడేటప్పుడు ఆ బ్రహ్మాస్త్రం నీకు స్ఫురించదు.'",
+   "claims": [
+    "C3"
+   ],
+   "emphasis": [
+    "మరణ సమయంలో",
+    "స్ఫురించదు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s08.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, young, fallen on the ground trembling with joined hands, before the angry sage Parashurama who stands over him with a bitter half-smile, Mahendra mountain hermitage, gathering clouds, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna",
+     "parashurama"
+    ],
+    "camera": "pull-out",
+    "depth_parallax": true,
+    "note": "Karna fallen, trembling, joined hands; Rama angry yet half-smiling: 12.3.29."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 7.0
+  },
+  {
+   "id": "s09",
+   "beat": "secret-3",
+   "narration": "మూడు — ఇంద్రుడి మాయ. వనపర్వం ప్రకారం, సూర్యుడు కలలో హెచ్చరించినా, బ్రాహ్మణ వేషంలో వచ్చిన ఇంద్రుడికి కర్ణుడు కవచకుండలాలు ఇచ్చేశాడు.",
+   "claims": [
+    "C4"
+   ],
+   "emphasis": [
+    "హెచ్చరించినా",
+    "కవచకుండలాలు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s09a.png",
+    "characters": [
+     "karna",
+     "surya-dream",
+     "indra-brahmin"
+    ],
+    "camera": "two shots, cut on the comma",
+    "shots": [
+     {
+      "asset": "images/s09a.png",
+      "narration_part": "మూడు — ఇంద్రుడి మాయ. వనపర్వం ప్రకారం, సూర్యుడు కలలో హెచ్చరించినా,",
+      "prompt": "night, Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, asleep on a rich royal bed in a dim chamber, above him in a dream-like golden glow Surya appearing in a dream as a handsome Veda-learned Brahmin, radiant golden sunlight glowing from his skin and a soft solar halo, warm gold-white robes (clearly different from Indra's plain old-Brahmin disguise) leaning close and warning him with a raised hand, soft dream haze, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+      "camera": "slow push-in toward the glowing dream figure",
+      "depth_parallax": true
+     },
+     {
+      "asset": "images/s09b.png",
+      "narration_part": "బ్రాహ్మణ వేషంలో వచ్చిన ఇంద్రుడికి కర్ణుడు కవచకుండలాలు ఇచ్చేశాడు.",
+      "prompt": "daylight, Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, standing with joined hands in welcome before old Brahmin (Indra in disguise): plain white dhoti and upper cloth, wooden staff, kind but sly face, NO halo or glow (the disguise must look ordinary) who stretches out his open palms asking for the golden armour and ear-rings, simple royal courtyard, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+      "camera": "slow drift-right from the Brahmin's open palms to Karna's face",
+      "depth_parallax": true
+     }
+    ],
+    "note": "Shot A = dream warning (Vana 3.284.7–15: night, Karna asleep, Surya as a Veda-learned Brahmin). Shot B = Indra in Brahmin disguise asks for armour and ear-rings (3.294.1–5). The cutting itself is scene 10. Settings, lighting and the halo are artistic visualization."
+   },
+   "transition": "dissolve",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 8.3
+  },
+  {
+   "id": "s10",
+   "beat": "secret-3",
+   "narration": "కవచాన్ని శరీరం నుంచి కోసి, కుండలాలను తీసి, నవ్వుతూ దానం చేశాడు. ఆదిపర్వం ప్రకారం, ఆ పని వల్లే అతను 'వైకర్తనుడు' అయ్యాడు.",
+   "claims": [
+    "C4",
+    "C5"
+   ],
+   "emphasis": [
+    "నవ్వుతూ",
+    "వైకర్తనుడు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s10.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, golden scale-like natural armour fused to his chest and shoulders, glowing golden sun-disc ear-rings, close-up, with a faint serene smile, peeling the golden armour away from his chest with a blade, offering the glowing golden ear-rings in his other palm, celestial flowers falling from the sky, no gore, divine golden light, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna"
+    ],
+    "camera": "slow pull-out",
+    "depth_parallax": true,
+    "note": "Cutting, smiling, divine drums and flower rain: 3.294.35–38. No-gore depiction is an editorial choice (the text says no scar remained)."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 7.6
+  },
+  {
+   "id": "s11",
+   "beat": "secret-4",
+   "narration": "నాలుగు — కుంతికి ఇచ్చిన మాట. ఉద్యోగ పర్వం ప్రకారం: 'అర్జునుడిని తప్ప నీ కొడుకులెవరినీ చంపను.'",
+   "claims": [
+    "C6"
+   ],
+   "emphasis": [
+    "కుంతికి",
+    "అర్జునుడిని తప్ప"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s11.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, polished bronze armour with a small sun emblem, no ear-rings, standing on the bank of the Ganga facing queen Kunti, a middle-aged woman in a cream sari with tears in her eyes, Karna's hand on his heart, afternoon sun, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna",
+     "kunti"
+    ],
+    "camera": "drift-left",
+    "depth_parallax": true,
+    "note": "Ganga bank meeting: Udyoga 5.143–144. Pose artistic."
+   },
+   "transition": "dissolve",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 6.1
+  },
+  {
+   "id": "s12",
+   "beat": "secret-5",
+   "narration": "ఐదు — భీష్ముడి అవమానం. శాంతి పర్వం ప్రకారం, యోధుల లెక్కలో భీష్ముడు కర్ణుడిని 'అర్ధరథుడు' అన్నాడు.",
+   "claims": [
+    "C7"
+   ],
+   "emphasis": [
+    "అర్ధరథుడు"
+   ],
+   "visual": {
+    "source": "card",
+    "template": "fact-card",
+    "asset": "cards/s12.mp4",
+    "background": "images/s01.png",
+    "vars": {
+     "kicker": "కారణం 5",
+     "value": "½",
+     "label": "అర్ధరథుడు",
+     "detail": "భీష్ముడి లెక్కలో · శాంతి పర్వం",
+     "source": "మూలం: మహాభారతం (BORI) 12.5.12"
+    },
+    "camera": "static"
+   },
+   "transition": "fade",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 6.4
+  },
+  {
+   "id": "s13",
+   "beat": "secret-5",
+   "narration": "కానీ భీష్మ పర్వం ప్రకారం, అంపశయ్యపై భీష్ముడు అన్నాడు: 'నువ్వు కుంతి కొడుకువి. నీపై ద్వేషం లేదు. కుటుంబం చీలకూడదనే కఠినంగా మాట్లాడాను.'",
+   "claims": [
+    "C8"
+   ],
+   "emphasis": [
+    "కుంతి కొడుకువి",
+    "ద్వేషం లేదు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s13.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, polished bronze armour with a small sun emblem, no ear-rings, kneeling at the side of the ancient warrior Bhishma, very old with a long white beard, lying on a bed of arrows, Karna listening with tear-filled eyes, Bhishma's one arm resting around Karna's shoulders, no guards nearby, dusk light and a few distant torches, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna",
+     "bhishma"
+    ],
+    "camera": "slow push-in",
+    "depth_parallax": true,
+    "note": "Source: Karna falls at Bhishma's feet with tears (6.117.4); Bhishma sends the guards away and embraces him with one arm like a father (6.117.7). Kneeling pose, time of day and torchlight are artistic visualization."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 8.6
+  },
+  {
+   "id": "s14",
+   "beat": "secret-6",
+   "narration": "ఆరు — శల్యుడి రహస్య ఒప్పందం. ఉద్యోగ పర్వం ప్రకారం, సారథిగా కర్ణుడి ధైర్యాన్ని దెబ్బతీస్తానని శల్యుడు ముందే ధర్మరాజుకు మాటిచ్చాడు.",
+   "claims": [
+    "C9"
+   ],
+   "emphasis": [
+    "రహస్య ఒప్పందం",
+    "ధైర్యాన్ని"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s14.png",
+    "prompt": "king Shalya, a middle-aged king with a grey-streaked beard and Madra crown, secretly clasping hands with Yudhishthira inside a dim tent, lamp light, whispered pact, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "shalya",
+     "yudhishthira"
+    ],
+    "camera": "drift-right",
+    "depth_parallax": true,
+    "note": "Pact: Udyoga 5.8. Tent/lamp setting artistic."
+   },
+   "transition": "dissolve",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 8.2
+  },
+  {
+   "id": "s15",
+   "beat": "secret-7-8",
+   "narration": "ఏడు, ఎనిమిది — కృష్ణుడి వ్యూహం, అర్జునుడి దివ్యాస్త్రాలు.",
+   "claims": [
+    "C1"
+   ],
+   "emphasis": [
+    "కృష్ణుడి వ్యూహం",
+    "దివ్యాస్త్రాలు"
+   ],
+   "visual": {
+    "source": "card",
+    "template": "fact-card",
+    "asset": "cards/s15.mp4",
+    "background": "images/s16.png",
+    "vars": {
+     "kicker": "కారణాలు 7 · 8",
+     "value": "7·8",
+     "label": "వ్యూహం · అస్త్రాలు",
+     "detail": "కృష్ణుడు · అర్జునుడు",
+     "source": "మూలం: మహాభారతం (BORI) 12.5.12–14"
+    },
+    "camera": "static"
+   },
+   "transition": "fade",
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.0,
+     "volume": 0.45
+    }
+   ],
+   "est_duration_s": 5.0
+  },
+  {
+   "id": "s16",
+   "beat": "payoff",
+   "narration": "కర్ణ పర్వం ప్రకారం, చివరి పోరాటంలో బ్రాహ్మణుడి శాపంతో రథచక్రం భూమిలో కూరుకుపోయింది; గురువు శాపం వల్ల అవసరమైన సమయంలో బ్రహ్మాస్త్రం అతనికి గుర్తుకు రాలేదు.",
+   "claims": [
+    "C10"
+   ],
+   "emphasis": [
+    "కూరుకుపోయింది",
+    "గుర్తుకు రాలేదు"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s16.png",
+    "prompt": "Karna, a tall broad-shouldered Indian warrior in his mid-thirties, warm bronze skin with a faint golden sheen, strong jaw, straight nose, large dark-brown calm eyes, thick eyebrows, thin black moustache, clean-shaven chin, long wavy black hair tied in a high top-knot with a gold band, small red tilak, saffron dhoti with deep maroon sash, gold armlets, polished bronze armour with a small sun emblem, no ear-rings, down from his chariot straining with both arms to lift the chariot wheel sunk deep in the earth, tears of anger in his eyes, bow set aside, Arjuna's chariot blurred in the distance, golden sunset, dust, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [
+     "karna"
+    ],
+    "camera": "low angle, slow push-in",
+    "depth_parallax": true,
+    "note": "Wheel seized, Karna's tears of anger: 8.66.59–60. Composition artistic."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 9.7
+  },
+  {
+   "id": "s17",
+   "beat": "engagement",
+   "narration": "అలా నీ అన్నకు శాపం తగిలింది; అతడు ఎందరో చేతిలో మోసపోయాడు — అని నారదుడు వివరించాడు. ఈ ఎనిమిదింటిలో కర్ణుడిని ఎక్కువగా దెబ్బతీసింది ఏది?",
+   "claims": [
+    "C1"
+   ],
+   "emphasis": [
+    "నీ అన్నకు",
+    "మోసపోయాడు",
+    "ఏది?"
+   ],
+   "visual": {
+    "source": "generated",
+    "asset": "images/s17.png",
+    "prompt": "fallen bow and a broken chariot wheel on the empty battlefield at dusk, sun setting directly behind, a single saffron cloth fluttering, realistic cinematic 3D render, epic Indian mythology film still, dramatic warm sunlight rim light, volumetric haze, 9:16 vertical",
+    "characters": [],
+    "camera": "slow pull-out, fade to end card",
+    "depth_parallax": true,
+    "note": "Symbolic closing image."
+   },
+   "transition": "dissolve",
+   "sfx": [],
+   "est_duration_s": 8.3
+  }
+ ],
+ "speech_budget_note": "estimates sized for ≈117 s total; real voice decides"
+}

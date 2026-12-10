@@ -1,0 +1,63 @@
+{
+ "purpose": "Karna character reference (not a scene image). Rev 3.1 storyboard approved in principle; generation NOT yet approved.",
+ "model": "ssd-1b (segmind/SSD-1B, Apache-2.0), already in data/models/hf, no download",
+ "settings": {
+  "width": 768,
+  "height": 1344,
+  "steps": 20,
+  "cfg": 6.0,
+  "style_suffix": false,
+  "negative": "text, watermark, logo, blurry, lowres, deformed, extra fingers, extra limbs, cartoon, anime, painting, crown, beard, blue skin, modern clothing, multiple people, woman, child",
+  "negative_tokens": 43,
+  "token_limit": "CLIP 77 incl. start/end tokens; every prompt checked ≤ 75"
+ },
+ "identity_block": "Karna, broad-shouldered Indian warrior, 35, bronze skin, strong jaw, calm brown eyes, thin moustache, no beard, black hair in high top-knot, red tilak",
+ "kavacha_block": "golden scale armour on chest, golden sun-disc ear-rings",
+ "after_indra_block": "bronze armour with sun emblem, no ear-rings",
+ "style_block": "warm rim light, photorealistic cinematic 3D render",
+ "shots": [
+  {
+   "id": "R1",
+   "what": "identity candidates — you pick one face",
+   "prompt": "Karna, broad-shouldered Indian warrior, 35, bronze skin, strong jaw, calm brown eyes, thin moustache, no beard, black hair in high top-knot, red tilak, golden scale armour on chest, golden sun-disc ear-rings, three-quarter portrait, dark background, warm rim light, photorealistic cinematic 3D render",
+   "tokens": 73,
+   "seeds": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "asset": "refs/karna_R1_seed<seed>.png"
+  },
+  {
+   "id": "R2",
+   "what": "profile, chosen seed",
+   "prompt": "Karna, broad-shouldered Indian warrior, 35, bronze skin, strong jaw, calm brown eyes, thin moustache, no beard, black hair in high top-knot, red tilak, golden scale armour on chest, golden sun-disc ear-rings, side profile portrait, dark background, warm rim light, photorealistic cinematic 3D render",
+   "tokens": 72,
+   "seeds": [
+    "chosen"
+   ],
+   "asset": "refs/karna_R2_seed<seed>.png"
+  },
+  {
+   "id": "R3",
+   "what": "full body with bow, chosen seed",
+   "prompt": "Karna, broad-shouldered Indian warrior, 35, bronze skin, strong jaw, calm brown eyes, thin moustache, no beard, black hair in high top-knot, red tilak, golden scale armour on chest, golden sun-disc ear-rings, saffron dhoti, full body, holding bow, warm rim light, photorealistic cinematic 3D render",
+   "tokens": 75,
+   "seeds": [
+    "chosen"
+   ],
+   "asset": "refs/karna_R3_seed<seed>.png"
+  },
+  {
+   "id": "R4",
+   "what": "after-Indra costume, chosen seed",
+   "prompt": "Karna, broad-shouldered Indian warrior, 35, bronze skin, strong jaw, calm brown eyes, thin moustache, no beard, black hair in high top-knot, red tilak, bronze armour with sun emblem, no ear-rings, three-quarter portrait, dark background, warm rim light, photorealistic cinematic 3D render",
+   "tokens": 70,
+   "seeds": [
+    "chosen"
+   ],
+   "asset": "refs/karna_R4_seed<seed>.png"
+  }
+ ]
+}

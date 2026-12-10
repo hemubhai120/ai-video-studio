@@ -1,0 +1,460 @@
+{
+ "topic": "Interesting and lesser-known events from Karna's life in the Mahabharata",
+ "accessed": "2026-12-09",
+ "researched_by": "Claude (interactive session, studio/playbooks/research.md); primary texts read directly",
+ "types": "scriptural-account = what the Vyasa Mahabharata says (Critical Edition + Ganguli); regional-variation = recension/regional text; traditional-belief = devotional tradition; interpretation = later reading",
+ "claims": [
+  {
+   "id": "C1",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "After the war, Narada tells the grieving Yudhishthira that Karna was slain because of: a Brahmin's curse, Rama's (Parashurama's) curse, the boon given to Kunti, Indra's illusion, Bhishma's slight (counting him as half a ratha), Shalya's destruction of his energy (tejovadha), Vasudeva's policy, and the divine weapons Arjuna obtained; 'thus was your brother cursed and deceived by many'.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.5.11–15 (closing line 12.5.15a)",
+     "quote": "brāhmaṇasyābhiśāpena rāmasya ca mahātmanaḥ / kuntyāś ca varadānena māyayā ca śatakratoḥ … evaṃ śaptas tava bhrātā bahubhiś cāpi vañcitaḥ"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Section V",
+     "quote": "In consequence of a Brahmana's curse, as also of the curse of the illustrious Rama, of the boon granted to Kunti and the illusion practised on him by Indra, of his depreciation by Bhishma … Even thus had thy brother been cursed and beguiled by many."
+    }
+   ],
+   "note": "Narrated as Narada's account. Closing line (scene 17, rev 3.1: 'అలా నీ అన్నకు శాపం తగిలింది; అతడు ఎందరో చేతిలో మోసపోయాడు — అని నారదుడు వివరించాడు', no quotation marks) renders CE 12.5.15a 'evaṃ śaptas tava bhrātā bahubhiś cāpi vañcitaḥ' = 'thus your brother was cursed, and deceived by many as well' (bahubhiḥ 'by many' goes with vañcitaḥ 'deceived', not with 'cursed'). 12.5.15c continues: 'that tiger among men is not to be mourned, for he died in battle'. '8 కారణాలు' is our count of the list in 12.5.11–14."
+  },
+  {
+   "id": "C2",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Near Parashurama's hermitage Karna inadvertently killed a Brahmin's homa cow (Karna Parva: the calf of the homa cow) and was cursed that the earth would swallow his chariot wheel while he fought.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.2.20 (homadhenu)",
+     "quote": "jaghānājñānataḥ pārtha homadhenuṃ yadṛcchayā"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_08_u.htm",
+     "locator": "Karna Parva 8.29.31, 8.29.33 (Karna's own account: calf of the homa cow)",
+     "quote": "śvabhre te patatāṃ cakram iti me brāhmaṇo 'vadat … homadhenvā vatsam asya pramatta iṣuṇāhanam"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Section II",
+     "quote": "he inadvertently slew, without witting it, the Homa cow … the earth shall swallow the wheel of thy car!"
+    }
+   ],
+   "note": "Variant inside the epic itself: cow (Shanti) vs calf of the cow (Karna Parva). Narration says 'హోమధేనువు' attributed to Shanti Parva."
+  },
+  {
+   "id": "C3",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Karna went to Parashurama saying 'I am a Brahmin of the Bhrigu (Bhargava) lineage' and learnt the Brahma weapon; a worm named Alarka bored his thigh while the guru slept on his lap; Karna did not move; on learning the truth Rama cursed that the Brahma weapon would not stay with him at the decisive time (when facing an equal / at the hour of death).",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.2.15; 12.3.28",
+     "quote": "brāhmaṇo bhārgavo 'smīti gauraveṇābhyagacchata … ato bhārgava ity uktaṃ mayā gotraṃ tavāntike"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.3.29–31 (exact curse)",
+     "quote": "yasmān mithyopacarito astralobhād iha tvayā / tasmād etad dhi te mūḍha brahmāstraṃ pratibhāsyati / anyatra vadhakālāt te sadṛśena sameyuṣaḥ"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.3.13 (alarka), 12.3 curse",
+     "quote": "romabhiḥ saṃniruddhāṅgam alarkaṃ nāma nāmataḥ"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_08_u.htm",
+     "locator": "Karna Parva 8.29.4–7 (Karna tells Shalya)",
+     "quote": "avātsaṃ vai brāhmaṇacchadmanāhaṃ … sūto 'ham asmīti sa māṃ śaśāpa"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Sections II–III",
+     "quote": "this Brahma weapon shall not, up to the time of thy death, dwell in thee when thou shalt be engaged with a warrior equal to thyself!"
+    }
+   ],
+   "note": "Scene 8 quote translates 12.3.30–31: the brahmastra will come to you, except at the time of your death when you meet your equal. Fallen, trembling, joined hands; Rama angry yet half-smiling: 12.3.29."
+  },
+  {
+   "id": "C4",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Surya, in a dream, warned Karna that Indra would come disguised as a Brahmin to beg for his ear-rings and armour; Karna told Surya he would still give them; he cut them from his body — smiling — and gave them to Indra in exchange for an unfailing Shakti that kills one foe; Indra granted that no scar or disfigurement would remain.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_03_u.htm",
+     "locator": "Vana Parva 3.284.7–9 (dream setting and Surya's form)",
+     "quote": "mahārhe śayane vīraṃ … śayānam … svapnānte niśi … brāhmaṇo vedavid bhūtvā sūryo yogād dhi rūpavān"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_03_u.htm",
+     "locator": "Vana Parva 3.294.1–5 (Indra arrives disguised, asks for armour and ear-rings)",
+     "quote": "devarājam anuprāptaṃ brāhmaṇacchadmanā vṛṣaḥ … yad etat sahajaṃ varma kuṇḍale ca tavānagha / etad utkṛtya me dehi"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_03_u.htm",
+     "locator": "Vana Parva 3.284.6–15 (Surya's dream warning, constituted text), 3.286.17",
+     "quote": "svapnānte niśi rājendra darśayām āsa raśmivān … brāhmaṇacchadmanā karṇa kuṇḍalāpajihīrṣayā … tasmai prayācamānāya na deye kuṇḍale tvayā"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_03_u.htm",
+     "locator": "Vana Parva 3.294.30–38 (cutting, no scar, smiling)",
+     "quote": "na te bībhatsatā karṇa bhaviṣyati kathaṃ cana / vraṇaś cāpi na gātreṣu … dṛṣṭvā karṇaṃ śastrasaṃkṛttagātraṃ; muhuś cāpi smayamānaṃ nṛvīram"
+    },
+    {
+     "title": "The Mahabharata of Krishna-Dwaipayana Vyasa, Vol. 1 (Books 1–3), tr. K. M. Ganguli (public domain)",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15474",
+     "locator": "Vana Parva, Sections CCC–CCCX",
+     "quote": "Karna related his dream unto the Sun … I shall bestow on thee my mail and ear-rings, cutting them off my person … thy person shall not be unsightly, or shall any scar remain on it."
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_01_u.htm",
+     "locator": "Adi Parva 1.104.17 ff., 1.104.19",
+     "quote": "karṇas tu kuṇḍale chittvā prāyacchat sa kṛtāñjaliḥ"
+    }
+   ],
+   "note": "Surya's dream warning is in the Critical Edition's constituted Vana Parva text (3.284), not only in Ganguli/vulgate — verified. In the CE Adi Parva (1.104.17) the dream lines are only in an appendix passage; the Vana Parva is the primary account. Scene 10 (rev 3.1) 'కవచాన్ని శరీరం నుంచి కోసి, కుండలాలను తీసి, నవ్వుతూ దానం చేశాడు' follows 3.294.35–38: he cut the armour from his body (chittvā kavacaṃ … aṅgāt), likewise cut out the ear-rings (tathotkṛtya … kuṇḍale) and gave them (pradadau), smiling again and again (muhuś … smayamānam). 'తీసి' (removed) is a gentler verb than the text's 'cut out', but it does not change the fact."
+  },
+  {
+   "id": "C5",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Karna's earlier name was Vasusena; by that deed (cutting off the armour) he became 'Vaikartana'.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_01_u.htm",
+     "locator": "Adi Parva 1.104.21",
+     "quote": "purā nāma tu tasyāsīd vasuṣeṇa iti śrutam / tato vaikartanaḥ karṇaḥ karmaṇā tena so 'bhavat"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_03_u.htm",
+     "locator": "Vana Parva 3.294.38",
+     "quote": "tathotkṛtya pradadau kuṇḍale te; vaikartanaḥ karmaṇā tena karṇaḥ"
+    },
+    {
+     "title": "The Mahabharata of Krishna-Dwaipayana Vyasa, Vol. 1 (Books 1–3), tr. K. M. Ganguli (public domain)",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15474",
+     "locator": "Adi Parva, Section CXI",
+     "quote": "The son of Surya was before this known by the name of Vasusena. But since he cut off his natural armour, he came to be called Karna (the cutter or peeler of his own cover)."
+    }
+   ],
+   "note": "Both CE passages (1.104.21, 3.294.38) say he became 'Vaikartana' by that deed (karmaṇā tena = the cutting). Elsewhere the epic also uses 'Vaikartana' as 'son of Vikartana (the Sun)'. Narrate the textual explanation with attribution; do not claim it is the only etymology. Ganguli's English links the name 'Karna' itself to the cutting; use the CE reading."
+  },
+  {
+   "id": "C6",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Karna promised Kunti he would not slay Yudhishthira, Bhima, Nakula or Sahadeva, only fight Arjuna, so that she would always have five sons — with Arjuna or with Karna.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_05_u.htm",
+     "locator": "Udyoga Parva 5.144.20–22",
+     "quote": "yudhiṣṭhiraṃ ca bhīmaṃ ca yamau caivārjunād ṛte … na te jātu naśiṣyanti putrāḥ pañca yaśasvini / nirarjunāḥ sakarṇā vā sārjunā vā hate mayi"
+    },
+    {
+     "title": "… Vol. 2 (Books 4–7), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15475",
+     "locator": "Udyoga Parva, Section CXLVI",
+     "quote": "O famous lady, the number of thy sons will never be less than five."
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Bhishma depreciated Karna by counting him as only half a ratha (ardharatha) in the count of warriors.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.5.12",
+     "quote": "bhīṣmāvamānāt saṃkhyāyāṃ rathānām ardhakīrtanāt"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Section V",
+     "quote": "of his depreciation by Bhishma as only half a car-warrior, at the tale of Rathas and Atirathas"
+    }
+   ],
+   "note": "The full Rathatiratha count is in Udyoga Parva (Rathatiratha-sankhyana); Shanti 12.5.12 is the direct statement used here."
+  },
+  {
+   "id": "C8",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "On the bed of arrows Bhishma, sending the guards away, embraced Karna like a father: 'You are Kaunteya, not Radheya'; 'I have no hatred for you; I spoke harshly to curb your ardour (tejovadha)'; 'fearing a split in the family (kulabheda) I always spoke harshly'.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_06_u.htm",
+     "locator": "Bhishma Parva 6.117.7–13",
+     "quote": "piteva putraṃ gāṅgeyaḥ pariṣvajyaikabāhunā … kaunteyas tvaṃ na rādheyo vidito nāradān mama / kṛṣṇadvaipāyanāc caiva keśavāc ca na saṃśayaḥ / na ca dveṣo 'sti me tāta … tejovadhanimittaṃ tu paruṣāṇy aham uktavān … kulabhedaṃ ca matvāhaṃ sadā paruṣam uktavān"
+    },
+    {
+     "title": "… Vol. 2 (Books 4–7), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15475",
+     "locator": "Bhishma Parva, final section",
+     "quote": "Thou art Kunti's son, not Radha's! … I heard all this about thee from Narada as also from Krishna-Dwaipayana! … For fear of intestine dissensions I always spoke harsh words about thee."
+    }
+   ],
+   "note": "Source of Bhishma's knowledge differs by version: CE 6.117.9 names Narada, Krishna-Dvaipayana (Vyasa) AND Keshava (Krishna); Ganguli/vulgate names Narada and Krishna-Dwaipayana only. The script does not narrate the informants, so it is unaffected. Visual: Karna fell at Bhishma's feet with tears (6.117.4); Bhishma sent the guards away and embraced him with one arm, like a father his son (6.117.7: piteva putraṃ gāṅgeyaḥ pariṣvajyaikabāhunā). Scene 13 quote is condensed from 6.117.9a, 6.117.10a and 6.117.13c."
+  },
+  {
+   "id": "C9",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Before the war Yudhishthira asked Shalya, as Karna's future charioteer, to destroy Karna's energy (tejovadha) by praising Arjuna; Shalya agreed.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_05_u.htm",
+     "locator": "Udyoga Parva 5.8.27–28, 5.18.23",
+     "quote": "tejovadhaś ca te kāryaḥ sauter asmajjayāvahaḥ"
+    },
+    {
+     "title": "… Vol. 2 (Books 4–7), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15475",
+     "locator": "Udyoga Parva, Section XVIII",
+     "quote": "Thou must damp the spirits of Karna then by recounting the praises of Arjuna.' Salya said, 'Let it be so.'"
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "In the final duel the earth seized Karna's wheel; his chariot reeled 'from the Brahmin's curse' and 'the weapon obtained from Rama did not shine forth' in him.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_08_u.htm",
+     "locator": "Karna Parva 8.66.42, 8.66.59–64",
+     "quote": "ghūrṇe rathe brāhmaṇasyābhiśāpād; rāmād upātte 'pratibhāti cāstre … tato 'grasan mahī cakraṃ rādheyasya"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Karna Parva, Section XC",
+     "quote": "When his car began to reel from the curse of the Brahmana, and when the high weapon he had obtained from Rama no longer shone in him"
+    }
+   ],
+   "note": "CE 8.66.42: the wheel sank into the ground; the chariot reeled 'from the Brahmin's curse' (brāhmaṇasyābhiśāpāt); the weapon received from Rama 'did not shine forth' (apratibhāti) — i.e. Parashurama's curse (12.3.30–31). 8.66.59–60: the earth seized the wheel; Karna shed tears of anger. Do not say 'forgot all weapons' (he still invokes a brahmastra, 8.66.48; 8.67.8) or 'same instant'. Scene 16 (rev 3.1) says the brahmastra did not come to his mind 'అవసరమైన సమయంలో' (at the needed moment). This matches 8.66.42 and the curse wording 12.3.30–31 (the weapon from Rama is the brahmastra of 12.3.29–31). It does not say he forgot every weapon."
+  },
+  {
+   "id": "C11",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "When Duryodhana crowned Karna king of Anga, Adhiratha (his foster father) arrived; Karna, his head still wet from the coronation water, bowed his head to him.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_01_u.htm",
+     "locator": "Adi Parva 1.127.2–4",
+     "quote": "karṇo 'bhiṣekārdraśirāḥ śirasā samavandata"
+    },
+    {
+     "title": "The Mahabharata of Krishna-Dwaipayana Vyasa, Vol. 1 (Books 1–3), tr. K. M. Ganguli (public domain)",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15474",
+     "locator": "Adi Parva, Section CXXXIX",
+     "quote": "Karna left his bow and impelled by filial regard bowed down his head still wet with the water of inauguration."
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Jarasandha challenged Karna; after weapons were exhausted they wrestled; Karna began to split the joint of Jarasandha's body; pleased, Jarasandha gave him the town of Malini; Karna ruled Champa with Duryodhana's consent.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.5.1–7",
+     "quote": "bibheda saṃdhiṃ dehasya jarayā śleṣitasya ha … prītyā dadau sa karṇāya mālinīṃ nagarīm"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Section V",
+     "quote": "From friendship he then gave unto Karna the town Malini."
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "Karna refused Krishna's offer of the throne (and Draupadi in the sixth turn) because Adhiratha raised him and Radha's breasts filled with milk out of love for him; he would not deprive her of her pinda.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_05_u.htm",
+     "locator": "Udyoga Parva 5.138.15, 5.139.5–7",
+     "quote": "ṣaṣṭhe ca tvāṃ tathā kāle draupady upagamiṣyati … matsnehāc caiva rādhāyāḥ sadyaḥ kṣīram avātarat"
+    },
+    {
+     "title": "… Vol. 2 (Books 4–7), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15475",
+     "locator": "Udyoga Parva, Sections CXL–CXLI",
+     "quote": "from her affection for me, Radha's breasts were filled with milk that very day"
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "After learning Karna was his elder brother, Yudhishthira cursed all women that they would not be able to keep a secret.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.6.10",
+     "quote": "śaśāpa ca mahātejāḥ sarvalokeṣu ca striyaḥ / na guhyaṃ dhārayiṣyantīti"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Section VI",
+     "quote": "cursed all the women of the world, saying, 'Henceforth no woman shall succeed in keeping a secret.'"
+    }
+   ],
+   "note": "Sensitive (gendered curse). Not used in the recommended script; if used, present as the text's account without endorsing it."
+  },
+  {
+   "id": "C15",
+   "type": "regional-variation",
+   "status": "disputed",
+   "text": "At Draupadi's svayamvara, Draupadi says 'I will not select a Suta' and Karna throws down the strung bow.",
+   "sources": [
+    {
+     "title": "The Mahabharata of Krishna-Dwaipayana Vyasa, Vol. 1 (Books 1–3), tr. K. M. Ganguli (public domain)",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15474",
+     "locator": "Adi Parva, Section CXC (vulgate)",
+     "quote": "But seeing Karna, Draupadi loudly said, 'I will not select a Suta for my lord.'"
+    },
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_01_u.htm",
+     "locator": "Adi Parva 1.178.17 — star passage *1827 (relegated to the apparatus, NOT in the constituted text)",
+     "quote": "jagāda nāhaṃ varayāmi sūtam (in *1827_10)"
+    }
+   ],
+   "note": "Present in the vulgate/Ganguli, excluded from the Critical Edition text. If ever narrated: 'కొన్ని ప్రతుల్లో…'."
+  },
+  {
+   "id": "C16",
+   "type": "scriptural-account",
+   "status": "verified",
+   "text": "After the war, grieving at the Ganga, Yudhishthira tells Narada that Karna was Kunti's son and their elder brother, that his anger cooled on seeing Karna's feet, which resembled Kunti's, and asks: how did the earth swallow his wheel in battle, how was my brother cursed? Narada then narrates the curses.",
+   "sources": [
+    {
+     "title": "Mahabharata, Critical Edition (BORI, Pune), e-text",
+     "publisher": "GRETIL, Göttingen",
+     "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/2_epic/mbh/mbh_12_u.htm",
+     "locator": "Shanti Parva 12.1.8–9, 12.1.37–43, 12.2.1",
+     "quote": "kuntyā hi sadṛśau pādau karṇasyeti matir mama … kathaṃ nu tasya saṃgrāme pṛthivī cakram agrasat / kathaṃ ca śapto bhrātā me tat tvaṃ vaktum ihārhasi … kathayām āsa tat sarvaṃ yathā śaptaḥ sa sūtajaḥ"
+    },
+    {
+     "title": "… Vol. 3 (Books 8–12), tr. K. M. Ganguli",
+     "publisher": "Project Gutenberg",
+     "url": "https://www.gutenberg.org/ebooks/15476",
+     "locator": "Santi Parva, Section I",
+     "quote": "It seemed to me that Karna's feet resembled the feet of our mother Kunti … Why, indeed, did the earth swallow up the wheels of …"
+    }
+   ],
+   "note": "Scene 2 quote translates 12.1.43: 'kathaṃ nu tasya saṃgrāme pṛthivī cakram agrasat / kathaṃ ca śapto bhrātā me' — How did the earth swallow his wheel in battle? And how was my brother cursed?"
+  }
+ ],
+ "excluded": [
+  {
+   "text": "Karna's wife was named Vrushali",
+   "reason": "The epic does not name her; the name is from modern Marathi literature (Shivaji Sawant's Mrityunjaya, 1967; Ranjit Desai's Radheya). Sources: https://en.wikipedia.org/wiki/Wives_of_Karna"
+  },
+  {
+   "text": "In heaven Karna received gold instead of food; this is the origin of Pitru Paksha / Mahalaya",
+   "reason": "Traditional belief / later devotional story; not found in the Mahabharata texts checked. Only usable as 'సంప్రదాయ విశ్వాసం'. Sources: https://en.wikipedia.org/wiki/Pitri_Paksha"
+  },
+  {
+   "text": "Dying Karna broke his gold tooth and gave it to Krishna disguised as a Brahmin",
+   "reason": "Folk tale; no Mahabharata source found (only blogs). Unsupported — not narrated."
+  },
+  {
+   "text": "The Earth goddess (Bhudevi) cursed Karna, so his wheel sank",
+   "reason": "Popular retelling; the Vyasa text (CE 8.66.42, 12.2) attributes the wheel to the Brahmin's curse. Not narrated."
+  },
+  {
+   "text": "Karna completely forgot the Brahmastra and could not use any divine weapon",
+   "reason": "Over-simplified: in the CE duel he still invokes a brahmastra (8.66.48, 8.67.8). Use C10 wording instead."
+  },
+  {
+   "text": "Karna's bow was the 'Vijaya' bow given by Parashurama; famous dialogues of NTR's 'Daana Veera Soora Karna' (1977)",
+   "reason": "Later/cinematic material not verified against the epic; the film is a 20th-century retelling. Not narrated."
+  }
+ ]
+}
