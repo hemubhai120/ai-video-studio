@@ -7,6 +7,7 @@
 <style>
 @font-face { font-family: "Noto Sans Telugu"; src: url("/fonts/NotoSansTelugu-Regular.ttf"); }
 @font-face { font-family: "Noto Sans Telugu"; font-weight: 700; src: url("/fonts/NotoSansTelugu-Bold.ttf"); }
+@font-face { font-family: "Noto Sans Devanagari"; src: url("/fonts/NotoSansDevanagari-Regular.ttf"); }
 :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --mute:#6b6b70; --line:#e4e2dc; --acc:#1f5fbf; --ok:#1d7a3e; --warn:#a86400; --bad:#b3261e; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, "Segoe UI", "Noto Sans Telugu", sans-serif; }
@@ -16,7 +17,7 @@ header .meta { color:var(--mute); font-size:13px; }
 main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
 section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:18px; }
 h2 { font-size:16px; margin:0 0 12px; }
-.te { font-family:"Noto Sans Telugu", "Nirmala UI", sans-serif; }
+.te { font-family:"Noto Sans Telugu", "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
 button { font:inherit; padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
 button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
 button.rec { background:var(--bad); color:#fff; border-color:var(--bad); }
