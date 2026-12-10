@@ -202,7 +202,6 @@
               <path d="M200,280 L235,400 L265,400 L300,280 Z" fill="#2f6fd6"/><path d="M215,280 L240,390 L260,390 L285,280 Z" fill="#e6eefc" opacity=".5"/>
               <g id="medal" transform="translate(250 480)"><circle r="105" fill="#e7b416" stroke="#b8860b" stroke-width="10"/><circle r="80" fill="none" stroke="#fff2b0" stroke-width="4" opacity=".7"/>
                 <text x="0" y="22" text-anchor="middle" font-size="68" font-weight="700" fill="#5a3d00">2021</text></g>
-              <text class="tag" x="250" y="630" text-anchor="middle" font-size="40" font-weight="700" fill="#ffe27a">నోబెల్</text>
             </g>
             <!-- world map: America -> Goa -->
             <g id="gWorld" opacity="0">
@@ -210,7 +209,7 @@
               <g id="wMap"><path id="wLand" d="" fill="#f3e3c3" stroke="#c9b28a" stroke-width="5"/><path id="wIndia" d="" fill="#ff9f43" stroke="#c45f00" stroke-width="6"/>
                 <path id="wRoute" d="" fill="none" stroke="#d81f1f" stroke-width="22" stroke-linecap="round" stroke-dasharray="1 1"/></g>
               <g id="wShip" opacity="0"><circle r="20" fill="#fff" stroke="#d81f1f" stroke-width="5"/><path d="M8,-2 C-2,-8 -10,-7 -14,-5 C-10,0 -2,3 8,3 Z" fill="#d81f1f"/></g>
-              <g id="wAm" opacity="0"><circle r="11" fill="#d81f1f" stroke="#fff" stroke-width="4"/><text class="tag" x="0" y="-20" text-anchor="middle" font-size="32" font-weight="700" fill="#5a1410">అమెరికా</text></g>
+              <g id="wAm" opacity="0"><circle r="11" fill="#d81f1f" stroke="#fff" stroke-width="4"/><text class="tag" x="-8" y="-20" text-anchor="start" font-size="32" font-weight="700" fill="#5a1410">అమెరికా</text></g>
               <g id="wGoa" opacity="0"><circle r="11" fill="#1f8a5b" stroke="#fff" stroke-width="4"/><text class="tag" x="-6" y="40" text-anchor="middle" font-size="32" font-weight="700" fill="#0f4f33">గోవా</text></g>
               <text id="wQ" class="tag" opacity="0" x="0" y="0" text-anchor="middle" font-size="70" font-weight="700" fill="#d81f1f">?</text>
             </g>
@@ -326,7 +325,7 @@
       // ---- poses (local = body space; W = world/kitchen space) ----
       const P = { plateW: [770, 1070], water: [830, 1050], milk: [925, 1050], restR: [690, 1110], restL: [392, 1110],
                   tipL: [372, 690], fanL: [430, 650], thumbL: [380, 780], shockL: [452, 700], pointL: [318, 640], chinL: [512, 800],
-                  showR: [700, 860], towardR: [800, 870], browL: [455, 585], stopL: [440, 700] };
+                  showR: [700, 860], towardR: [800, 870], browL: [455, 585], stopL: [320, 690] };
       const GRIP = [40, 10];           // where the hand holds a glass (glass coordinates)
       const S = { t: 0, rR: 0, rToMouth: 0, rX: 0, holdChilli: 0, bitten: 0, holdW: 0, holdM: 0, lift: 0, show: 0, tilt: 0, lvlW: 1, lvlM: 1,
                   lTip: 0, lFan: 0, lThumb: 0, lShock: 0, lPoint: 0, lChin: 0, lWipe: 0, wipeX: 0, burn: 0, fire: 0, steam: 0, sweat: 0, tears: 0,
@@ -509,12 +508,12 @@
         $("#molChilli").setAttribute("opacity", (1 - .75 * S.molPop).toFixed(2));
         $("#medal").setAttribute("transform", `translate(250 480) scale(${(1 + .03 * Math.sin(t * 3)).toFixed(3)})`);
         if (GEO.width) {   // world map: region America -> India fitted into the close-up
-          const sc = .15, cx0 = 1900, cy0 = 1200, mp = (q) => [250 + (q[0] - cx0) * sc, 470 + (q[1] - cy0) * sc];
+          const sc = .13, cx0 = 1880, cy0 = 1200, mp = (q) => [250 + (q[0] - cx0) * sc, 470 + (q[1] - cy0) * sc];
           $("#wMap").setAttribute("transform", `translate(${250 - cx0 * sc} ${470 - cy0 * sc}) scale(${sc})`);
           const RT = GEO.route || [], n = RT.length;
           if (n > 1) { const L = RTLEN; $("#wRoute").setAttribute("stroke-dasharray", `${(L * S.route).toFixed(1)} ${L.toFixed(1)}`);
             const q = RT[Math.min(n - 1, Math.floor(S.route * (n - 1)))]; const pq = mp(q);
-            $("#wShip").setAttribute("transform", `translate(${pq[0].toFixed(1)} ${pq[1].toFixed(1)})`); $("#wShip").setAttribute("opacity", (S.route > .01 ? 1 : 0) * S.g_world);
+            $("#wShip").setAttribute("transform", `translate(${pq[0].toFixed(1)} ${pq[1].toFixed(1)})`); $("#wShip").setAttribute("opacity", ((S.route > .01 ? 1 : 0) * (1 - clamp((S.route - .93) * 14)) * S.g_world).toFixed(2));
             const a = mp(GEO.places.Recife), g = mp(GEO.places.Goa);
             $("#wAm").setAttribute("transform", `translate(${a[0].toFixed(1)} ${a[1].toFixed(1)})`); $("#wAm").setAttribute("opacity", S.wAm.toFixed(2));
             $("#wGoa").setAttribute("transform", `translate(${g[0].toFixed(1)} ${g[1].toFixed(1)})`); $("#wGoa").setAttribute("opacity", S.wGoa.toFixed(2));

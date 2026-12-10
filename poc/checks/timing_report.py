@@ -15,10 +15,12 @@ import numpy as np
 sys.path.insert(0, ".")
 from studio.production import narration_sync as ns  # noqa: E402
 
-D = Path("data/poc/chilli-sample")
+import os  # noqa: E402
+D = Path(os.environ.get("CHILLI_OUT", "data/poc/chilli-sample"))   # CHILLI_OUT=data/poc/chilli-full for the full video
 T = json.load(open(D / "timing.json"))
 PJ = json.load(open(D / "project.json"))
-F = D / "render/chilli-animation-sample.mp4"
+F = D / "render" / (PJ["slug"] + ".mp4")
+IDS = T.get("ids", ["s14", "s15"])
 T0 = T.get("t0", 0.0)
 SR = 16000
 
@@ -50,7 +52,7 @@ def srt(path):
 def main(out: Path) -> None:
     nar = T["narration"]
     src = Path(nar["file"])
-    a, b = nar["pieces"]["s14"][0], nar["pieces"]["s15"][1]
+    a, b = nar["pieces"][IDS[0]][0], nar["pieces"][IDS[-1]][1]
     o, sr = ns.read_pcm(src, a, b)
     n, _ = ns.read_pcm(D / "audio/narration.wav")
     ident = bool(np.array_equal(o, n))
@@ -81,11 +83,11 @@ def main(out: Path) -> None:
 
     L = []
     w = L.append
-    w("# Chilli animation sample — timing report\n")
+    w(f"# {PJ['title']} — timing report\n")
     w(f"Video: `{F.name}`, {dur:.2f} s, 1080×1920, 30 fps. Narration starts at **{T0:.2f} s** (cold open before it).\n")
     w("## Audio\n")
     w(f"- **Narration source:** `{str(src).replace(str(Path.cwd()) + '/', '')}` — the uploaded recording "
-      f"(SHA-256 `{sha[:16]}…`, {info.replace(chr(10), ' / ')}), lines s14+s15 = source {a:.3f}–{b:.3f} s.")
+      f"(SHA-256 `{sha[:16]}…`, {info.replace(chr(10), ' / ')}), lines {IDS[0]}–{IDS[-1]} = source {a:.3f}–{b:.3f} s.")
     w(f"- **Sample-for-sample identical** in the narration track (`audio/narration.wav`): **{ident}**. No silence inserted "
       f"({T['inserted_pauses'] or 'none'}); no time-stretch, pitch change or replacement voice.")
     w(f"- **Noise:** floor ≈ {floor:.0f} dBFS, so no noise reduction was applied.")

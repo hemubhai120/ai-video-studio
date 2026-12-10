@@ -2,11 +2,13 @@ import json,subprocess,sys,numpy as np
 sys.path.insert(0,'.')
 from pathlib import Path
 from studio.production import narration_sync as ns
-d=Path("data/poc/chilli-sample"); T=json.load(open(d/"timing.json")); F=d/"render/chilli-animation-sample.mp4"
+import os
+d=Path(os.environ.get("CHILLI_OUT","data/poc/chilli-sample")); T=json.load(open(d/"timing.json")); F=d/"render"/(json.load(open(d/"project.json"))["slug"]+".mp4")
+IDS=T.get("ids",["s14","s15"])
 T0=T.get("t0",.3)
 P=T["phrases"]; acts=T["actions"]
 # 1 narration integrity
-src=Path(T["narration"]["file"]); a=T["narration"]["pieces"]["s14"][0]; b=T["narration"]["pieces"]["s15"][1]
+src=Path(T["narration"]["file"]); a=T["narration"]["pieces"][IDS[0]][0]; b=T["narration"]["pieces"][IDS[-1]][1]
 o,sr=ns.read_pcm(src,a,b); n,_=ns.read_pcm(d/"audio/narration.wav")
 print("1. narration identical to the supplied recording (same samples, order, timing):", np.array_equal(o,n), "| inserted silence:", T["inserted_pauses"])
 # 2 phrases vs speech
