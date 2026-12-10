@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -17,7 +18,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from studio import config, jobs  # noqa: E402
-from studio.production import voice  # noqa: E402
+from studio.production import provenance, voice  # noqa: E402
 from studio.ui import server  # noqa: E402
 
 PORT = 8765
@@ -82,20 +83,31 @@ def job(client, source):
     return jobs.current_job()
 
 
-def record_all(client, tmp_path):
+def record_all(client, tmp_path, test=False, confirm=True, source="uploaded", seconds=1.5):
+    """Upload a take for both scenes; with confirm=True also verify each and declare (own voice)."""
     for sid in ("s01", "s02"):
-        f = tone(tmp_path / f"{sid}.wav")
+        f = tone(tmp_path / f"{sid}.wav", seconds)
         r = client.post(f"/api/scene/{sid}/audio", files={"file": (f"{sid}.wav", f.read_bytes(), "audio/wav")},
-                        headers=H)
+                        data={"source": source, "test": "1" if test else "0"}, headers=H)
+        assert r.status_code == 200, r.text
+    if confirm and not test:
+        for sid in ("s01", "s02"):
+            assert client.post(f"/api/scene/{sid}/verify", json={"verified": True}, headers=H).status_code == 200
+        r = client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H)
         assert r.status_code == 200, r.text
 
 
-def fake_render(job: jobs.Job, preview: bool = False, qc: str = "pass"):
+def fake_render(job: jobs.Job, preview: bool | None = None, qc: str = "pass", video: bytes = b"VIDEO"):
+    """What build+render would leave behind; the narration digest is taken from the current files."""
     slug = job.render_slug()
-    (job.render / f"{slug}.mp4").write_bytes(b"VIDEO")
+    (job.render / f"{slug}.mp4").write_bytes(video)
     (job.render / f"{slug}_thumbnail.jpg").write_bytes(b"JPG")
     pdir = job.project
-    (pdir / "timing.json").write_text(json.dumps({"technical_preview": preview}))
+    ev = provenance.evaluate(pdir, ["s01", "s02"])
+    if preview is None:
+        preview = not ev["publishable"]
+    (pdir / "timing.json").write_text(json.dumps({"technical_preview": preview,
+                                                  "voice": {"digest": ev["digest"], "publishable": ev["publishable"]}}))
     (pdir / "qc_report.json").write_text(json.dumps({"result": qc, "issues": []}))
     job.data["final"] = {"sha256": jobs.sha256(job.final_video())}
     job.set_state("rendered")
@@ -141,7 +153,7 @@ def test_new_job_is_a_copy_without_the_placeholder_voice(client, source):
 
 
 # ------------------------------------------------------------------ recording
-def test_upload_cleans_each_scene_and_publishable_only_when_all_recorded(client, job, tmp_path, source):
+def test_upload_cleans_each_scene_publishable_only_after_verify_and_declaration(client, job, tmp_path, source):
     before = tree_hash(source)
     f = tone(tmp_path / "a.wav", seconds=1.5, lead=1.0)
     r = client.post("/api/scene/s01/audio", files={"file": ("take.wav", f.read_bytes(), "audio/wav")}, headers=H)
@@ -151,6 +163,7 @@ def test_upload_cleans_each_scene_and_publishable_only_when_all_recorded(client,
     assert (job.project / "raw" / "s01.wav").exists() and (job.project / "audio" / "s01.wav").exists()
     meta = json.loads((job.project / "audio" / "voice.meta.json").read_text())
     assert meta["engine"] == "record" and meta["publishable"] is False and meta["missing"] == ["s02"]
+    assert d["state"] == "uploaded"
     r = client.post("/api/run", headers=H)
     assert r.status_code == 400 and "s02" in r.json()["error"]
     # re-record s01 as a different format: the old take is replaced, not kept beside it
@@ -161,9 +174,23 @@ def test_upload_cleans_each_scene_and_publishable_only_when_all_recorded(client,
     f2 = tone(tmp_path / "c.wav")
     assert client.post("/api/scene/s02/audio", files={"file": ("c.wav", f2.read_bytes())}, headers=H).status_code == 200
     meta = json.loads((job.project / "audio" / "voice.meta.json").read_text())
-    assert meta["publishable"] is True and meta["missing"] == []
+    assert meta["publishable"] is False and meta["missing"] == []          # uploaded, but not verified by you
     s = client.get("/api/state").json()["job"]
     assert s["recorded"] == 2 and s["estimate_s"] >= 5.0
+    assert [r["state"] for r in s["scenes"]] == ["uploaded", "uploaded"] and s["voice"]["verified"] == 0
+    # the declaration needs every line verified first
+    r = client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H)
+    assert r.status_code == 400 and "verified" in r.json()["error"]
+    for sid in ("s01", "s02"):
+        assert client.post(f"/api/scene/{sid}/verify", json={"verified": True}, headers=H).json()["state"] == "verified"
+    assert json.loads((job.project / "audio" / "voice.meta.json").read_text())["publishable"] is False
+    assert client.post("/api/declare", json={"name": "Tester", "confirm": False}, headers=H).status_code == 400
+    assert client.post("/api/declare", json={"name": " ", "confirm": True}, headers=H).status_code == 400
+    assert client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H).status_code == 200
+    meta = json.loads((job.project / "audio" / "voice.meta.json").read_text())
+    assert meta["publishable"] is True
+    v = client.get("/api/state").json()["job"]["voice"]
+    assert v["publishable"] and v["declaration"]["name"] == "Tester" and "own voice" in v["statement"]
     assert client.get("/api/scene/s01/audio").headers["content-type"] == "audio/wav"
     assert client.get("/api/scene/s01/image").status_code == 200
     assert client.get("/api/scene/s02/image").status_code == 200          # card -> its background
@@ -222,6 +249,7 @@ def test_run_starts_the_job_pipeline_in_a_separate_process(client, job, tmp_path
 def test_publish_edit_approve_and_download(client, job, tmp_path):
     record_all(client, tmp_path)
     fake_render(job)
+    assert client.post("/api/deliver", json={"to": str(tmp_path / "x")}, headers=H).status_code == 400   # not approved
     assert client.post("/api/publish", json={"title": ""}, headers=H).status_code == 400
     assert client.post("/api/publish", json={"tags": "a,b"}, headers=H).status_code == 400
     assert client.post("/api/publish", json={"title": "x" * 101}, headers=H).status_code == 400
@@ -237,17 +265,27 @@ def test_publish_edit_approve_and_download(client, job, tmp_path):
     r = client.post("/api/approve", json={"name": "Tester", "watched": True}, headers=H)
     assert r.status_code == 200 and r.json()["approval"]["approved_by"] == "Tester"
     assert client.get("/api/state").json()["job"]["approval"]["approved_by"] == "Tester"
-    # editing the texts afterwards cancels the approval
+    # editing the texts afterwards cancels the approval: downloads are labelled preview again
     client.post("/api/publish", json={"title": "ఆక్టోపస్ మళ్లీ"}, headers=H)
     assert client.get("/api/state").json()["job"]["approval"] is None
+    assert "PREVIEW-NOT-FOR-UPLOAD" in client.get("/download/video").headers["content-disposition"]
+    r = client.post("/api/approve", json={"name": "Tester", "watched": True}, headers=H)
+    assert r.status_code == 200
+    pack = json.loads((job.render / "publish" / "publish_pack.json").read_text(encoding="utf-8"))
+    assert pack["status"] == "approved" and pack["voice"]["confirmed_by"] == "Tester"
+    assert pack["approval"]["own_voice_confirmed_by"] == "Tester"
+    assert not (job.render / "publish" / "NOT_FOR_UPLOAD.txt").exists()
     # downloads
     v = client.get("/download/video")
     assert v.status_code == 200 and v.content == b"VIDEO"
+    assert 'filename="mini-short.mp4"' in v.headers["content-disposition"]
     assert client.get("/video", headers={"Range": "bytes=1-2"}).status_code == 206
-    z = zipfile.ZipFile(io.BytesIO(client.get("/download/pack").content))
+    resp = client.get("/download/pack")
+    assert "PREVIEW" not in resp.headers["content-disposition"]
+    z = zipfile.ZipFile(io.BytesIO(resp.content))
     names = set(z.namelist())
     assert {"mini-short.mp4", "mini-short_thumbnail.jpg", "youtube.txt", "instagram.txt", "checklist.md",
-            "publish_pack.json"} <= names
+            "publish_pack.json"} <= names and "NOT_FOR_UPLOAD.txt" not in names
     # verified delivery to a folder
     out = tmp_path / "Downloads"
     r = client.post("/api/deliver", json={"to": str(out)}, headers=H)
@@ -274,3 +312,133 @@ def test_no_job_and_no_video_answers(client, source):
     assert client.get("/download/pack").status_code == 404
     assert client.get("/static/../server.py").status_code == 404
     assert client.get("/fonts/NotoSansTelugu-Regular.ttf").status_code == 200
+
+
+# ------------------------------------------------------------------ safeguard: test audio vs your own voice
+def test_test_audio_is_labelled_and_can_never_be_verified_or_published(client, job, tmp_path, monkeypatch):
+    record_all(client, tmp_path, test=True)
+    st = client.get("/api/state").json()["job"]
+    assert [r["state"] for r in st["scenes"]] == ["test", "test"]
+    assert st["voice"]["has_test_audio"] and not st["voice"]["publishable"]
+    r = client.post("/api/scene/s01/verify", json={"verified": True}, headers=H)
+    assert r.status_code == 400 and "TEST" in r.json()["error"]
+    assert client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H).status_code == 400
+    assert json.loads((job.project / "audio" / "voice.meta.json").read_text())["publishable"] is False
+
+    class FakeProc:
+        def __init__(self, cmd, **kw):
+            pass
+
+        def poll(self):
+            return 0
+    monkeypatch.setattr(server, "_spawn", FakeProc)
+    r = client.post("/api/run", headers=H)                 # a run is allowed, but only as a preview
+    assert r.status_code == 200 and r.json()["preview"] is True
+    # what the render leaves behind: a preview pack
+    fake_render(job)
+    from studio.publishing import pack
+    p = pack.build(job.entry())
+    assert p["technical_preview"] and p["status"] == "PREVIEW — NOT FOR UPLOAD"
+    assert p["voice"]["status"] == "TEST / PLACEHOLDER AUDIO"
+    assert (job.render / "publish" / "NOT_FOR_UPLOAD.txt").exists()
+    assert "PREVIEW — NOT FOR UPLOAD" in (job.render / "publish" / "checklist.md").read_text(encoding="utf-8")
+    r = client.post("/api/approve", json={"name": "Tester", "watched": True}, headers=H)
+    assert r.status_code == 400
+    # downloads are clearly named; the zip carries the marker file; deliver refuses
+    assert "PREVIEW-NOT-FOR-UPLOAD.mp4" in client.get("/download/video").headers["content-disposition"]
+    resp = client.get("/download/pack")
+    assert "PREVIEW-NOT-FOR-UPLOAD.zip" in resp.headers["content-disposition"]
+    names = zipfile.ZipFile(io.BytesIO(resp.content)).namelist()
+    assert "mini-short_PREVIEW-NOT-FOR-UPLOAD.mp4" in names and "mini-short.mp4" not in names
+    assert "NOT_FOR_UPLOAD.txt" in names
+    assert client.post("/api/deliver", json={"to": str(tmp_path / "out")}, headers=H).status_code == 400
+    assert not (tmp_path / "out").exists()
+
+
+def test_video_built_with_test_audio_cannot_be_approved_after_replacing_the_takes(client, job, tmp_path):
+    record_all(client, tmp_path, test=True)
+    fake_render(job)                                   # rendered from the TEST takes
+    record_all(client, tmp_path, seconds=1.8)          # your own takes now, verified + confirmed
+    assert client.get("/api/state").json()["job"]["voice"]["publishable"] is True
+    r = client.post("/api/approve", json={"name": "Tester", "watched": True}, headers=H)
+    assert r.status_code == 400 and "produce it again" in r.json()["error"]
+    # same audio bytes as the test takes still need a new (non-preview) build
+    record_all(client, tmp_path, test=True)
+    fake_render(job)
+    record_all(client, tmp_path)
+    r = client.post("/api/approve", json={"name": "Tester", "watched": True}, headers=H)
+    assert r.status_code == 400 and "produce it again" in r.json()["error"]
+
+
+def test_any_change_cancels_verification_and_declaration(client, job, tmp_path):
+    record_all(client, tmp_path)
+    pdir = job.project
+    assert provenance.evaluate(pdir, ["s01", "s02"])["publishable"]
+    # re-recording a line
+    f = tone(tmp_path / "new.wav", seconds=1.2)
+    client.post("/api/scene/s02/audio", files={"file": ("n.wav", f.read_bytes())}, data={"source": "recorded"},
+                headers=H)
+    ev = provenance.evaluate(pdir, ["s01", "s02"])
+    assert ev["states"] == {"s01": "verified", "s02": "recorded"} and ev["declaration"] is None
+    assert not ev["publishable"]
+    # un-verifying a line
+    client.post("/api/scene/s02/verify", json={"verified": True}, headers=H)
+    client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H)
+    client.post("/api/scene/s01/verify", json={"verified": False}, headers=H)
+    assert not provenance.evaluate(pdir, ["s01", "s02"])["publishable"]
+    # a narration file changed or copied in by hand (no record) is never publishable
+    client.post("/api/scene/s01/verify", json={"verified": True}, headers=H)
+    client.post("/api/declare", json={"name": "Tester", "confirm": True}, headers=H)
+    shutil.copyfile(tmp_path / "new.wav", pdir / "audio" / "s01.wav")
+    assert provenance.evaluate(pdir, ["s01", "s02"])["states"]["s01"] == "changed"
+    data = provenance.load(pdir)
+    data["scenes"].pop("s01")
+    provenance.save(pdir, data)
+    ev = provenance.evaluate(pdir, ["s01", "s02"])
+    assert ev["states"]["s01"] == "unknown" and not ev["publishable"]
+
+
+def test_placeholder_and_command_line_takes(tmp_path):
+    pdir = tmp_path / "p"
+    (pdir / "audio").mkdir(parents=True)
+    (pdir / "raw").mkdir()
+    tone(pdir / "audio" / "s01.wav", 1.0)
+    provenance.record_take(pdir, "s01", "placeholder", None)        # what voice.synth (espeak) records
+    assert provenance.status(pdir, ["s01"]) == {"s01": "placeholder"}
+    with pytest.raises(SystemExit):
+        provenance.verify(pdir, "s01")
+    # voice prep on the command line: a 'file' take, unverified until the speaker confirms
+    tone(pdir / "raw" / "s01.wav", 1.0)
+    voice.clean_scene(pdir, "s01")
+    assert provenance.status(pdir, ["s01"]) == {"s01": "file"}
+    assert not provenance.evaluate(pdir, ["s01"])["publishable"]
+
+
+def test_command_line_confirmation(tmp_path, source):
+    j = jobs.new_job("cli", from_dir=source, exclude={"audio"})
+    sbp = j.entry()
+    (j.project / "raw").mkdir(exist_ok=True)
+    for sid in ("s01", "s02"):
+        tone(j.project / "raw" / f"{sid}.wav")
+    voice.prep(sbp)
+    answers = iter(["yes", "no"])
+    with pytest.raises(SystemExit):
+        voice.confirm_cli(sbp, "Tester", answer=lambda _q: next(answers))
+    assert provenance.status(j.project, ["s01", "s02"]) == {"s01": "verified", "s02": "file"}
+    answers = iter(["yes", "nope"])
+    with pytest.raises(SystemExit):
+        voice.confirm_cli(sbp, "Tester", answer=lambda _q: next(answers))
+    answers = iter(["I CONFIRM"])                      # both lines verified already: only the statement
+    d = voice.confirm_cli(sbp, "Tester", answer=lambda _q: next(answers))
+    assert d["name"] == "Tester"
+    assert json.loads((j.project / "audio" / "voice.meta.json").read_text())["publishable"] is True
+
+
+def test_recording_guide_lists_every_line_format_and_advice(client, job):
+    r = client.get("/guide")
+    assert r.status_code == 200
+    g = r.content.decode("utf-8")
+    for text in ("ఉన్నాయి.", "కామెంట్ చేయండి.", "Recording format", "48 kHz", "mono",
+                 "15–20 cm", "clipping", "Voice and pronunciation", "same way every time", "verified",
+                 "cannot recognise voices", "TEST", "raw/s01.wav", "raw/s02.wav", "**మూడు గుండెలు**"):
+        assert text in g, text

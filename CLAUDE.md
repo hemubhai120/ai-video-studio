@@ -207,5 +207,8 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   (FastAPI + Uvicorn; Host/Origin/X-HKstories guards). Copies a project into the one job (without its old
   `audio/`), per-scene record/upload → `voice.clean_scene`, Produce = `studio job resume --from build`,
   preview, publish texts, approval (refused for previews/QC fail), MP4/zip download, verified deliver.
-  Never uploads or publishes. Voice is publishable only when every scene is a cleaned recording from the job.
+  Never uploads or publishes. Narration provenance (`studio/production/provenance.py`, `audio/takes.json`):
+  per line missing/recorded/uploaded/verified/TEST/placeholder; publishable ONLY when every line is verified by
+  the speaker + own-voice confirmation (digest of the files). Test/placeholder audio is never publishable;
+  compile (watermark), QC, pack (PREVIEW — NOT FOR UPLOAD) and approval all check it. The studio cannot identify voices.
   Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).

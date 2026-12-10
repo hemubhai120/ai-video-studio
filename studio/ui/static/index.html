@@ -37,7 +37,7 @@ label { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
 .scene .ctl { display:flex; flex-direction:column; gap:6px; }
 .scene audio { width:100%; height:32px; }
 .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:#ecebe6; color:var(--mute); }
-.pill.ok { background:#e3f2e8; color:var(--ok); } .pill.warn { background:#fbeed9; color:var(--warn); } .pill.bad { background:#f9e1df; color:var(--bad); }
+.pill.ok { background:#e3f2e8; color:var(--ok); } .pill.info { background:#e2ebf8; color:var(--acc); } .pill.test { background:#ff9f1c; color:#1d1d1f; font-weight:700; } .pill.warn { background:#fbeed9; color:var(--warn); } .pill.bad { background:#f9e1df; color:var(--bad); }
 .msg { margin:8px 0 0; font-size:13px; } .msg.err { color:var(--bad); } .msg.warn { color:var(--warn); } .msg.ok { color:var(--ok); }
 .steps { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
 pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; border-radius:7px; max-height:260px; overflow:auto; white-space:pre-wrap; }
@@ -47,6 +47,9 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
 .notice { background:#fbeed9; border:1px solid #f0d6a8; padding:10px 12px; border-radius:7px; font-size:14px; }
 .small { font-size:12px; color:var(--mute); }
 .hidden { display:none; }
+.testbanner { background:#ff9f1c; color:#1d1d1f; font-weight:600; padding:8px 12px; border-radius:7px; margin:8px 0; }
+.decl { border:2px solid var(--acc); border-radius:10px; padding:14px 16px; margin-top:14px; background:#f4f8fe; }
+.scene.is-test { background:#fff6e8; }
 </style>
 </head>
 <body>
@@ -74,11 +77,37 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
       <span id="rec-count"></span>
       <span id="rec-est" class="small"></span>
     </div>
+    <div class="row" style="margin-top:8px">
+      <a href="/guide" target="_blank"><button>Recording guide (all lines, format, tips)</button></a>
+      <label style="margin:0;color:var(--ink)"><input type="checkbox" id="testmode"> Test mode — mark new takes as <b>TEST AUDIO</b> (never publishable)</label>
+    </div>
+    <div id="testbanner" class="testbanner hidden">TEST MODE ON — every take you record or upload now is labelled TEST AUDIO. Test audio can never be verified or published; the video will be a watermarked preview.</div>
+    <div id="test-warn" class="msg warn"></div>
+    <p class="small"><b>Status per line:</b> <span class="pill">missing</span> <span class="pill info">recorded</span> /
+      <span class="pill info">uploaded</span> = your take, not yet verified · <span class="pill ok">✓ verified by you</span> ·
+      <span class="pill test">TEST AUDIO</span> / <span class="pill test">PLACEHOLDER</span> = never publishable.
+      The studio <b>cannot recognise or authenticate your voice</b>: "verified" means <i>you</i> listened to the cleaned
+      take and confirmed it is your own voice.</p>
     <p class="small">Quiet room, same place and distance for every line (15–20 cm). Record with the red button
       (allow the microphone once) or upload a file (WAV, M4A, MP3…). Each take is cleaned at once: noise
       removal, silence trimming, long pauses shortened, clarity and volume levelled. Listen to the cleaned result;
       record again until you like it. <b>Bold words</b> are highlighted in the subtitles — stress them a little.</p>
     <div id="scenes"></div>
+    <div class="decl" id="decl">
+      <b>Own-voice confirmation</b>
+      <div id="decl-state" class="small"></div>
+      <div id="decl-form">
+        <label style="color:var(--ink)"><input type="checkbox" id="decl-ok"> <span id="decl-text"></span></label>
+        <div class="row" style="margin-top:6px">
+          <input type="text" id="decl-name" placeholder="Your name" style="max-width:240px">
+          <button class="primary" id="btn-decl">Confirm</button>
+        </div>
+        <p class="small">This is your own statement — the studio cannot check whose voice a recording contains. It is
+          needed before the video is produced without the TECHNICAL PREVIEW watermark and before approval.
+          Re-recording or un-verifying any line cancels it.</p>
+      </div>
+      <div id="decl-msg" class="msg"></div>
+    </div>
   </section>
 
   <section id="s-run" class="hidden">
@@ -132,8 +161,8 @@ pre.log { background:#1d1d1f; color:#e9e9e9; font-size:12px; padding:10px 12px; 
       <button class="primary" id="btn-approve">Approve</button>
     </div>
     <div class="row" style="margin-top:14px">
-      <a href="/download/video"><button>Download MP4</button></a>
-      <a href="/download/pack"><button>Download publishing pack (.zip)</button></a>
+      <a href="/download/video"><button id="btn-dlv">Download MP4</button></a>
+      <a href="/download/pack"><button id="btn-dlp">Download publishing pack (.zip)</button></a>
     </div>
     <label>Or copy to a folder (Downloads, USB, Google Drive for desktop) — checked with SHA-256</label>
     <div class="row">
@@ -183,7 +212,10 @@ async function load() {
   $("s-run").classList.remove("hidden");
   const all = j.recorded === j.total;
   $("btn-run").disabled = !all || j.running;
-  $("run-msg").textContent = all ? (j.final.exists ? "Re-recorded a line? Produce again." : "All lines recorded.") : `Record all ${j.total} lines first.`;
+  const V = j.voice;
+  $("run-msg").innerHTML = !all ? `Record all ${j.total} lines first.` : V.publishable
+    ? "Narration verified and confirmed — the video will be produced without watermark."
+    : '<span class="pill test">PREVIEW</span> The video will be a watermarked TECHNICAL PREVIEW (not for upload): ' + esc(V.reasons.slice(0, 4).join("; ")) + (V.reasons.length > 4 ? "…" : "");
   renderSteps(Object.entries(j.steps).map(([k, v]) => ({step: k, ...v})));
   if (j.running && !polling) startPolling();
   const has = j.final.exists;
@@ -192,16 +224,36 @@ async function load() {
   loadPublish();
 }
 
+const STATE = {missing: ["", "missing"], recorded: ["info", "recorded — not verified"], uploaded: ["info", "uploaded — not verified"],
+  file: ["info", "file — not verified"], verified: ["ok", "✓ verified by you"], test: ["test", "TEST AUDIO"],
+  placeholder: ["test", "PLACEHOLDER"], changed: ["bad", "changed — verify again"], unknown: ["bad", "unknown file"]};
+function renderDecl(j) {
+  const V = j.voice;
+  $("decl-text").textContent = V.statement;
+  const allVerified = V.verified === j.total;
+  if (V.declaration) {
+    $("decl-state").innerHTML = `<span class="pill ok">confirmed by ${esc(V.declaration.name)} · ${esc(V.declaration.at)}</span>`;
+    $("decl-form").classList.add("hidden");
+  } else {
+    $("decl-state").innerHTML = allVerified ? "All lines verified — confirm below." :
+      `${V.verified} / ${j.total} lines verified by you. Verify every line first` + (V.has_test_audio ? " — <b>replace the TEST/PLACEHOLDER takes with your own recordings</b>." : ".");
+    $("decl-form").classList.remove("hidden");
+    $("btn-decl").disabled = !allVerified || j.running;
+  }
+}
 function renderScenes(j) {
   $("s-rec").classList.remove("hidden");
-  $("rec-bar").style.width = (100 * j.recorded / j.total) + "%";
-  $("rec-count").textContent = `${j.recorded} / ${j.total} lines recorded`;
+  $("rec-bar").style.width = (100 * j.voice.verified / j.total) + "%";
+  $("rec-count").textContent = `${j.recorded} / ${j.total} recorded · ${j.voice.verified} / ${j.total} verified by you`;
+  const nt = (j.voice.counts.test || 0) + (j.voice.counts.placeholder || 0);
+  $("test-warn").textContent = nt ? `⚠ ${nt} line(s) contain TEST/PLACEHOLDER audio — this video can only be a preview until you replace them.` : "";
+  renderDecl(j);
   $("rec-est").textContent = j.estimate_s ? `estimated video length ${j.estimate_s} s (target ${j.target_s} s, Shorts max 120 s)` : "";
   if (j.estimate_s && j.estimate_s > 120) $("rec-est").innerHTML += ' <span class="pill bad">too long — speak a bit faster or shorter pauses</span>';
   const box = $("scenes");
   const keep = recScene;   // do not rebuild the row that is recording
   box.innerHTML = j.scenes.map(s => `
-    <div class="scene" id="row-${s.id}">
+    <div class="scene ${STATE[s.state][0] === "test" ? "is-test" : ""}" id="row-${s.id}">
       <div class="no">${s.no}</div>
       <img src="/api/scene/${s.id}/image" alt="" onerror="this.style.visibility='hidden'">
       <div>
@@ -210,8 +262,10 @@ function renderScenes(j) {
         <div class="msg" id="msg-${s.id}"></div>
       </div>
       <div class="ctl">
-        <div>${s.ready ? `<span class="pill ok">recorded · ${s.seconds} s</span>` : '<span class="pill">not recorded</span>'}</div>
-        ${s.ready ? `<audio controls preload="none" src="/api/scene/${s.id}/audio?v=${Date.now()}"></audio>` : ""}
+        <div><span class="pill ${STATE[s.state][0]}">${STATE[s.state][1]}</span>${s.seconds ? ` <span class="small">${s.seconds} s</span>` : ""}</div>
+        ${s.ready ? `<audio controls preload="none" data-aud="${s.id}" src="/api/scene/${s.id}/audio?v=${Date.now()}"></audio>` : ""}
+        ${["recorded", "uploaded", "file"].includes(s.state) ? `<button class="primary" data-ver="${s.id}" disabled title="Listen to the cleaned take to the end first">✓ My voice — verified</button><span class="small">listen to the end to enable</span>` : ""}
+        ${s.state === "verified" ? `<button data-unver="${s.id}">Undo verification</button>` : ""}
         <div class="row">
           <button class="rec" data-rec="${s.id}" ${j.running ? "disabled" : ""}>● Record</button>
           <label style="margin:0"><input type="file" accept="audio/*,.wav,.m4a,.mp3,.ogg,.webm,.aac,.flac" data-up="${s.id}" ${j.running ? "disabled" : ""} style="width:110px;font-size:12px"></label>
@@ -219,7 +273,10 @@ function renderScenes(j) {
       </div>
     </div>`).join("");
   box.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => toggleRecord(b.dataset.rec, b));
-  box.querySelectorAll("[data-up]").forEach(i => i.onchange = () => i.files[0] && upload(i.dataset.up, i.files[0], i.files[0].name));
+  box.querySelectorAll("[data-up]").forEach(i => i.onchange = () => i.files[0] && upload(i.dataset.up, i.files[0], i.files[0].name, "uploaded"));
+  box.querySelectorAll("[data-aud]").forEach(a => a.onended = () => { const b = box.querySelector(`[data-ver="${a.dataset.aud}"]`); if (b) b.disabled = false; });
+  box.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => setVerified(b.dataset.ver, true));
+  box.querySelectorAll("[data-unver]").forEach(b => b.onclick = () => setVerified(b.dataset.unver, false));
 }
 
 async function toggleRecord(sid, btn) {
@@ -239,23 +296,36 @@ async function toggleRecord(sid, btn) {
     const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
     const ext = (recorder.mimeType || "").includes("mp4") ? ".m4a" : (recorder.mimeType || "").includes("ogg") ? ".ogg" : ".webm";
     recorder = null; recScene = null;
-    await upload(sid, blob, sid + ext);
+    await upload(sid, blob, sid + ext, "recorded");
   };
   recorder.start(1000);
   btn.textContent = "■ Stop"; btn.classList.remove("rec"); btn.classList.add("primary");
   $("msg-" + sid).className = "msg warn"; $("msg-" + sid).textContent = "Recording… press Stop when the line is finished.";
 }
 
-async function upload(sid, blob, name) {
+async function setVerified(sid, v) {
+  try { await post(`/api/scene/${sid}/verify`, {verified: v}); await load(); }
+  catch (e) { const m = $("msg-" + sid); m.className = "msg err"; m.textContent = e.message; }
+}
+$("testmode").onchange = () => $("testbanner").classList.toggle("hidden", !$("testmode").checked);
+$("btn-decl").onclick = async () => {
+  if (!$("decl-ok").checked) { $("decl-msg").className = "msg err"; $("decl-msg").textContent = "Tick the confirmation first."; return; }
+  try { await post("/api/declare", {name: $("decl-name").value, confirm: true}); $("decl-msg").className = "msg ok";
+        $("decl-msg").textContent = "Confirmed. Now press Produce video."; await load(); }
+  catch (e) { $("decl-msg").className = "msg err"; $("decl-msg").textContent = e.message; }
+};
+async function upload(sid, blob, name, source) {
   const m = $("msg-" + sid);
   m.className = "msg"; m.textContent = "Cleaning the recording…";
   const fd = new FormData(); fd.append("file", blob, name);
+  fd.append("source", source); fd.append("test", $("testmode").checked ? "1" : "0");
   try {
     const r = await api(`/api/scene/${sid}/audio`, {method: "POST", body: fd});
     await load();
     const m2 = $("msg-" + sid);
     m2.className = r.warnings.length ? "msg warn" : "msg ok";
-    m2.textContent = r.warnings.length ? "⚠ " + r.warnings.join("; ") : `Cleaned: ${r.raw_seconds} s → ${r.seconds} s of speech.`;
+    m2.textContent = (r.state === "test" ? "TEST AUDIO — " : "") + (r.warnings.length ? "⚠ " + r.warnings.join("; ") :
+      `Cleaned: ${r.raw_seconds} s → ${r.seconds} s of speech.` + (r.state === "test" ? "" : " Listen to it, then verify."));
   } catch (e) { m.className = "msg err"; m.textContent = e.message; }
 }
 
@@ -290,14 +360,18 @@ function renderPreview(j) {
   const v = $("video"), src = "/video?sha=" + (j.final.sha256 || "");
   if (v.getAttribute("src") !== src) v.setAttribute("src", src);
   $("thumb").src = "/thumbnail?sha=" + (j.final.sha256 || "");
-  $("prev-notice").innerHTML = j.technical_preview
-    ? '<p class="notice">TECHNICAL PREVIEW — the narration is not (completely) your recording. This version cannot be approved.</p>' : "";
+  const notFinal = j.technical_preview || j.pack_status === "PREVIEW — NOT FOR UPLOAD";
+  $("prev-notice").innerHTML = notFinal
+    ? '<p class="notice"><b>PREVIEW — NOT FOR UPLOAD.</b> This video was produced with test, placeholder or unverified narration (or before your own-voice confirmation). It carries the TECHNICAL PREVIEW watermark and cannot be approved. Downloads are named …' + esc("_PREVIEW-NOT-FOR-UPLOAD") + '.</p>' : "";
   const q = j.qc;
   $("qc").innerHTML = q ? `<div>QC: <span class="pill ${q.result === "fail" ? "bad" : q.result === "warn" ? "warn" : "ok"}">${q.result}</span></div>` +
     q.issues.map(i => `<div class="small">${i.level.toUpperCase()} · ${esc(i.check)} ${i.scene ? "· " + i.scene : ""} — ${esc(i.message)}</div>`).join("") : "";
   const a = j.approval;
   $("appr-state").innerHTML = a ? `<span class="pill ok">approved by ${esc(a.approved_by)} · ${esc(a.at)}</span>` : '<span class="pill">not approved yet</span>';
-  $("btn-approve").disabled = !!j.technical_preview || (q && q.result === "fail") || j.running;
+  $("btn-approve").disabled = notFinal || !j.voice.declaration || (q && q.result === "fail") || j.running;
+  $("btn-dlv").textContent = a ? "Download MP4" : "Download preview MP4 (NOT for upload)";
+  $("btn-dlp").textContent = a ? "Download publishing pack (.zip)" : "Download preview pack (NOT for upload)";
+  $("btn-deliver").disabled = !a;
   if (j.deliveries.length) {
     const d = j.deliveries[j.deliveries.length - 1];
     $("appr-msg").className = d.verified ? "msg ok" : "msg err";

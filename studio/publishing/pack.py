@@ -87,19 +87,46 @@ def build(sb_path: Path, approve: str | None = None) -> dict:
             "sha256": {k: sha256(v) for k, v in copied.items() if k in ("video", "thumbnail")},
             "ai_disclosure": meta.get("ai_disclosure", ""), "approval": None}
     timing = pdir / "timing.json"
-    preview = json.loads(timing.read_text(encoding="utf-8")).get("technical_preview", True) if timing.exists() else True
+    tdata = json.loads(timing.read_text(encoding="utf-8")) if timing.exists() else {}
+    from studio.production import provenance
+    ev = provenance.evaluate(pdir, [s["id"] for s in sb.get("scenes", [])])
+    reasons = list(ev["reasons"])
+    if ev["publishable"] and (tdata.get("voice") or {}).get("digest") != ev["digest"]:
+        reasons.append("the video was built from different narration files — produce it again")
+    if tdata.get("technical_preview", True) and not reasons:
+        reasons.append("the video was built as a preview (before every line was verified and confirmed) — "
+                       "produce it again")
+    preview = bool(tdata.get("technical_preview", True)) or bool(reasons)
+    decl = ev["declaration"] or {}
     pack["technical_preview"] = preview
+    pack["voice"] = {"status": "own voice — confirmed by the speaker" if not preview else
+                     ("TEST / PLACEHOLDER AUDIO" if ev["has_test_audio"] else "NOT VERIFIED"),
+                     "reasons": reasons, "states": ev["counts"], "digest": ev["digest"],
+                     "confirmed_by": decl.get("name"), "confirmed_at": decl.get("at"),
+                     "note": "the studio cannot identify voices; this is the speaker's own confirmation"}
+    pack["status"] = "PREVIEW — NOT FOR UPLOAD" if preview else "ready for approval"
+    marker = out / "NOT_FOR_UPLOAD.txt"
+    if preview:
+        marker.write_text("PREVIEW — NOT FOR UPLOAD\n\nThis video contains test, placeholder or unverified "
+                          "narration (or was built before the narration was confirmed):\n- "
+                          + "\n- ".join(reasons or ["technical preview"]) + "\n", encoding="utf-8")
+    elif marker.exists():
+        marker.unlink()
     if approve:
         if preview:
-            raise SystemExit("TECHNICAL PREVIEW (narration is not your recording) — cannot be approved for publishing")
+            raise SystemExit("TECHNICAL PREVIEW (narration is not verified as your own voice: "
+                             + "; ".join(reasons[:5] or ["preview build"]) + ") — cannot be approved for publishing")
         if qc.get("result") == "fail":
             raise SystemExit("QC result is FAIL — fix the failures before approving")
         pack["approval"] = {"approved_by": approve, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                            "sha256": pack["sha256"]}
+                            "sha256": pack["sha256"], "voice_digest": ev["digest"],
+                            "own_voice_confirmed_by": decl.get("name")}
+        pack["status"] = "approved"
     (out / "publish_pack.json").write_text(json.dumps(pack, ensure_ascii=False, indent=2), encoding="utf-8")
     ck = ["# Manual upload checklist", "",
-          *(["> **TECHNICAL PREVIEW — NOT FOR PUBLICATION.** The narration is a placeholder voice. Record your "
-             "narration (script_recording.md), run `voice … prep`, `build`, `render`, `qc`, `pack` again.", ""]
+          *(["> **PREVIEW — NOT FOR UPLOAD.** The narration is test/placeholder audio or not yet verified as "
+             "your own voice: " + "; ".join(reasons[:6] or ["technical preview"]) + ". Record every line, verify it, "
+             "confirm all lines are your own voice, then produce the video again.", ""]
             if preview else []),
           f"QC: **{qc.get('result', 'not run')}** · SEO (internal): **{score['score']}/100** · "
           f"Approval: **{'APPROVED by ' + approve if approve else 'PENDING — review, then run with --approve'}**", "",

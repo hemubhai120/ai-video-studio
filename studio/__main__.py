@@ -3,7 +3,8 @@
   python3 -m studio where                         show the data root (large files, outside git)
   python3 -m studio check   <storyboard.json>     claims + script lint (before producing)
   python3 -m studio images  <storyboard.json>     generate missing scene images (free model, cached)
-  python3 -m studio voice   <storyboard.json> sheet|prep|espeak
+  python3 -m studio voice   <storyboard.json> sheet|prep|status|espeak
+  python3 -m studio voice   <storyboard.json> confirm --name NAME   you confirm each line is your own voice
   python3 -m studio build   <storyboard.json>     parallax clips, cards, subtitles, music -> project.json
   python3 -m studio render  <storyboard.json>     scripts/produce.py (Phase 1, unchanged)
   python3 -m studio qc      <storyboard.json>     quality gate -> qc_report.md
@@ -167,6 +168,11 @@ def main(argv: list[str]) -> None:
         action = rest[1] if len(rest) > 1 else "sheet"
         if action == "espeak":
             voice.synth(sb, "espeak")
+        elif action == "status":
+            voice.print_status(sb)
+        elif action == "confirm":
+            nm = rest[rest.index("--name") + 1] if "--name" in rest and rest.index("--name") + 1 < len(rest) else ""
+            voice.confirm_cli(sb, nm)
         else:
             print({"sheet": voice.sheet, "prep": voice.prep}[action](sb))
     elif cmd == "build":

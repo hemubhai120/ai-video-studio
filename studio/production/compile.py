@@ -32,9 +32,12 @@ CAMERA_TO_MOVE = {"push-in": "push-in", "pull-out": "pull-out", "drift-left": "d
                   "drift-right": "drift-right", "rise": "rise"}
 
 
-def _voice_publishable(pdir: Path) -> bool:
-    meta = pdir / "audio" / "voice.meta.json"
-    return meta.exists() and bool(json.loads(meta.read_text(encoding="utf-8")).get("publishable"))
+def _voice_check(pdir: Path, sb: dict) -> dict:
+    """Narration provenance (studio.production.provenance): publishable only when every line is
+    verified by the speaker and covered by their own-voice confirmation. Everything else —
+    test audio, placeholders, unverified or changed takes — renders as a TECHNICAL PREVIEW."""
+    from studio.production import provenance
+    return provenance.evaluate(pdir, [s["id"] for s in sb["scenes"]])
 
 
 def scene_durations(sb: dict, pdir: Path) -> list[dict]:
@@ -125,7 +128,8 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
     total = t
     subs_dir = pdir / "subs"
     subs_dir.mkdir(exist_ok=True)
-    preview = not _voice_publishable(pdir)
+    vcheck = _voice_check(pdir, sb)
+    preview = not vcheck["publishable"]
     subs = subtitles.write_all(cues, subs_dir / f"{sb['slug']}.{sb.get('language', 'te')}",
                                watermark=subtitles.PREVIEW_MARK if preview else None, total=total)
 
@@ -162,7 +166,9 @@ def compile_project(sb_path: Path, thumb_scene: str | None = None) -> Path:
     out.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
     (pdir / "timing.json").write_text(json.dumps(
         {"total_s": round(total, 2), "scenes": [{k: v for k, v in p.items() if k != "wav"} for p in plan],
-         "cues": cues, "subtitles": subs, "technical_preview": preview}, ensure_ascii=False, indent=2), encoding="utf-8")
+         "cues": cues, "subtitles": subs, "technical_preview": preview,
+         "voice": {"publishable": vcheck["publishable"], "digest": vcheck["digest"], "states": vcheck["states"],
+                   "reasons": vcheck["reasons"], "has_test_audio": vcheck["has_test_audio"]}}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[compile] {len(scenes)} scenes, {total:.1f} s -> {out}"
           + ("  [TECHNICAL PREVIEW watermark: narration is not your recording]" if preview else ""))
     return out

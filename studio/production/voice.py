@@ -25,6 +25,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from studio.production import provenance
+
 # Clean-up of a recorded take (also used for every other engine):
 #   high-pass 80 Hz (rumble), FFT denoise, trim silence at both ends, shorten pauses
 #   inside the line to about 0.75 s (pauses under 0.45 s are kept), gentle presence lift (3.2 kHz) and
@@ -60,32 +62,95 @@ def suggested_seconds(sb: dict) -> dict[str, float]:
     return {k: round(budget * v / total, 1) for k, v in chars.items()}
 
 
-def sheet(sb_path: Path) -> Path:
-    sb, pdir = _load(sb_path)
+def _practise_words(sb: dict) -> list[str]:
+    """Words worth practising: stressed words, words in Latin script (English, names) and very long
+    words that are not already part of a stressed phrase."""
+    import re
+    out: list[str] = list(sb.get("practise_words", []))      # optional, set in the storyboard
+    for s in sb["scenes"]:
+        for w in s.get("emphasis", []) + re.findall(r"[A-Za-z][A-Za-z0-9]+", s["narration"]):
+            if w and w not in out:
+                out.append(w)
+    for s in sb["scenes"]:
+        for w in s["narration"].split():
+            w = w.strip("—–-,.;:!?'\"…()")
+            if len(w) >= 11 and w not in out and not any(w in e or e in w for e in out):
+                out.append(w)
+    return out
+
+
+def guide_text(sb: dict) -> str:
+    """The recording guide (Markdown): every line, format, consistency and pronunciation advice."""
     sug = suggested_seconds(sb)
-    lines = [f"# Recording sheet — {sb.get('title', sb.get('slug'))}", "",
-             f"Target video length: **{sb.get('target_duration_s', 120)} s** (YouTube Short, max 120 s). "
-             f"Total suggested speaking time: **{sum(sug.values()):.0f} s**.", "",
-             "**How to record**",
-             "- One file per scene, saved in the project's `raw/` folder with the exact file name below "
-             "(.wav preferred; .m4a/.mp3/.ogg also work).",
-             "- Quiet room, phone 15–20 cm from your mouth, same place and distance for every line.",
-             "- Leave ~1 second of silence before and after each line (it is trimmed automatically).",
-             "- Speak naturally; the suggested duration is a guide (±20 % is fine). Words in **bold** are "
-             "highlighted in the subtitles — stress them slightly.",
-             "- Then run: `python3 -m studio voice <project>/storyboard.json prep` → cleaned files in `audio/`.", "",
-             "| # | Scene | File name | Suggested duration | Beat |", "|---|---|---|---|---|"]
-    for n, s in enumerate(sb["scenes"], 1):
-        lines.append(f"| {n} | {s['id']} | `raw/{s['id']}.wav` | ≈ {sug[s['id']]} s | {s.get('beat', '')} |")
-    lines.append("")
-    for n, s in enumerate(sb["scenes"], 1):
+    n = len(sb["scenes"])
+    title = sb.get("title", sb.get("slug"))
+    L = [f"# Recording guide — {title}", "",
+         f"{n} lines · target video length **{sb.get('target_duration_s', 120)} s** (Shorts max 120 s) · "
+         f"total suggested speaking time **{sum(sug.values()):.0f} s**.", "",
+         "## Before you start", "",
+         "- **Same place, same day, same microphone for all lines.** Record all lines in one session so the voice "
+         "sounds the same throughout. A small, soft-furnished room (curtains, bed, cupboard of clothes) sounds "
+         "better than a bare room.",
+         "- Switch off fans/AC, close windows, put the phone in airplane mode (no notification sounds).",
+         "- Drink some water; avoid recording with a cold. Sit or stand the same way for every line.",
+         "",
+         "## Recording format", "",
+         "| Option | Settings |", "|---|---|",
+         "| **Browser (this studio, ● Record)** — easiest | Chrome or Edge on the laptop; the studio turns off the "
+         "browser's own noise suppression and auto-volume. A USB or headset microphone is better than the laptop's "
+         "built-in one. |",
+         "| **Phone voice recorder** | Highest quality setting (M4A/AAC 128 kb/s or more, or WAV). Upload the file "
+         "per line with *Upload*. |",
+         "| **Recorder app on the PC** (e.g. Audacity) | WAV, 48 kHz (44.1 kHz also fine), 16- or 24-bit, **mono**, "
+         "no effects. |",
+         "",
+         "- **Distance:** 15–20 cm from the microphone, slightly to the side of your mouth (avoids pops on ప, బ).",
+         "- **Volume:** speak at a normal, confident level. The loudest words should not hit the top of the meter; "
+         "if the studio warns *clipping*, move a little further away; if it warns *too quiet*, move closer.",
+         "- Leave about **1 second of silence before and after** each line — it is trimmed automatically.",
+         "- Do not add effects, music or noise removal yourself: the studio cleans every take the same way "
+         "(noise reduction, silence trim, long pauses shortened, clarity and loudness levelled).",
+         "",
+         "## Voice and pronunciation", "",
+         "- Speak naturally, like telling a friend an amazing fact — not reading aloud. Keep the same energy "
+         "and speed in every line; the suggested seconds are a guide (±20 % is fine).",
+         "- **Bold words** are highlighted in the subtitles: stress them slightly.",
+         "- A dash (—) is a short pause; `…` is a slightly longer pause. Questions should rise at the end.",
+         "- Say English/science words (and the channel name) the way Telugu speakers commonly say them, and the "
+         "**same way every time**.",
+         "- If you stumble, simply record the line again — only the last take of a line is kept.",
+         "", "Words to practise once before recording: " + ", ".join(_practise_words(sb)), "",
+         "## After each line (in the studio)", "",
+         "1. Listen to the **cleaned** take to the end.",
+         "2. If it is your own voice and you are happy with it, press **✓ My voice — verified**.",
+         "3. Otherwise record it again (this cancels the verification).",
+         f"4. When all {n} lines are verified, confirm that **all recordings are your own voice** "
+         "(the studio cannot recognise voices — it relies on your confirmation). Only then can the video be "
+         "produced without the TECHNICAL PREVIEW watermark and approved.",
+         "",
+         "Test audio (for trying the studio) must be recorded or uploaded with **Test mode** switched on; it is "
+         "labelled TEST AUDIO, can never be verified, and always gives a watermarked preview.",
+         "",
+         "## Checklist", "",
+         "| # | Scene | File (command line: put it here) | Suggested | Recorded | Verified |", "|---|---|---|---|---|---|"]
+    for i, s in enumerate(sb["scenes"], 1):
+        L.append(f"| {i} | {s['id']} | `raw/{s['id']}.wav` | ≈ {sug[s['id']]} s | ☐ | ☐ |")
+    L += ["", "## The lines", ""]
+    for i, s in enumerate(sb["scenes"], 1):
         text = s["narration"]
         for e in sorted(s.get("emphasis", []), key=len, reverse=True):
             if e and e in text and f"**{e}" not in text:
                 text = text.replace(e, f"**{e}**", 1)
-        lines += [f"## {n}. Scene {s['id']} — `raw/{s['id']}.wav` — ≈ {sug[s['id']]} s", "", f"> {text}", ""]
+        L += [f"### {i}. {s['id']} · {s.get('beat', '')} · ≈ {sug[s['id']]} s", "", f"> {text}", ""]
+    return "\n".join(L)
+
+
+def sheet(sb_path: Path) -> Path:
+    """Write the recording guide (script_recording.md) and a CSV of the lines."""
+    sb, pdir = _load(sb_path)
+    sug = suggested_seconds(sb)
     out = pdir / "script_recording.md"
-    out.write_text("\n".join(lines), encoding="utf-8")
+    out.write_text(guide_text(sb), encoding="utf-8")
     csv = pdir / "script_recording.csv"
     import csv as _csv
     with open(csv, "w", encoding="utf-8-sig", newline="") as f:
@@ -120,8 +185,11 @@ def _probe(path: Path) -> dict:
     return out
 
 
-def clean_scene(pdir: Path, sid: str, suggested: float | None = None) -> dict:
-    """Clean raw/<sid>.* into audio/<sid>.wav and report duration + warnings for the UI."""
+def clean_scene(pdir: Path, sid: str, suggested: float | None = None, kind: str = "file",
+                test: bool = False) -> dict:
+    """Clean raw/<sid>.* into audio/<sid>.wav, register the take (studio.production.provenance:
+    kind recorded/uploaded/file, or TEST audio) and report duration + warnings for the UI.
+    A new take is never 'verified': you confirm it is your voice after listening."""
     take = raw_take(pdir, sid)
     if take is None:
         raise SystemExit(f"[voice] no recording for scene {sid} in {pdir / 'raw'}")
@@ -138,14 +206,16 @@ def clean_scene(pdir: Path, sid: str, suggested: float | None = None) -> dict:
         warn.append("almost no speech was found — check the microphone and record again")
     if suggested and cleaned["duration"] > suggested * 1.5:
         warn.append(f"{cleaned['duration']:.1f} s is much longer than the suggested ≈{suggested} s")
+    rec = provenance.record_take(pdir, sid, kind, take, test=test)
     return {"scene": sid, "raw": take.name, "raw_seconds": raw["duration"], "seconds": cleaned["duration"],
-            "warnings": warn}
+            "warnings": warn, "state": "test" if rec["test"] else rec["kind"]}
 
 
 def recording_status(sb_path: Path) -> list[dict]:
     """Per scene: is there a recording, is the cleaned file up to date, its length."""
     sb, pdir = _load(sb_path)
     sug = suggested_seconds(sb)
+    states = provenance.status(pdir, [s["id"] for s in sb["scenes"]])
     rows = []
     for n, s in enumerate(sb["scenes"], 1):
         take, wav = raw_take(pdir, s["id"]), pdir / "audio" / f"{s['id']}.wav"
@@ -153,19 +223,26 @@ def recording_status(sb_path: Path) -> list[dict]:
         rows.append({"no": n, "id": s["id"], "text": s["narration"], "beat": s.get("beat", ""),
                      "emphasis": s.get("emphasis", []), "suggested": sug[s["id"]],
                      "recorded": take is not None, "raw": take.name if take else None, "ready": ready,
-                     "seconds": _probe(wav)["duration"] if ready else None})
+                     "seconds": _probe(wav)["duration"] if ready else None, "state": states[s["id"]]})
     return rows
 
 
+def scene_ids(sb: dict) -> list[str]:
+    return [s["id"] for s in sb["scenes"]]
+
+
 def update_meta(sb_path: Path) -> dict:
-    """voice.meta.json for recorded narration: publishable ONLY when every scene's audio is
-    the cleaned version of the speaker's own recording (no placeholder left in audio/)."""
+    """voice.meta.json for recorded narration. publishable comes ONLY from
+    provenance.evaluate: every line verified by you + your own-voice confirmation
+    covering exactly the current files. Test/placeholder audio is never publishable."""
     sb, pdir = _load(sb_path)
-    rows = recording_status(sb_path)
-    missing = [r["id"] for r in rows if not r["ready"]]
-    _write_meta(pdir, "record", {"cleaned": [r["id"] for r in rows if r["ready"]], "missing": missing,
-                                 "publishable": not missing})
-    return {"missing": missing, "publishable": not missing}
+    ev = provenance.evaluate(pdir, scene_ids(sb))
+    missing = [k for k, v in ev["states"].items() if v == "missing"]
+    _write_meta(pdir, "record", {"states": ev["states"], "missing": missing, "publishable": ev["publishable"],
+                                 "reasons": ev["reasons"], "has_test_audio": ev["has_test_audio"],
+                                 "note": "publishable = every line verified by the speaker + own-voice "
+                                         "confirmation; the studio cannot identify voices"})
+    return {"missing": missing, "publishable": ev["publishable"], "reasons": ev["reasons"]}
 
 
 def prep(sb_path: Path) -> list[str]:
@@ -216,8 +293,8 @@ def synth_indicf5(text: str, out: Path, ref_audio: Path, ref_text: str) -> None:
 
 
 def _write_meta(pdir: Path, engine: str, info: dict) -> None:
-    meta = {"engine": engine, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "publishable": bool(info.get("publishable", engine == "record")), **info}
+    info = {**info, "publishable": bool(info.get("publishable", False)) and engine == "record"}
+    meta = {"engine": engine, "created": time.strftime("%Y-%m-%dT%H:%M:%S"), **info}
     (pdir / "audio").mkdir(exist_ok=True)
     (pdir / "audio" / "voice.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -239,11 +316,47 @@ def synth(sb_path: Path, engine: str, ref_audio: Path | None = None, ref_text: s
         else:
             raise SystemExit(f"unknown engine {engine}")
         timings[s["id"]] = round(time.time() - t0, 2)
+        provenance.record_take(pdir, s["id"], "placeholder", None)   # synthetic: never publishable
         print(f"[voice] {s['id']} {engine} {timings[s['id']]} s", flush=True)
     _write_meta(pdir, engine, {"seconds_per_scene": timings,
                                "warning": "espeak is a robotic placeholder — do not publish" if engine == "espeak" else
                                "IndicF5 output: check quality + licence (Z0) before publishing"})
     return timings
+
+
+def print_status(sb_path: Path) -> dict:
+    sb, pdir = _load(sb_path)
+    ev = provenance.evaluate(pdir, scene_ids(sb))
+    for sid, st in ev["states"].items():
+        print(f"  {sid}: {st}")
+    print(f"[voice] publishable: {'YES' if ev['publishable'] else 'NO'}"
+          + ("" if ev["publishable"] else " — " + "; ".join(ev["reasons"][:6])))
+    return ev
+
+
+def confirm_cli(sb_path: Path, name: str, answer=input) -> dict:
+    """Command-line verification: you confirm each line, then all lines, are your own voice.
+    The studio cannot recognise voices; this records YOUR statement."""
+    sb, pdir = _load(sb_path)
+    ids = scene_ids(sb)
+    for s in sb["scenes"]:
+        st = provenance.status(pdir, [s["id"]])[s["id"]]
+        if st == "verified":
+            continue
+        if st not in ("recorded", "uploaded", "file"):
+            raise SystemExit(f"[voice] {s['id']} is '{st}' — it cannot be confirmed as your voice")
+        a = answer(f"{s['id']}: {s['narration']}\n  Did you listen to audio/{s['id']}.wav, and is it your own "
+                   "voice? (yes/no) ")
+        if a.strip().lower() != "yes":
+            raise SystemExit("[voice] not confirmed; nothing more changed")
+        provenance.verify(pdir, s["id"])
+    stmt = provenance.DECLARATION_TEXT.format(n=len(ids))
+    if answer(f"{stmt}\nType I CONFIRM to agree: ").strip().upper() != "I CONFIRM":
+        raise SystemExit("[voice] own-voice confirmation not given")
+    d = provenance.declare(pdir, ids, name)
+    update_meta(sb_path)
+    print(f"[voice] confirmed by {d['name']} — run build/render again (studio resume --from build)")
+    return d
 
 
 def main() -> None:

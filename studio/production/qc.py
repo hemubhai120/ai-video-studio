@@ -86,14 +86,19 @@ def run_qc(sb_path: Path) -> dict:
     measures["avg_shot_s"] = round(sum(durs) / len(durs), 2)
     measures["max_shot_s"] = max(durs)
 
-    # narration source
+    # narration source: provenance of every line (the studio cannot identify voices; "verified"
+    # means the speaker confirmed it). Test/placeholder/unverified narration fails QC.
+    from studio.production import provenance
+    ev = provenance.evaluate(pdir, [s["id"] for s in sb["scenes"]])
     vm = pdir / "audio" / "voice.meta.json"
     if vm.exists():
-        m = json.loads(vm.read_text(encoding="utf-8"))
-        measures["voice_engine"] = m["engine"]
-        if not m.get("publishable"):
-            issues.append(_i("fail", "voice", f"narration engine '{m['engine']}' is not approved for publishing "
-                                              f"({m.get('warning', '')})"))
+        measures["voice_engine"] = json.loads(vm.read_text(encoding="utf-8")).get("engine")
+    measures["voice_states"] = ev["counts"]
+    if not ev["publishable"]:
+        kind = "TEST/placeholder audio" if ev["has_test_audio"] else "narration not verified as your own voice"
+        issues.append(_i("fail", "voice", f"{kind}: " + "; ".join(ev["reasons"][:8])))
+    elif (timing.get("voice") or {}).get("digest") != ev["digest"]:
+        issues.append(_i("fail", "voice", "the narration changed after the video was built — produce it again"))
 
     # audio
     if final.exists():

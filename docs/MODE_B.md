@@ -29,7 +29,11 @@ All project files live in the data root (`docs/STORAGE.md`), not in git.
 1. `python3 -m studio voice <project>/storyboard.json sheet` → `script_recording.md`
 2. Record each line as `raw/s01.wav`, `raw/s02.m4a`, … (phone is fine; quiet room).
 3. `python3 -m studio voice <project>/storyboard.json prep` → cleaned, levelled
-   `audio/sNN.wav` (high-pass, denoise, trim, −16 LUFS). Then `build`, `render`, `qc`.
+   `audio/sNN.wav` (high-pass, denoise, trim, pauses shortened, −16 LUFS).
+4. `python3 -m studio voice <project>/storyboard.json confirm --name "NAME"` → you confirm each
+   line and then all lines are your own voice (the studio cannot recognise voices). Without this
+   the video is a watermarked TECHNICAL PREVIEW. Then `build`, `render`, `qc`, `pack`.
+   Easier: the browser studio `python -m studio ui` (docs/M1_UI.md).
 
 ## Components and where they come from
 

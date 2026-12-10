@@ -376,6 +376,11 @@ def deliver(job: Job, to_dir: Path, all_files: bool = True) -> dict:
                          "Nothing will be deleted. Check the target drive and deliver again.")
     job.set_state("delivered", str(to_dir))
     print(f"[deliver] copied {len(copied)} file(s) to {to_dir}; video SHA-256 verified ({got[:16]}…)")
+    pk = job.render / "publish" / "publish_pack.json"
+    pack = json.loads(pk.read_text(encoding="utf-8")) if pk.exists() else {}
+    if pack.get("technical_preview", True) or not pack.get("approval"):
+        print("[deliver] WARNING: this video is NOT approved for publishing (preview, test/unverified narration or "
+              "approval pending). Do not upload it. See publish/NOT_FOR_UPLOAD.txt or checklist.md.")
     if "google drive" in str(to_dir).lower() or "my drive" in str(to_dir).lower():
         print("[deliver] Google Drive for desktop: the copy on this PC is verified, but the upload to the cloud "
               "is done by the Drive app. Check it on drive.google.com before `python -m studio confirm`.")

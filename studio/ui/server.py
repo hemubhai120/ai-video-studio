@@ -27,11 +27,11 @@ import time
 import zipfile
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from studio import config, jobs, runtime
-from studio.production import voice
+from studio.production import provenance, voice
 
 STATIC = Path(__file__).parent / "static"
 MAX_UPLOAD = 60 * 1024 * 1024          # 60 MB per recording
@@ -42,6 +42,7 @@ PUBLISH_FIELDS = {"title": str, "description": str, "tags": list, "hashtags": li
                   "instagram_caption": str, "instagram_hashtags": list, "thumbnail_text": str,
                   "primary_keyword": str}
 RUN: dict = {"proc": None, "job": None, "started": None, "log": None}
+PREVIEW_TAG = "_PREVIEW-NOT-FOR-UPLOAD"
 
 
 class UIError(Exception):
@@ -135,6 +136,7 @@ def job_summary(job: jobs.Job) -> dict:
         "id": job.id, "state": job.state, "source": job.data.get("source"), "title": sb.get("title"),
         "format": sb.get("format"), "target_s": sb.get("target_duration_s", 120),
         "scenes": rows, "recorded": sum(r["ready"] for r in rows), "total": len(rows),
+        "voice": voice_summary(pdir, sb),
         "estimate_s": estimate_seconds(sb, rows),
         "steps": {k: {"status": v.get("status"), "wall_s": v.get("wall_s")} for k, v in steps.items()},
         "running": _running() and RUN["job"] == job.id,
@@ -143,9 +145,33 @@ def job_summary(job: jobs.Job) -> dict:
         "technical_preview": preview,
         "qc": {"result": qcd.get("result"), "issues": [i for i in qcd.get("issues", []) if i["level"] != "info"]}
         if qcd else None,
-        "approval": (pub or {}).get("approval"),
+        "approval": (pub or {}).get("approval") if approved(job) else None,
+        "pack_status": (pub or {}).get("status"),
         "deliveries": [{"to": d["to"], "verified": d["verified"], "at": d["at"]} for d in job.data.get("deliveries", [])],
     }
+
+
+def voice_summary(pdir: Path, sb: dict) -> dict:
+    ev = provenance.evaluate(pdir, voice.scene_ids(sb))
+    d = ev["declaration"] or {}
+    return {"publishable": ev["publishable"], "reasons": ev["reasons"], "counts": ev["counts"],
+            "has_test_audio": ev["has_test_audio"],
+            "verified": sum(1 for v in ev["states"].values() if v == "verified"),
+            "declaration": {"name": d.get("name"), "at": d.get("at")} if ev["declaration"] else None,
+            "statement": provenance.DECLARATION_TEXT.format(n=len(sb["scenes"]))}
+
+
+def approved(job: jobs.Job) -> bool:
+    """True only for an approved pack of exactly the current final video."""
+    pub = render_publish(job)
+    fin = (job.data.get("final") or {}).get("sha256")
+    a = (pub or {}).get("approval")
+    if not (a and not pub.get("technical_preview") and fin and (a.get("sha256") or {}).get("video") == fin
+            and job.final_video().exists()):
+        return False
+    sbp, sb = _sb(job)       # the narration must still be the confirmed own-voice narration
+    ev = provenance.evaluate(sbp.parent, voice.scene_ids(sb))
+    return ev["publishable"] and a.get("voice_digest") == ev["digest"]
 
 
 def render_publish(job: jobs.Job) -> dict | None:
@@ -169,13 +195,11 @@ def start_run(job: jobs.Job) -> dict:
     if runtime.job_running():
         raise UIError("Another studio process holds the one-job lock (a render is running). Wait for it to finish.", 409)
     sbp, sb = _sb(job)
-    rows = voice.recording_status(sbp)
-    missing = [r["id"] for r in rows if not r["ready"]]
+    st = provenance.status(sbp.parent, voice.scene_ids(sb))
+    missing = [k for k, v in st.items() if v in ("missing", "unknown", "changed")]
     if missing:
         raise UIError(f"Record every scene first — missing: {', '.join(missing)}")
-    meta = voice.update_meta(sbp)
-    if not meta["publishable"]:
-        raise UIError("The narration is not complete.")
+    meta = voice.update_meta(sbp)     # not publishable -> the video is a watermarked TECHNICAL PREVIEW
     log = job.dir / "logs" / "ui_run.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     # check/images run only if not done yet; build..pack always run again (the narration may have changed)
@@ -187,7 +211,7 @@ def start_run(job: jobs.Job) -> dict:
                                      creationflags=flags),
                job=job.id, started=time.time(), log=log)
     fh.close()
-    return {"started": True}
+    return {"started": True, "preview": not meta["publishable"], "reasons": meta["reasons"]}
 
 
 def progress(job: jobs.Job) -> dict:
@@ -216,7 +240,11 @@ def progress(job: jobs.Job) -> dict:
 def build_zip(job: jobs.Job) -> Path:
     if not job.final_video().exists():
         raise UIError("No final video yet.", 404)
-    z = job.render / f"{job.render_slug()}_publishing_pack.zip"
+    ok = approved(job)
+    tag = "" if ok else PREVIEW_TAG
+    z = job.render / f"{job.render_slug()}_publishing_pack{tag}.zip"
+    for old in job.render.glob(f"{job.render_slug()}_publishing_pack*.zip"):
+        old.unlink()
     tmp = z.with_suffix(".zip.part")
     seen = set()
     with zipfile.ZipFile(tmp, "w") as zf:
@@ -225,7 +253,8 @@ def build_zip(job: jobs.Job) -> Path:
                 continue
             seen.add(f.name)
             comp = zipfile.ZIP_STORED if f.suffix in (".mp4", ".jpg") else zipfile.ZIP_DEFLATED
-            zf.write(f, f.name, compress_type=comp)
+            name = f"{f.stem}{tag}{f.suffix}" if f.suffix == ".mp4" else f.name
+            zf.write(f, name, compress_type=comp)
     os.replace(tmp, z)
     return z
 
@@ -305,12 +334,16 @@ def create_app(port: int = 8765) -> FastAPI:
         raise HTTPException(404)
 
     @app.post("/api/scene/{sid}/audio")
-    async def upload(sid: str, file: UploadFile = File(...)):
+    async def upload(sid: str, file: UploadFile = File(...), source: str = Form("uploaded"),
+                     test: str = Form("0")):
         job = _job()
         if _running():
             raise UIError("Wait until the current production run finishes.", 409)
         sbp, sb = _sb(job)
         _scene(sb, sid)
+        if source not in ("recorded", "uploaded"):
+            raise UIError("source must be 'recorded' or 'uploaded'")
+        is_test = test in ("1", "true", "yes")
         ext = Path(file.filename or "").suffix.lower() or ".webm"
         if ext not in voice.AUDIO_EXT:
             raise UIError(f"Unsupported file type {ext}. Use {', '.join(voice.AUDIO_EXT)}")
@@ -334,13 +367,48 @@ def create_app(port: int = 8765) -> FastAPI:
         dst = raw / f"{sid}{ext}"
         os.replace(tmp, dst)
         try:
-            r = voice.clean_scene(sbp.parent, sid, voice.suggested_seconds(sb)[sid])
+            r = voice.clean_scene(sbp.parent, sid, voice.suggested_seconds(sb)[sid], kind=source, test=is_test)
         except (SystemExit, subprocess.CalledProcessError) as e:
             dst.unlink(missing_ok=True)
             (sbp.parent / "audio" / f"{sid}.wav").unlink(missing_ok=True)
+            provenance.forget(sbp.parent, sid)
             raise UIError(f"Could not read this recording ({e}). Try again or upload a WAV/M4A/MP3 file.")
         _cli(voice.update_meta, sbp)
         return r
+
+    @app.post("/api/scene/{sid}/verify")
+    async def verify(sid: str, request: Request):
+        """YOUR confirmation (after listening) that this take is your own voice.
+        The studio cannot recognise voices."""
+        job = _job()
+        if _running():
+            raise UIError("Wait until the current production run finishes.", 409)
+        sbp, sb = _sb(job)
+        _scene(sb, sid)
+        body = await request.json()
+        st = _cli(provenance.verify, sbp.parent, sid, bool(body.get("verified", True)))
+        _cli(voice.update_meta, sbp)
+        return {"scene": sid, "state": st}
+
+    @app.post("/api/declare")
+    async def declare(request: Request):
+        job = _job()
+        if _running():
+            raise UIError("Wait until the current production run finishes.", 409)
+        sbp, sb = _sb(job)
+        body = await request.json()
+        if body.get("confirm") is not True:
+            raise UIError("Tick the confirmation that all recordings are your own voice.")
+        d = _cli(provenance.declare, sbp.parent, voice.scene_ids(sb), body.get("name", ""))
+        _cli(voice.update_meta, sbp)
+        return {"declaration": {"name": d["name"], "at": d["at"]}}
+
+    @app.get("/guide")
+    def guide():
+        job = _job()
+        sbp, sb = _sb(job)
+        f = voice.sheet(sbp)
+        return FileResponse(f, media_type="text/markdown; charset=utf-8", filename="recording_guide.md")
 
     @app.get("/api/scene/{sid}/audio")
     def clean_audio(sid: str):
@@ -427,6 +495,10 @@ def create_app(port: int = 8765) -> FastAPI:
             raise UIError("Produce the video first.")
         if _running():
             raise UIError("Wait until the production run finishes.", 409)
+        sbp, sb = _sb(job)
+        ev = provenance.evaluate(sbp.parent, voice.scene_ids(sb))
+        if not ev["declaration"]:
+            raise UIError("Confirm first that all recordings are your own voice (step 2).")
         p = _pack(job, approve=name)
         return {"approval": p["approval"]}
 
@@ -436,7 +508,8 @@ def create_app(port: int = 8765) -> FastAPI:
         fv = job.final_video()
         if not fv.exists():
             raise HTTPException(404)
-        return FileResponse(fv, media_type="video/mp4", filename=fv.name)
+        name = fv.name if approved(job) else f"{fv.stem}{PREVIEW_TAG}{fv.suffix}"
+        return FileResponse(fv, media_type="video/mp4", filename=name)
 
     @app.get("/download/pack")
     def dl_pack():
@@ -451,6 +524,9 @@ def create_app(port: int = 8765) -> FastAPI:
         to = (body.get("to") or "").strip()
         if not to:
             raise UIError("Type a folder, e.g. your Downloads or Google Drive folder.")
+        if not approved(job):
+            raise UIError("Only an approved video is copied from here. A preview can be downloaded (its file "
+                          f"name ends in {PREVIEW_TAG}).")
         rec = _cli(jobs.deliver, jobs.Job(job.dir), Path(to))
         return {"to": rec["to"], "verified": rec["verified"], "files": rec["files"]}
 
