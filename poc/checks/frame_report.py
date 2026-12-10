@@ -15,7 +15,7 @@ print(f"   frames where the close-up touches a label: {len(lab)}")
 lf = [f["t"] for f in F for l in f["labs"] if ov(l, f["face"]) > 0]
 print(f"   frames where a label covers the face: {len(lf)}")
 print("== 2. arm movement: every interval in which an arm moves, and the action driving it")
-L = ["lTip","lFan","lThumb","lShock","lPoint","lChin","lWipe","lBrow","browX","wipeX"]; Rk = ["rR","show","toward","rToMouth","lift","tilt"]
+L = ["lTip","lFan","lThumb","lShock","lPoint","lChin","lWipe","lBrow","browX","wipeX","lStop"]; Rk = ["rR","show","toward","rToMouth","lift","tilt"]
 def intervals(keys):
     mv = [any(abs(F[i]["S"][k]-F[i-1]["S"][k]) > 1e-3 for k in keys) for i in range(1, len(F))]
     out, s = [], None
@@ -24,7 +24,9 @@ def intervals(keys):
         if not m and s is not None: out.append((F[s]["t"], F[i]["t"])); s = None
     return out
 acts = T["actions"]
-arm_acts = {"pick","toward","bite","grab","show","drink","brow","wipe","thumb","point","think","fan"}
+arm_acts = {"pick","toward","bite","grab","show","drink","brow","wipe","thumb","point","think","fan","stop"}
+for x in acts:   # generic tweens that drive an arm count as arm actions
+    if x["do"] == "tw" and set(x.get("v", {})) & set(L + ["rR","show","toward","rToMouth","lift","tilt"]): x["do"] = "tw(" + ",".join(x["v"]) + ")"; arm_acts.add(x["do"])
 for side, keys in (("left", L), ("right", Rk)):
     for a, b in intervals(keys):
         prev = [x for x in acts if x["do"] in arm_acts and x["t"] - .6 <= a]
