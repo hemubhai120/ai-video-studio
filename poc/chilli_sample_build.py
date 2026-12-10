@@ -48,7 +48,7 @@ def find_project() -> Path:
     return jobs[-1] if jobs else root / "projects" / "chilli-facts-short"
 
 
-def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
+def plan(c: list[dict], opening: bool = True, ending: bool = True) -> tuple[list[dict], list[tuple[str, float, float]]]:
     """Actions + sound effects (clip times). Cold open without narration, then everything on the recording's
     own timing. Every action records what its time is based on ("src"):
       open    - cold open before the narration (no speech to match; fixed by design)
@@ -69,13 +69,9 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     X = lambda name, t, vol: sfx.append((name, round(t, 3), vol))
     sh = lambda tw, d: (tw[0] + d, tw[1])
     # cold open (before the narration): pick up a red chilli, hold it up to the viewer, bite, chew, swallow, react
-    A(.35, "pick", "open"); A(1.95, "toward", "open", dur=.7)
-    chomp = 3.45
-    chew = [round(chomp + .17 * (k + 1), 3) for k in range(4)]
-    sw = round(chomp + .85, 3)
-    A(chomp, "bite", "open", chew=chew, swallow=sw); X("crunch", chomp, 1.0); X("swallow", sw, .55)
-    A(sw + .05, "burn", "open"); X("fire", sw + .05 - .28, .45)        # whoosh swells to its peak on the burn
-    A(sw + .3, "pant", "open", dur=max(1.0, c[1]["end"] - sw - .6))
+    # (opening=False / ending=False: the same plan used inside the full video, which has its own opening and end)
+    if opening:
+        cold_open(A, X, pant_until=c[1]["end"] - .6)
     # P1 "ఇప్పుడు ఆ చిట్కా." — still burning; the tip is shown as an icon + label, no hand gesture
     A(c[0]["start"] - .1, "tip", dur=1.0); A(w(0, "చిట్కా"), "label:tip")
     # P2 "కారం ఎక్కువైతే నీళ్ళు తాగకండి —" — reaches for the water anyway (water: quick gulps, clear blue glass)
@@ -110,9 +106,22 @@ def plan(c: list[dict]) -> tuple[list[dict], list[tuple[str, float, float]]]:
     A(c[6]["start"] + .6, "bubbleOff")
     A(c[6]["start"], "relax"); A(c[6]["start"], "look", x=.85, y=.65, dur=.35); A(sh(w(6, "ప్రోటీన్లు"), .2), "look", x=0, y=0, dur=.35)
     A(sh(w(6, "ప్రోటీన్లు"), -.3), "unlabel:better"); A(w(6, "ప్రోటీన్లు"), "label:protein"); A(w(6, "శాస్త్రవేత్తలు"), "nod")
-    A(c[6]["end"] - .1, "thumb")
-    A(c[6]["end"] + 1.2, "endcard", "after:thumb")      # short HKstories end card after the thumbs-up has been held
+    if ending:
+        A(c[6]["end"] - .1, "thumb")
+        A(c[6]["end"] + 1.2, "endcard", "after:thumb")      # short HKstories end card after the thumbs-up has been held
     return sorted(act, key=lambda a: a["t"]), sorted(sfx, key=lambda s: s[1])
+
+
+def cold_open(A, X, pant_until: float) -> float:
+    """Pick up a red chilli, hold it up to the viewer, bite, chew, swallow, react. Returns the burn time."""
+    A(.35, "pick", "open"); A(1.95, "toward", "open", dur=.7)
+    chomp = 3.45
+    chew = [round(chomp + .17 * (k + 1), 3) for k in range(4)]
+    sw = round(chomp + .85, 3)
+    A(chomp, "bite", "open", chew=chew, swallow=sw); X("crunch", chomp, 1.0); X("swallow", sw, .55)
+    A(sw + .05, "burn", "open"); X("fire", sw + .05 - .28, .45)        # whoosh swells to its peak on the burn
+    A(sw + .3, "pant", "open", dur=max(1.0, pant_until - sw))
+    return sw + .05
 
 
 def duck_sfx(sfx: list, c: list[dict], under: float = 0.6) -> list:

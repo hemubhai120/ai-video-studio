@@ -4,7 +4,9 @@
   A young man in a kitchen who talks (mouth shapes from Rhubarb Lip Sync, A–H/X) and acts:
   bite a chilli, burn (red face, flames, steam, sweat, watery eyes), drink water / milk, fan his face,
   shake his head, raise a finger, thumbs up. An explanation bubble shows the tongue close-up:
-  capsaicin stays when water washes over it; milk proteins carry it away.
+  capsaicin stays when water washes over it; milk proteins carry it away. Other bubble panels ("panel" action):
+  thermo (heat sensor 37→43°C), mol (capsaicin), medal (Nobel 2021), world (route to Goa), pepper, india (AP, Guntur),
+  curd (curd rice question); an X-ray brain on his head shows the fooled brain.
   Variables: mouth = JSON [[t, "A".."H"|"X"], ...] (absolute clip times), actions = JSON [{"t":s,"do":name, ...args}],
   labels = JSON {name: {text,color}} used by "label:<name>" actions, speech = JSON [[start,end], ...] spoken phrases
   (small speaking nods and brow accents only — arms move only for actions), credit = source line. Arms use 2-bone IK inside the body's transform
@@ -16,7 +18,14 @@
   {"id":"labels","type":"string","label":"labels JSON","default":"{}"},
   {"id":"speech","type":"string","label":"spoken phrases JSON","default":"[]"},
   {"id":"credit","type":"string","label":"source credit","default":""},
-  {"id":"shirt","type":"string","label":"shirt colour","default":"#1f9e8f"}
+  {"id":"shirt","type":"string","label":"shirt colour","default":"#1f9e8f"},
+  {"id":"credits","type":"string","label":"timed source credits JSON [[t,text],...]","default":"[]"},
+  {"id":"geo","type":"string","label":"world map JSON (studio.production.maps world)","default":"{}"},
+  {"id":"geoIN","type":"string","label":"India map JSON (studio.production.maps india)","default":"{}"},
+  {"id":"mapLand","type":"string","label":"world land path d","default":""},
+  {"id":"mapIndiaW","type":"string","label":"India path d (world map coords)","default":""},
+  {"id":"mapIndia","type":"string","label":"India path d (India map coords)","default":""},
+  {"id":"mapAP","type":"string","label":"Andhra Pradesh path d (India map coords)","default":""}
 ]'>
   <head>
     <meta charset="UTF-8" />
@@ -122,6 +131,10 @@
                 <g id="sweat"></g>
                 <path id="tearL" d="M480,640 q-6,22 0,30 q6,-8 0,-30 Z" fill="#8fd6ff" opacity="0"/>
                 <path id="tearR" d="M600,640 q-6,22 0,30 q6,-8 0,-30 Z" fill="#8fd6ff" opacity="0"/>
+                <g id="brainX" opacity="0"><ellipse cx="540" cy="520" rx="98" ry="62" fill="#ff9ec0" stroke="#c2185b" stroke-width="6" opacity=".92"/>
+                  <path d="M470,515 q15,-25 35,-5 q15,-25 35,0 q15,-25 35,0 q15,-22 30,2 M480,545 q20,-18 40,0 q20,-18 40,0 q20,-18 40,0" fill="none" stroke="#c2185b" stroke-width="5" stroke-linecap="round"/>
+                  <g id="brainFire" opacity="0"><path d="M520,500 C505,470 525,450 532,430 C545,455 560,470 548,500 Z" fill="#ff7a1a"/><path d="M560,505 C552,485 565,470 570,456 C580,476 588,490 578,505 Z" fill="#ffd23a"/></g>
+                  <text id="brainQ" x="610" y="480" font-size="64" font-weight="700" fill="#2f80ed" opacity="0">?</text></g>
                 <g id="fire"></g>
                 <g id="steam"></g>
               </g>
@@ -151,6 +164,7 @@
           <circle cx="250" cy="470" r="200" fill="#fff"/>
           <g clip-path="url(#bubbleClip)">
             <rect x="40" y="260" width="420" height="420" fill="#4a1630"/>
+            <g id="gTongue">
             <path d="M40,560 C120,520 380,520 460,560 L460,700 L40,700 Z" fill="#ff8fa3"/>
             <g transform="translate(250 520) scale(1.32) translate(-250 -520)"><g id="gates"></g><g id="sig"></g><g id="mols"></g><g id="drops"></g><g id="prots"></g><g id="rings"></g>
             <path id="carryArrow" d="M200,470 C230,380 300,330 390,300" stroke="#fffdf6" stroke-width="7" stroke-dasharray="16 12" fill="none" opacity="0"/>
@@ -159,11 +173,79 @@
             <text id="tagPro" class="tag" x="250" y="348" text-anchor="middle" font-size="38" font-weight="700" fill="#fffdf6" opacity="0">పాల ప్రోటీన్లు</text>
             <text id="tagCap" class="tag" x="250" y="622" text-anchor="middle" font-size="38" font-weight="700" fill="#8a1022" opacity="0">క్యాప్సైసిన్</text>
             <text id="tagOk" class="tag" x="250" y="622" text-anchor="middle" font-size="34" font-weight="700" fill="#14794a" opacity="0">మంట తగ్గింది ✓</text>
+            </g>
+            <!-- thermometer (horizontal, top of the close-up) -->
+            <g id="gThermo" opacity="0" transform="translate(250 330)">
+              <rect x="-110" y="-18" width="220" height="36" rx="18" fill="#fff" stroke="#2a1a3a" stroke-width="5"/>
+              <rect id="thFill" x="-104" y="-11" width="60" height="22" rx="11" fill="#ff3b30"/>
+              <circle cx="-118" cy="0" r="30" fill="#ff3b30" stroke="#2a1a3a" stroke-width="5"/>
+              <path id="th43" d="M0,-30 L0,30" stroke="#ffd23a" stroke-width="5" stroke-dasharray="7 6"/>
+              <text id="thTxt" class="tag" x="10" y="78" text-anchor="middle" font-size="46" font-weight="700" fill="#fff">37°C</text>
+              <g id="bell" opacity="0" transform="translate(150 -30)"><path d="M-22,10 Q-22,-26 0,-28 Q22,-26 22,10 L28,18 L-28,18 Z" fill="#ffd23a" stroke="#2a1a3a" stroke-width="4"/><circle cy="24" r="7" fill="#2a1a3a"/></g>
+            </g>
+            <!-- capsaicin: chilli -> molecule -->
+            <g id="gMol" opacity="0">
+              <rect x="40" y="260" width="420" height="420" fill="#fff4e0"/>
+              <g id="molChilli" transform="translate(330 500) rotate(-20) scale(2.6)"><path d="M0,0 C-22,-12 -44,-13 -58,-9 L-56,8 C-36,7 -18,9 0,10 Z" fill="#d81f1f"/><path d="M-58,-9 C-74,-6 -88,-2 -98,4 C-84,4 -70,7 -56,8 Z" fill="#d81f1f"/><path d="M0,4 L14,-6" stroke="#2f8a3a" stroke-width="7" stroke-linecap="round"/></g>
+              <g id="molDia" opacity="0" transform="translate(250 455)">
+                <circle r="150" fill="#fffdf6" opacity=".92"/>
+                <polygon points="-70,-40 -35,-60 0,-40 0,0 -35,20 -70,0" fill="none" stroke="#c0392b" stroke-width="9" stroke-linejoin="round"/>
+                <circle cx="-35" cy="-20" r="16" fill="none" stroke="#c0392b" stroke-width="6"/>
+                <path d="M0,0 L28,16 L56,0 L84,16 L112,0" fill="none" stroke="#c0392b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M-70,0 L-96,16 M-70,-40 L-96,-56" stroke="#c0392b" stroke-width="9" stroke-linecap="round"/>
+                <text class="tag" x="0" y="95" text-anchor="middle" font-size="44" font-weight="700" fill="#8a1022">క్యాప్సైసిన్</text>
+              </g>
+            </g>
+            <!-- Nobel medal -->
+            <g id="gMedal" opacity="0">
+              <rect x="40" y="260" width="420" height="420" fill="#2a2140"/>
+              <path d="M200,280 L235,400 L265,400 L300,280 Z" fill="#2f6fd6"/><path d="M215,280 L240,390 L260,390 L285,280 Z" fill="#e6eefc" opacity=".5"/>
+              <g id="medal" transform="translate(250 480)"><circle r="105" fill="#e7b416" stroke="#b8860b" stroke-width="10"/><circle r="80" fill="none" stroke="#fff2b0" stroke-width="4" opacity=".7"/>
+                <text x="0" y="22" text-anchor="middle" font-size="68" font-weight="700" fill="#5a3d00">2021</text></g>
+              <text class="tag" x="250" y="630" text-anchor="middle" font-size="40" font-weight="700" fill="#ffe27a">నోబెల్</text>
+            </g>
+            <!-- world map: America -> Goa -->
+            <g id="gWorld" opacity="0">
+              <rect x="40" y="260" width="420" height="420" fill="#9fd6f2"/>
+              <g id="wMap"><path id="wLand" d="" fill="#f3e3c3" stroke="#c9b28a" stroke-width="5"/><path id="wIndia" d="" fill="#ff9f43" stroke="#c45f00" stroke-width="6"/>
+                <path id="wRoute" d="" fill="none" stroke="#d81f1f" stroke-width="22" stroke-linecap="round" stroke-dasharray="1 1"/></g>
+              <g id="wShip" opacity="0"><circle r="20" fill="#fff" stroke="#d81f1f" stroke-width="5"/><path d="M8,-2 C-2,-8 -10,-7 -14,-5 C-10,0 -2,3 8,3 Z" fill="#d81f1f"/></g>
+              <g id="wAm" opacity="0"><circle r="11" fill="#d81f1f" stroke="#fff" stroke-width="4"/><text class="tag" x="0" y="-20" text-anchor="middle" font-size="32" font-weight="700" fill="#5a1410">అమెరికా</text></g>
+              <g id="wGoa" opacity="0"><circle r="11" fill="#1f8a5b" stroke="#fff" stroke-width="4"/><text class="tag" x="-6" y="40" text-anchor="middle" font-size="32" font-weight="700" fill="#0f4f33">గోవా</text></g>
+              <text id="wQ" class="tag" opacity="0" x="0" y="0" text-anchor="middle" font-size="70" font-weight="700" fill="#d81f1f">?</text>
+            </g>
+            <!-- pepper (before) vs chilli (after) -->
+            <g id="gPepper" opacity="0">
+              <rect x="40" y="260" width="420" height="420" fill="#fff4e0"/>
+              <g id="pepL" transform="translate(160 450)"><circle cx="-26" cy="10" r="20" fill="#2b2420"/><circle cx="14" cy="14" r="20" fill="#3a302a"/><circle cx="-6" cy="-20" r="20" fill="#2b2420"/><circle cx="30" cy="-18" r="17" fill="#3a302a"/><circle cx="-40" cy="-22" r="16" fill="#3a302a"/>
+                <text class="tag" x="0" y="90" text-anchor="middle" font-size="36" font-weight="700" fill="#3a2a1a">మిరియాలు</text><text class="tag" x="0" y="132" text-anchor="middle" font-size="30" font-weight="700" fill="#8a6a3a">ముందు</text></g>
+              <path id="pepArrow" d="M222,440 L270,440 M256,426 L272,440 L256,454" stroke="#c0392b" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
+              <g id="pepR" opacity="0" transform="translate(345 450)"><g transform="rotate(-35) scale(1.3) translate(45 0)"><path d="M0,0 C-22,-12 -44,-13 -58,-9 L-56,8 C-36,7 -18,9 0,10 Z" fill="#d81f1f"/><path d="M-58,-9 C-74,-6 -88,-2 -98,4 C-84,4 -70,7 -56,8 Z" fill="#d81f1f"/><path d="M0,4 L14,-6" stroke="#2f8a3a" stroke-width="7" stroke-linecap="round"/></g>
+                <text class="tag" x="0" y="90" text-anchor="middle" font-size="36" font-weight="700" fill="#8a1022">మిర్చి</text><text class="tag" x="0" y="132" text-anchor="middle" font-size="30" font-weight="700" fill="#8a6a3a">తర్వాత</text></g>
+            </g>
+            <!-- India: Andhra Pradesh, Guntur -->
+            <g id="gIndia" opacity="0">
+              <rect x="40" y="260" width="420" height="420" fill="#9fd6f2"/>
+              <g id="iMap"><path id="iIndia" d="" fill="#f3e3c3" stroke="#c9b28a" stroke-width="4"/><path id="iAP" d="" fill="#ff9f43" stroke="#c45f00" stroke-width="5" opacity="0"/>
+                <g id="iPin" opacity="0"><path d="M0,0 C-10,-16 -22,-26 -22,-40 A22,22 0 1 1 22,-40 C22,-26 10,-16 0,0 Z" fill="#d81f1f" stroke="#fff" stroke-width="4"/><circle cy="-40" r="8" fill="#fff"/></g></g>
+              <text id="iAPtx" class="tag" opacity="0" x="250" y="620" text-anchor="middle" font-size="36" font-weight="700" fill="#7a3a00">ఆంధ్రప్రదేశ్</text>
+              <text id="iGtx" class="tag" opacity="0" x="250" y="620" text-anchor="middle" font-size="40" font-weight="700" fill="#8a1022">గుంటూరు</text>
+            </g>
+            <!-- curd rice question -->
+            <g id="gCurd" opacity="0">
+              <rect x="40" y="260" width="420" height="420" fill="#fff4e0"/>
+              <g transform="translate(240 500)"><path d="M-120,-10 Q0,130 120,-10 Z" fill="#e9eef2" stroke="#9aa7b2" stroke-width="6"/><ellipse cx="0" cy="-12" rx="122" ry="28" fill="#fffdf6" stroke="#9aa7b2" stroke-width="6"/>
+                <ellipse cx="-40" cy="-20" rx="9" ry="5" fill="#f1ead8"/><ellipse cx="10" cy="-10" rx="9" ry="5" fill="#f1ead8"/><ellipse cx="50" cy="-22" rx="9" ry="5" fill="#f1ead8"/><ellipse cx="-10" cy="-28" rx="9" ry="5" fill="#f1ead8"/>
+                <path d="M-30,-26 C-20,-60 20,-60 30,-26" fill="none" stroke="#2f8a3a" stroke-width="6"/></g>
+              <text id="cQ" class="tag" x="350" y="380" text-anchor="middle" font-size="96" font-weight="700" fill="#d81f1f">?</text>
+              <g id="cCom" opacity="0" transform="translate(150 360)"><path d="M-60,-40 H60 A16,16 0 0 1 76,-24 V20 A16,16 0 0 1 60,36 H-10 L-34,58 L-30,36 H-60 A16,16 0 0 1 -76,20 V-24 A16,16 0 0 1 -60,-40 Z" fill="#2f80ed"/>
+                <circle cx="-28" cy="-2" r="8" fill="#fff"/><circle cx="0" cy="-2" r="8" fill="#fff"/><circle cx="28" cy="-2" r="8" fill="#fff"/></g>
+            </g>
           </g>
           <circle cx="250" cy="470" r="190" fill="none" stroke="#2a1a3a" stroke-width="10"/>
           <path id="bubHandle" d="M395,610 L455,665" stroke="#2a1a3a" stroke-width="10" stroke-linecap="round"/>
           <rect x="115" y="648" width="270" height="60" rx="30" fill="#2a1a3a"/>
-          <text class="tag" x="250" y="690" text-anchor="middle" font-size="36" font-weight="700" fill="#fff">నాలుక · క్లోజప్</text>
+          <text id="bubTag" class="tag" x="250" y="690" text-anchor="middle" font-size="36" font-weight="700" fill="#fff">నాలుక · క్లోజప్</text>
         </g>
         <g id="bulb" opacity="0" transform="translate(330 560)">
           <circle r="46" fill="#ffd166"/><rect x="-22" y="40" width="44" height="26" rx="6" fill="#9aa"/>
@@ -187,6 +269,11 @@
       const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
       const J = (s, d) => { try { return JSON.parse(s || d); } catch (e) { return JSON.parse(d); } };
       const MOUTH = J(v.mouth, "[]"), ACT = J(v.actions, "[]"), LABELS = J(v.labels, "{}"), SPEECH = J(v.speech, "[]");
+      const CREDITS = J(v.credits, "[]"), GEO = J(v.geo, "{}"), GIN = J(v.geoIN, "{}");
+      const TAGS = ["నాలుక · క్లోజప్", "మిరపకాయ లోపల", "నోబెల్ 2021", "ప్రపంచ పటం", "ఘాటు కోసం", "భారత పటం", "మీ ఇంట్లో?", "వేడి సెన్సార్"];
+      if (v.mapLand) $("#wLand").setAttribute("d", v.mapLand); if (v.mapIndiaW) $("#wIndia").setAttribute("d", v.mapIndiaW);
+      if (v.mapIndia) $("#iIndia").setAttribute("d", v.mapIndia); if (v.mapAP) $("#iAP").setAttribute("d", v.mapAP);
+      let RTLEN = 0; if (GEO.route) { $("#wRoute").setAttribute("d", "M" + GEO.route.map((q) => q.join(",")).join(" L")); RTLEN = $("#wRoute").getTotalLength(); }
       const SHIRT = v.shirt || "#1f9e8f";
       $("#torso").setAttribute("fill", SHIRT);
       if (v.credit) $("#credit").textContent = v.credit;
@@ -239,12 +326,15 @@
       // ---- poses (local = body space; W = world/kitchen space) ----
       const P = { plateW: [770, 1070], water: [830, 1050], milk: [925, 1050], restR: [690, 1110], restL: [392, 1110],
                   tipL: [372, 690], fanL: [430, 650], thumbL: [380, 780], shockL: [452, 700], pointL: [318, 640], chinL: [512, 800],
-                  showR: [700, 860], towardR: [800, 870], browL: [455, 585] };
+                  showR: [700, 860], towardR: [800, 870], browL: [455, 585], stopL: [440, 700] };
       const GRIP = [40, 10];           // where the hand holds a glass (glass coordinates)
       const S = { t: 0, rR: 0, rToMouth: 0, rX: 0, holdChilli: 0, bitten: 0, holdW: 0, holdM: 0, lift: 0, show: 0, tilt: 0, lvlW: 1, lvlM: 1,
                   lTip: 0, lFan: 0, lThumb: 0, lShock: 0, lPoint: 0, lChin: 0, lWipe: 0, wipeX: 0, burn: 0, fire: 0, steam: 0, sweat: 0, tears: 0,
                   calm: 0, shake: 0, no: 0, nod: 0, jump: 0, shock: 0, override: 0, ovShape: 0, cheek: 0, gulp: 0, back: 0, must: 0, crumb: 0,
-                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1, bind: 0, relax: 0, toward: 0, fx: 560, fy: 700, bz: 0, lBrow: 0, browX: 0, pant: 0, grin: 0, pan: 0, sav: 0, open: 0, jaw: 1, sw: 0, end: 0, arc: 1 };
+                  bub: 0, wash: 0, carry: 0, bulb: 0, cam: 0, happy: 0, lx: 0, ly: 0, lean: 0, think: 0, credit: 0, talk: 1, bind: 0, relax: 0, toward: 0, fx: 560, fy: 700, bz: 0, lBrow: 0, browX: 0, pant: 0, grin: 0, pan: 0, sav: 0, open: 0, jaw: 1, sw: 0, end: 0, arc: 1,
+                  g_tongue: 1, g_thermo: 0, g_mol: 0, g_medal: 0, g_world: 0, g_pepper: 0, g_india: 0, g_curd: 0, tagN: 0,
+                  molOn: 1, temp: 37, bell: 0, molPop: 0, route: 0, wAm: 0, wGoa: 0, wQ: 0, pep: 0, apOn: 0, apZoom: 0, pin: 0, com: 0,
+                  brain: 0, brainHot: 0, brainQ: 0, lStop: 0, okOn: 1 };
       const OV = ["X", "D", "F", "E", "smile", "A", "B", "chew"];
       const shapes = {}; document.querySelectorAll(".ms").forEach((m) => shapes[m.dataset.s] = m);
       function lip(t) { let s = "X"; for (let i = 0; i < MOUTH.length && MOUTH[i][0] <= t; i++) s = MOUTH[i][1]; return s; }
@@ -311,12 +401,12 @@
         drops.forEach((d) => { const kk = (t * .6 + d.i * .21) % 1; d.p.setAttribute("transform", `translate(${d.x} ${(d.y + kk * 90).toFixed(1)})`);
           d.p.setAttribute("opacity", (S.sweat * (1 - S.calm * .8) * (1 - kk * .6)).toFixed(2)); });
         // ---- left arm: rest, poses only for actions ----
-        const busyL = clamp(Math.max(S.lTip, S.lFan, S.lThumb, S.lShock, S.lPoint, S.lChin, S.lWipe, S.lBrow));
+        const busyL = clamp(Math.max(S.lTip, S.lFan, S.lThumb, S.lShock, S.lPoint, S.lChin, S.lWipe, S.lBrow, S.lStop));
         let lt = [...P.restL];                                    // still unless an action needs the arm
         lt = L2p(lt, P.shockL, S.lShock); lt = L2p(lt, P.tipL, S.lTip);
         lt = L2p(lt, [P.fanL[0] + Math.sin(t * 16) * 45, P.fanL[1]], S.lFan);
         lt = L2p(lt, P.pointL, S.lPoint); lt = L2p(lt, P.chinL, S.lChin);
-        lt = L2p(lt, [470 + 150 * S.wipeX, 730], S.lWipe); lt = L2p(lt, [455 + 170 * S.browX, 575], S.lBrow); lt = L2p(lt, P.thumbL, S.lThumb);
+        lt = L2p(lt, [470 + 150 * S.wipeX, 730], S.lWipe); lt = L2p(lt, [455 + 170 * S.browX, 575], S.lBrow); lt = L2p(lt, P.thumbL, S.lThumb); lt = L2p(lt, P.stopL, S.lStop);
         const hl = solve(AL, lt[0], lt[1]);
         AL.hand.setAttribute("cx", hl[0].toFixed(1)); AL.hand.setAttribute("cy", hl[1].toFixed(1));
         const thumbUp = S.lThumb > .3 && S.lTip <= .3 && S.lPoint <= .5;
@@ -327,6 +417,9 @@
         AL.fin.setAttribute("d", thumbUp ? `M${(fx0 - 12).toFixed(1)},${(fy0 - 18).toFixed(1)} l-3,-34`
                                  : fin ? `M${fx0.toFixed(1)},${(fy0 - 8).toFixed(1)} l${fin[0]},${fin[1]}` : "");
         AL.kn.setAttribute("d", thumbUp ? [-10, 2, 14].map(dy => `M${(fx0 + 2).toFixed(1)},${(fy0 + dy).toFixed(1)} q14,-2 24,4`).join(" ") : "");
+        if (S.lStop > .5 && !thumbUp) {   // open palm towards the viewer: "stop!"
+          AL.fin.setAttribute("stroke-width", 14);
+          AL.fin.setAttribute("d", [[-22, -6], [-8, -2], [6, -2], [20, -6]].map(([dx, k]) => `M${(fx0 + dx).toFixed(1)},${(fy0 - 14).toFixed(1)} l${k},-34`).join(" ") + ` M${(fx0 + 26).toFixed(1)},${(fy0 + 6).toFixed(1)} l22,-14`); }
         // ---- right arm: chilli / glasses ----
         const holdG = S.holdW > .5 ? "water" : S.holdM > .5 ? "milk" : null;
         const gAng = holdG ? -(22 * S.rToMouth + 58 * S.tilt) : 0;
@@ -382,7 +475,7 @@
           sigs[i].setAttribute("opacity", ((1 - S.carry) * (.5 + .5 * Math.sin(t * 9 - i * 1.7)) * S.bub).toFixed(2)); });
         mols.forEach((m, i) => { const kk = clamp(S.carry * 1.4 - i * .2);
           m.setAttribute("transform", `translate(${(GX[i] + kk * 160).toFixed(1)} ${(515 - kk * 220 + Math.sin(t * 9 + i) * 4 * S.wash).toFixed(1)}) rotate(${(t * 40 * S.wash + kk * 120).toFixed(1)})`);
-          m.setAttribute("opacity", (1 - Math.max(0, kk - .8) * 5).toFixed(2));
+          m.setAttribute("opacity", ((1 - Math.max(0, kk - .8) * 5) * S.molOn).toFixed(2));
           const p = pr[i], kb = clamp(S.bind * 1.6 - i * .3), ease = kb * kb * (3 - 2 * kb);
           p.setAttribute("opacity", clamp(S.bind * 4 - i * .6).toFixed(2));
           const px = lerp(GX[i] - 60 + i * 30, GX[i] + 4, ease) + kk * 160, py = lerp(300, 494, ease) - kk * 220;   // swims in, latches on
@@ -395,14 +488,49 @@
         const bo = S.bub;
         $("#tagWat").setAttribute("opacity", (S.wash * bo).toFixed(2));
         $("#tagPro").setAttribute("opacity", (clamp(S.bind * 3) * (1 - clamp(S.carry * 2)) * bo).toFixed(2));
-        $("#tagCap").setAttribute("opacity", ((1 - clamp(S.carry * 2)) * bo).toFixed(2));
-        $("#tagOk").setAttribute("opacity", (clamp(S.carry * 2 - 1) * bo).toFixed(2));
+        $("#tagCap").setAttribute("opacity", ((1 - clamp(S.carry * 2)) * bo * S.molOn).toFixed(2));
+        $("#tagOk").setAttribute("opacity", (clamp(S.carry * 2 - 1) * bo * S.okOn).toFixed(2));
         wd.forEach((c, i) => { const kk = (t * 1.1 + i / 12) % 1;
           c.setAttribute("cx", (90 + (i * 37) % 320 + kk * 60).toFixed(1)); c.setAttribute("cy", (300 + kk * 260 - (kk > .8 ? (kk - .8) * 300 : 0)).toFixed(1));
           c.setAttribute("opacity", (S.wash * .9 * (kk < .85 ? 1 : (1 - kk) * 6)).toFixed(2)); });
         $("#bulb").setAttribute("opacity", S.bulb.toFixed(2));
         $("#bulb").setAttribute("transform", `translate(330 ${(560 - 8 * Math.sin(t * 5)).toFixed(1)}) scale(${(.5 + .5 * S.bulb).toFixed(3)})`);
         $("#credit").style.opacity = S.credit.toFixed(2);
+        { let ct = ""; CREDITS.forEach(([ts, tx]) => { if (ts <= t) ct = tx; }); if (CREDITS.length && $("#credit").textContent !== ct) $("#credit").textContent = ct; }
+        // ---- bubble panels ----
+        const PANELS = { g_tongue: "#gTongue", g_thermo: "#gThermo", g_mol: "#gMol", g_medal: "#gMedal", g_world: "#gWorld", g_pepper: "#gPepper", g_india: "#gIndia", g_curd: "#gCurd" };
+        Object.entries(PANELS).forEach(([k, sel]) => $(sel).setAttribute("opacity", S[k].toFixed(2)));
+        { const tg = TAGS[Math.round(S.tagN)] || TAGS[0]; if ($("#bubTag").textContent !== tg) $("#bubTag").textContent = tg; }
+        { const f = clamp((S.temp - 30) / 20); $("#thFill").setAttribute("width", (20 + 188 * f).toFixed(1));
+          $("#thTxt").textContent = Math.round(S.temp) + "°C"; $("#thTxt").setAttribute("fill", S.temp >= 42.5 ? "#ffd23a" : "#fff");
+          $("#th43").setAttribute("transform", `translate(${(-104 + 188 * .65 + 10).toFixed(1)} 0)`);
+          $("#bell").setAttribute("opacity", S.bell.toFixed(2)); $("#bell").setAttribute("transform", `translate(150 -30) rotate(${(Math.sin(t * 30) * 18 * S.bell).toFixed(1)})`); }
+        $("#molDia").setAttribute("opacity", S.molPop.toFixed(2)); $("#molDia").setAttribute("transform", `translate(250 455) scale(${(.6 + .4 * S.molPop).toFixed(3)})`);
+        $("#molChilli").setAttribute("opacity", (1 - .75 * S.molPop).toFixed(2));
+        $("#medal").setAttribute("transform", `translate(250 480) scale(${(1 + .03 * Math.sin(t * 3)).toFixed(3)})`);
+        if (GEO.width) {   // world map: region America -> India fitted into the close-up
+          const sc = .15, cx0 = 1900, cy0 = 1200, mp = (q) => [250 + (q[0] - cx0) * sc, 470 + (q[1] - cy0) * sc];
+          $("#wMap").setAttribute("transform", `translate(${250 - cx0 * sc} ${470 - cy0 * sc}) scale(${sc})`);
+          const RT = GEO.route || [], n = RT.length;
+          if (n > 1) { const L = RTLEN; $("#wRoute").setAttribute("stroke-dasharray", `${(L * S.route).toFixed(1)} ${L.toFixed(1)}`);
+            const q = RT[Math.min(n - 1, Math.floor(S.route * (n - 1)))]; const pq = mp(q);
+            $("#wShip").setAttribute("transform", `translate(${pq[0].toFixed(1)} ${pq[1].toFixed(1)})`); $("#wShip").setAttribute("opacity", (S.route > .01 ? 1 : 0) * S.g_world);
+            const a = mp(GEO.places.Recife), g = mp(GEO.places.Goa);
+            $("#wAm").setAttribute("transform", `translate(${a[0].toFixed(1)} ${a[1].toFixed(1)})`); $("#wAm").setAttribute("opacity", S.wAm.toFixed(2));
+            $("#wGoa").setAttribute("transform", `translate(${g[0].toFixed(1)} ${g[1].toFixed(1)})`); $("#wGoa").setAttribute("opacity", S.wGoa.toFixed(2));
+            $("#wQ").setAttribute("x", (g[0] - 10).toFixed(1)); $("#wQ").setAttribute("y", (g[1] - 40).toFixed(1)); $("#wQ").setAttribute("opacity", S.wQ.toFixed(2)); } }
+        $("#pepArrow").setAttribute("opacity", S.pep.toFixed(2)); $("#pepR").setAttribute("opacity", S.pep.toFixed(2));
+        $("#pepR").setAttribute("transform", `translate(345 450) scale(${(.6 + .4 * S.pep).toFixed(3)})`);
+        if (GIN.width) {   // India map, zooming to Guntur
+          const base = .2, z = 1 + 1.6 * S.apZoom, G = GIN.places.Guntur, c0 = [800 + (G[0] - 800) * S.apZoom, 887 + (G[1] - 887) * S.apZoom];
+          $("#iMap").setAttribute("transform", `translate(250 470) scale(${(base * z).toFixed(4)}) translate(${(-c0[0]).toFixed(1)} ${(-c0[1]).toFixed(1)})`);
+          $("#iAP").setAttribute("opacity", (S.apOn * (.75 + .25 * Math.sin(t * 5))).toFixed(2));
+          $("#iPin").setAttribute("transform", `translate(${G[0]} ${(G[1] - 60 * (1 - S.pin)).toFixed(1)}) scale(${(1 / (base * z) * .9).toFixed(3)})`); $("#iPin").setAttribute("opacity", S.pin.toFixed(2));
+          $("#iAPtx").setAttribute("opacity", (S.apOn * (1 - S.pin)).toFixed(2)); $("#iGtx").setAttribute("opacity", S.pin.toFixed(2)); }
+        $("#cCom").setAttribute("opacity", S.com.toFixed(2)); $("#cCom").setAttribute("transform", `translate(150 360) scale(${(.5 + .5 * S.com).toFixed(3)})`);
+        $("#cQ").setAttribute("transform", `translate(350 380) scale(${(1 + .08 * Math.sin(t * 4)).toFixed(3)}) translate(-350 -380)`);
+        $("#brainX").setAttribute("opacity", (S.brain * (.85 + .15 * Math.sin(t * 6))).toFixed(2));
+        $("#brainFire").setAttribute("opacity", S.brainHot.toFixed(2)); $("#brainQ").setAttribute("opacity", S.brainQ.toFixed(2));
       }
 
       // ---- actions -> timeline (times and gulp/chew moments come from the narration analysis) ----
@@ -488,6 +616,14 @@
         zoomBubble: (t, a) => tl.to(S, { bz: 1, duration: .6, ease: "power2.inOut" }, t).to(S, { bz: 0, duration: .6, ease: "power2.inOut" }, t + (a.dur || 2)),
         credit: (t) => tl.to(S, { credit: 1, duration: .4 }, t),
         endcard: (t) => tl.to(S, { end: 1, duration: .5, ease: "power2.out" }, t),
+        // switch the close-up to one or more panels (cross-fade), with its caption
+        panel: (t, a) => { const on = a.show || []; ["g_tongue", "g_thermo", "g_mol", "g_medal", "g_world", "g_pepper", "g_india", "g_curd"].forEach((k) =>
+            tl.to(S, { [k]: on.includes(k) ? 1 : 0, duration: .35, ease: "power1.inOut" }, t)); if (a.tag !== undefined) tl.set(S, { tagN: a.tag }, t + .17); },
+        set: (t, a) => tl.set(S, a.v || {}, t),
+        tw: (t, a) => tl.to(S, { ...(a.v || {}), duration: a.dur || .4, ease: a.ease || "power2.inOut" }, t),
+        stop: (t, a) => tl.to(S, { lStop: 1, duration: .3, ease: "power2.out" }, t).to(S, { lStop: 0, duration: .35, ease: "power2.inOut" }, t + (a.dur || 1.2)),
+        reheat: (t) => tl.to(S, { calm: 0, burn: 1, fire: 1, steam: 1, tears: 1, sweat: 1, shock: .6, duration: .4, ease: "power2.out" }, t)
+                         .to(S, { shake: 1, duration: .1 }, t).to(S, { shake: 0, shock: 0, duration: .3 }, t + .5),
       };
       ACT.forEach((a) => { const [k, arg] = a.do.split(":");
         if (k === "label") pop(arg, a.t); else if (k === "unlabel") hide(arg, a.t); else if (A[k]) A[k](a.t, a); });
