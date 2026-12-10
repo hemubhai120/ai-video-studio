@@ -442,3 +442,30 @@ def test_recording_guide_lists_every_line_format_and_advice(client, job):
                  "15–20 cm", "clipping", "Voice and pronunciation", "same way every time", "verified",
                  "cannot recognise voices", "TEST", "raw/s01.wav", "raw/s02.wav", "**మూడు గుండెలు**"):
         assert text in g, text
+
+
+def test_command_line_deliver_refuses_unapproved_mode_b_video(client, job, tmp_path):
+    record_all(client, tmp_path, test=True)
+    fake_render(job)
+    from studio.publishing import pack
+    pack.build(job.entry())
+    j = jobs.current_job()
+    assert jobs.publish_approved(j) is False
+    with pytest.raises(SystemExit, match="NOT approved"):
+        jobs.deliver(j, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+    rec = jobs.deliver(j, tmp_path / "out", preview=True)          # explicit preview copy, clearly named
+    assert rec["preview"] and rec["verified"]
+    assert (tmp_path / "out" / "mini-short_PREVIEW-NOT-FOR-UPLOAD.mp4").exists()
+    assert not (tmp_path / "out" / "mini-short.mp4").exists()
+    assert (tmp_path / "out" / "NOT_FOR_UPLOAD.txt").exists()
+
+
+def test_command_line_deliver_of_approved_video_keeps_its_name(client, job, tmp_path):
+    record_all(client, tmp_path)
+    fake_render(job)
+    assert client.post("/api/approve", json={"name": "Tester", "watched": True}, headers=H).status_code == 200
+    j = jobs.current_job()
+    assert jobs.publish_approved(j) is True
+    rec = jobs.deliver(j, tmp_path / "out")
+    assert not rec["preview"] and (tmp_path / "out" / "mini-short.mp4").exists()

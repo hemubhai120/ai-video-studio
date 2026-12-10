@@ -42,7 +42,7 @@ PUBLISH_FIELDS = {"title": str, "description": str, "tags": list, "hashtags": li
                   "instagram_caption": str, "instagram_hashtags": list, "thumbnail_text": str,
                   "primary_keyword": str}
 RUN: dict = {"proc": None, "job": None, "started": None, "log": None}
-PREVIEW_TAG = "_PREVIEW-NOT-FOR-UPLOAD"
+PREVIEW_TAG = jobs.PREVIEW_TAG
 
 
 class UIError(Exception):
@@ -162,16 +162,9 @@ def voice_summary(pdir: Path, sb: dict) -> dict:
 
 
 def approved(job: jobs.Job) -> bool:
-    """True only for an approved pack of exactly the current final video."""
-    pub = render_publish(job)
-    fin = (job.data.get("final") or {}).get("sha256")
-    a = (pub or {}).get("approval")
-    if not (a and not pub.get("technical_preview") and fin and (a.get("sha256") or {}).get("video") == fin
-            and job.final_video().exists()):
-        return False
-    sbp, sb = _sb(job)       # the narration must still be the confirmed own-voice narration
-    ev = provenance.evaluate(sbp.parent, voice.scene_ids(sb))
-    return ev["publishable"] and a.get("voice_digest") == ev["digest"]
+    """True only for an approved pack of exactly the current final video with the confirmed
+    own-voice narration (same rule as the command-line deliver: jobs.publish_approved)."""
+    return bool(jobs.publish_approved(job))
 
 
 def render_publish(job: jobs.Job) -> dict | None:

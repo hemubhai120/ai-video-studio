@@ -18,7 +18,8 @@ Browser studio (M1, this computer only — http://127.0.0.1:8765):
 One video at a time (jobs in <data root>/jobs/active, see studio/jobs.py):
   python3 -m studio job new <slug> [--from FOLDER] [--mode modeb|phase1|raw] [--input FILE ...]
   python3 -m studio job status | run | resume [--from STEP] | park | unpark <id>
-  python3 -m studio deliver --to <folder> [--video-only]   copy + SHA-256 verify (Downloads, USB, Drive folder)
+  python3 -m studio deliver --to <folder> [--video-only] [--preview]   copy + SHA-256 verify (Mode B: approved only;
+                                                   --preview copies a preview named …_PREVIEW-NOT-FOR-UPLOAD.mp4)
   python3 -m studio confirm [--yes]                you have the video: allows deleting the job
   python3 -m studio clean   --job [--yes]          delete the confirmed job (dry run by default), keep a report
   python3 -m studio clean   --work [--yes]         delete intermediates/clips/cards of the active job

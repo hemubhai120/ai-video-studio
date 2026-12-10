@@ -336,11 +336,41 @@ def run(job: Job, from_step: str | None = None) -> Job:
 
 
 # ----------------------------------------------------------------------------- delivery
-def deliver(job: Job, to_dir: Path, all_files: bool = True) -> dict:
+PREVIEW_TAG = "_PREVIEW-NOT-FOR-UPLOAD"
+
+
+def publish_approved(job: Job) -> bool | None:
+    """Mode B: True only if the publishing pack approves exactly this final video AND the
+    narration is still the speaker-confirmed own-voice narration (studio.production.provenance).
+    None for other modes (no publishing pack / narration record)."""
+    if job.data.get("mode") != "modeb":
+        return None
+    pk = job.render / "publish" / "publish_pack.json"
+    pack = json.loads(pk.read_text(encoding="utf-8")) if pk.exists() else {}
+    a = pack.get("approval") or {}
+    fin = (job.data.get("final") or {}).get("sha256")
+    if pack.get("technical_preview", True) or not a or not fin or (a.get("sha256") or {}).get("video") != fin:
+        return False
+    from studio.production import provenance
+    sbp = job.entry()
+    sb = json.loads(sbp.read_text(encoding="utf-8"))
+    ev = provenance.evaluate(sbp.parent, [x["id"] for x in sb.get("scenes", [])])
+    return bool(ev["publishable"] and a.get("voice_digest") == ev["digest"])
+
+
+def deliver(job: Job, to_dir: Path, all_files: bool = True, preview: bool = False) -> dict:
     """Copy the deliverables to to_dir (Downloads, USB, Google Drive for desktop folder, ...)
-    and verify the copied video byte-for-byte by SHA-256. Never overwrites a different file."""
+    and verify the copied video byte-for-byte by SHA-256. Never overwrites a different file.
+    Mode B: a video that is not approved (preview, test/unverified narration, approval pending)
+    is refused, unless preview=True — then the copied MP4 is named <slug>_PREVIEW-NOT-FOR-UPLOAD.mp4."""
     if job.state not in ("rendered", "delivered"):
         raise SystemExit(f"[deliver] job is '{job.state}', not rendered")
+    ok = publish_approved(job)
+    if ok is False and not preview:
+        raise SystemExit("[deliver] this video is NOT approved for publishing (preview, test/unverified narration "
+                         "or approval pending). Approve it first (studio pack <storyboard> --approve NAME), or copy it "
+                         f"as a preview with --preview (the MP4 is then named …{PREVIEW_TAG}.mp4).")
+    tag = PREVIEW_TAG if ok is False else ""
     fin = job.data.get("final") or {}
     fv = job.final_video()
     if not fv.exists() or sha256(fv) != fin.get("sha256"):
@@ -351,7 +381,7 @@ def deliver(job: Job, to_dir: Path, all_files: bool = True) -> dict:
         raise SystemExit("[deliver] deliver to a folder outside the job (it is deleted after confirmation)")
     copied = []
     for f in (job.final_files() if all_files else [fv]):
-        dst = to_dir / f.name
+        dst = to_dir / (f"{f.stem}{tag}{f.suffix}" if f.suffix == ".mp4" else f.name)
         if dst.exists():
             if sha256(dst) == sha256(f):
                 copied.append(dst)
@@ -368,7 +398,7 @@ def deliver(job: Job, to_dir: Path, all_files: bool = True) -> dict:
     got = sha256(video_copy)
     rec = {"at": _now(), "method": "folder", "to": str(to_dir), "path": str(video_copy), "sha256": got,
            "bytes": video_copy.stat().st_size, "verified": got == fin["sha256"],
-           "files": [str(c) for c in copied]}
+           "files": [str(c) for c in copied], "preview": bool(tag)}
     job.data.setdefault("deliveries", []).append(rec)
     job.save()
     if not rec["verified"]:
@@ -376,11 +406,8 @@ def deliver(job: Job, to_dir: Path, all_files: bool = True) -> dict:
                          "Nothing will be deleted. Check the target drive and deliver again.")
     job.set_state("delivered", str(to_dir))
     print(f"[deliver] copied {len(copied)} file(s) to {to_dir}; video SHA-256 verified ({got[:16]}…)")
-    pk = job.render / "publish" / "publish_pack.json"
-    pack = json.loads(pk.read_text(encoding="utf-8")) if pk.exists() else {}
-    if pack.get("technical_preview", True) or not pack.get("approval"):
-        print("[deliver] WARNING: this video is NOT approved for publishing (preview, test/unverified narration or "
-              "approval pending). Do not upload it. See publish/NOT_FOR_UPLOAD.txt or checklist.md.")
+    if tag:
+        print(f"[deliver] PREVIEW copy — NOT FOR UPLOAD (named …{PREVIEW_TAG}.mp4; see NOT_FOR_UPLOAD.txt)")
     if "google drive" in str(to_dir).lower() or "my drive" in str(to_dir).lower():
         print("[deliver] Google Drive for desktop: the copy on this PC is verified, but the upload to the cloud "
               "is done by the Drive app. Check it on drive.google.com before `python -m studio confirm`.")
@@ -786,9 +813,10 @@ def main_clean(rest: list[str]) -> bool:
 def main_deliver(rest: list[str]) -> None:
     to = _opt(rest, "--to")
     if not to:
-        raise SystemExit("usage: python -m studio deliver --to <folder> [--id JOB] [--video-only]\n"
+        raise SystemExit("usage: python -m studio deliver --to <folder> [--id JOB] [--video-only] [--preview]\n"
                          "  e.g. --to \"%USERPROFILE%\\Downloads\"  or the Google Drive for desktop folder")
-    deliver(current_job(_opt(rest, "--id")), Path(to), all_files="--video-only" not in rest)
+    deliver(current_job(_opt(rest, "--id")), Path(to), all_files="--video-only" not in rest,
+            preview="--preview" in rest)
 
 
 def main_confirm(rest: list[str]) -> None:

@@ -71,7 +71,8 @@ Rules (enforced in compile, QC, pack, approval and the UI — not only in the br
    replaced — produce it again.
 4. Until a video is approved: downloads are named `…_PREVIEW-NOT-FOR-UPLOAD.mp4/.zip`, the MP4
    inside the zip carries the same suffix, and *Copy & verify* (deliver) is disabled. The
-   command-line `deliver` prints a NOT APPROVED warning.
+   command-line `deliver` refuses an unapproved Mode B video; `--preview` copies it as
+   `<slug>_PREVIEW-NOT-FOR-UPLOAD.mp4` (with `NOT_FOR_UPLOAD.txt`).
 5. On the command line: `python -m studio voice <storyboard> status`, and
    `python -m studio voice <storyboard> confirm --name "NAME"` (asks per line, then the statement).
 
