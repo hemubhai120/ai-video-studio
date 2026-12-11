@@ -1,0 +1,438 @@
+{
+  "slug": "ep1-jambavan-krishna",
+  "title": "జాంబవంతుడు vs కృష్ణుడు — శమంతకమణి కథ",
+  "format": "shorts",
+  "language": "te",
+  "target_duration_s": 120,
+  "scenes": [
+    {
+      "id": "s1a",
+      "beat": "hook",
+      "narration": "రాముడి కోసం యుద్ధం చేసిన మహాభక్తుడు…",
+      "claims": [],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 1a (see plans/02)",
+        "characters": [
+          "jambavan_young"
+        ]
+      },
+      "est_duration_s": 3.35
+    },
+    {
+      "id": "s1b",
+      "beat": "hook",
+      "narration": "అదే దేవుడితో ఇరవై ఎనిమిది రోజులు పోరాడాడు — ఆయన ఎవరో తెలియకుండా!",
+      "claims": [],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 1b (see plans/02)",
+        "characters": [
+          "jambavan",
+          "krishna"
+        ]
+      },
+      "est_duration_s": 4.97
+    },
+    {
+      "id": "s2a",
+      "beat": "setup",
+      "narration": "ద్వారకలో సత్రాజిత్తు అనే సూర్యభక్తుడికి, సూర్యుడే ఒక మణిని ఇచ్చాడు — శమంతకమణి.",
+      "claims": [
+        "C02"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 2a (see plans/02)",
+        "characters": [
+          "satrajit"
+        ]
+      },
+      "est_duration_s": 6.29
+    },
+    {
+      "id": "s2b",
+      "beat": "setup",
+      "narration": "దాన్ని ధరించి వస్తే, ప్రజలు సూర్యుడే వచ్చాడనుకున్నారు.",
+      "claims": [
+        "C02"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 2b (see plans/02)",
+        "characters": [
+          "satrajit"
+        ]
+      },
+      "est_duration_s": 4.53
+    },
+    {
+      "id": "s2c",
+      "beat": "setup",
+      "narration": "అది రోజూ ఎనిమిది భారాల బంగారం ఇచ్చేది.",
+      "claims": [
+        "C02"
+      ],
+      "optional": true,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 2c (see plans/02)",
+        "characters": [
+          "satrajit"
+        ]
+      },
+      "est_duration_s": 3.07
+    },
+    {
+      "id": "s3a",
+      "beat": "rising",
+      "narration": "ఆ మణిని రాజు ఉగ్రసేనుడికి ఇవ్వమని కృష్ణుడు అడిగితే, సత్రాజిత్తు ఇవ్వలేదు.",
+      "claims": [
+        "C03"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 3a (see plans/02)",
+        "characters": [
+          "krishna",
+          "satrajit"
+        ]
+      },
+      "est_duration_s": 5.72
+    },
+    {
+      "id": "s3b",
+      "beat": "rising",
+      "narration": "ఒకరోజు అతని తమ్ముడు ప్రసేనుడు, ఆ మణి ధరించి వేటకు వెళ్లాడు… తిరిగి రాలేదు.",
+      "claims": [
+        "C03"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 3b (see plans/02)",
+        "characters": [
+          "prasena"
+        ]
+      },
+      "est_duration_s": 5.92
+    },
+    {
+      "id": "s4a",
+      "beat": "conflict",
+      "narration": "\"నా తమ్ముణ్ణి కృష్ణుడే చంపి ఉంటాడు!\" — సత్రాజిత్తు మాట చెవి నుంచి చెవికి పాకింది.",
+      "claims": [
+        "C04"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 4a (see plans/02)",
+        "characters": [
+          "satrajit"
+        ]
+      },
+      "est_duration_s": 5.86
+    },
+    {
+      "id": "s4b",
+      "beat": "conflict",
+      "narration": "ఆ అపనింద తుడిచేయడానికి, కృష్ణుడు ప్రజలతో కలిసి అడవికి బయలుదేరాడు.",
+      "claims": [
+        "C04"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 4b (see plans/02)",
+        "characters": [
+          "krishna",
+          "citizens"
+        ]
+      },
+      "est_duration_s": 5.2
+    },
+    {
+      "id": "s5a",
+      "beat": "mystery",
+      "narration": "ప్రసేనుణ్ణి, అతని గుర్రాన్ని ఒక సింహం చంపింది. ఆ సింహాన్ని ఒక ఎలుగుబంటి చంపింది!",
+      "claims": [
+        "C05"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 5a (see plans/02)",
+        "characters": []
+      },
+      "est_duration_s": 6.01
+    },
+    {
+      "id": "s5b",
+      "beat": "mystery",
+      "narration": "ఆ జాడలు ఒక చిమ్మచీకటి గుహలోకి… ప్రజలను బయటే ఉంచి, కృష్ణుడు ఒక్కడే లోపలికి వెళ్లాడు.",
+      "claims": [
+        "C05"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 5b (see plans/02)",
+        "characters": [
+          "krishna",
+          "citizens"
+        ]
+      },
+      "est_duration_s": 6.52
+    },
+    {
+      "id": "s6a",
+      "beat": "turn",
+      "narration": "లోపల ఒక పసివాడు ఆ మణితో ఆడుకుంటున్నాడు. కొత్త మనిషిని చూసి దాది కేక వేసింది.",
+      "claims": [
+        "C06"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 6a (see plans/02)",
+        "characters": [
+          "boy",
+          "nurse",
+          "krishna"
+        ]
+      },
+      "est_duration_s": 5.36
+    },
+    {
+      "id": "s6b",
+      "beat": "turn",
+      "narration": "కోపంతో దూసుకొచ్చాడు — ఎలుగుబంట్ల రాజు, జాంబవంతుడు!",
+      "claims": [
+        "C06"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 6b (see plans/02)",
+        "characters": [
+          "jambavan"
+        ]
+      },
+      "est_duration_s": 4.51
+    },
+    {
+      "id": "s6c",
+      "beat": "turn",
+      "narration": "ఎదుట ఉన్నది తన స్వామే అని తెలియక.",
+      "claims": [
+        "C06"
+      ],
+      "optional": true,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 6c (see plans/02)",
+        "characters": [
+          "krishna",
+          "jambavan"
+        ]
+      },
+      "est_duration_s": 2.7
+    },
+    {
+      "id": "s7a",
+      "beat": "climax",
+      "narration": "ఆయుధాలు, రాళ్లు, చెట్లు, పిడికిళ్లు… పగలూ రాత్రీ — ఇరవై ఎనిమిది రోజులు!",
+      "claims": [
+        "C07"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 7a (see plans/02)",
+        "characters": [
+          "krishna",
+          "jambavan"
+        ]
+      },
+      "est_duration_s": 6.6
+    },
+    {
+      "id": "s7b",
+      "beat": "climax",
+      "narration": "పన్నెండు రోజులు ఎదురుచూసిన ప్రజలు, ఆశ వదులుకుని ద్వారకకు వెళ్లిపోయారు.",
+      "claims": [
+        "C07"
+      ],
+      "optional": true,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 7b (see plans/02)",
+        "characters": [
+          "citizens"
+        ]
+      },
+      "est_duration_s": 5.57
+    },
+    {
+      "id": "s8a",
+      "beat": "reveal",
+      "narration": "దెబ్బలకు నలిగి, బలం తగ్గిన జాంబవంతుడు ఆశ్చర్యంతో అన్నాడు —",
+      "claims": [
+        "C08"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 8a (see plans/02)",
+        "characters": [
+          "jambavan",
+          "krishna"
+        ]
+      },
+      "est_duration_s": 5.03
+    },
+    {
+      "id": "s8b",
+      "beat": "reveal",
+      "narration": "\"నువ్వు సాక్షాత్తు విష్ణువువి! ఎవరి చూపుకి సముద్రం దారి ఇచ్చిందో, సేతువు కట్టబడిందో, లంక తగలబడిందో — ఆ రాముడివి నువ్వే, ప్రభూ!\"",
+      "claims": [
+        "C08"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 8b (see plans/02)",
+        "characters": [
+          "jambavan_young"
+        ]
+      },
+      "est_duration_s": 9.73
+    },
+    {
+      "id": "s9a",
+      "beat": "resolution",
+      "narration": "కృష్ణుడు కరుణతో తన చేతితో అతన్ని తాకి అన్నాడు —",
+      "claims": [
+        "C09"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 9a (see plans/02)",
+        "characters": [
+          "krishna",
+          "jambavan"
+        ]
+      },
+      "est_duration_s": 3.94
+    },
+    {
+      "id": "s9b",
+      "beat": "resolution",
+      "narration": "\"ఈ మణి కోసమే వచ్చాం — నా మీద పడిన అపనింద తొలగించడానికి.\"",
+      "claims": [
+        "C09"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 9b (see plans/02)",
+        "characters": [
+          "krishna"
+        ]
+      },
+      "est_duration_s": 4.23
+    },
+    {
+      "id": "s9c",
+      "beat": "resolution",
+      "narration": "జాంబవంతుడు ఆ మణిని, తన కూతురు జాంబవతిని కృష్ణుడికి సమర్పించాడు.",
+      "claims": [
+        "C09"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 9c (see plans/02)",
+        "characters": [
+          "jambavan",
+          "jambavati",
+          "krishna"
+        ]
+      },
+      "est_duration_s": 5.05
+    },
+    {
+      "id": "s10a",
+      "beat": "conclusion",
+      "narration": "రాజసభలో కృష్ణుడు మణిని సత్రాజిత్తుకే తిరిగి ఇచ్చాడు.",
+      "claims": [
+        "C10"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 10a (see plans/02)",
+        "characters": [
+          "krishna",
+          "satrajit",
+          "ugrasena"
+        ]
+      },
+      "est_duration_s": 4.11
+    },
+    {
+      "id": "s10b",
+      "beat": "conclusion",
+      "narration": "సత్రాజిత్తు సిగ్గుతో తల వంచాడు.",
+      "claims": [
+        "C10"
+      ],
+      "optional": true,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 10b (see plans/02)",
+        "characters": [
+          "satrajit"
+        ]
+      },
+      "est_duration_s": 2.7
+    },
+    {
+      "id": "s10c",
+      "beat": "conclusion",
+      "narration": "ఈ కథ విన్నా, తలచుకున్నా అపకీర్తి తొలగుతుందని భాగవతం చెబుతుంది — అందుకే చవితి రోజు ఈ కథ వింటాం.",
+      "claims": [
+        "C10"
+      ],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 10c (see plans/02)",
+        "characters": [
+          "family"
+        ]
+      },
+      "est_duration_s": 7.1
+    },
+    {
+      "id": "s11a",
+      "beat": "engagement",
+      "narration": "ఇలాంటి కథల కోసం HKstories ని ఫాలో అవ్వండి!",
+      "claims": [],
+      "optional": false,
+      "visual": {
+        "source": "missing",
+        "need": "plate + layers for shot 11a (see plans/02)",
+        "characters": []
+      },
+      "est_duration_s": 3.3
+    }
+  ]
+}

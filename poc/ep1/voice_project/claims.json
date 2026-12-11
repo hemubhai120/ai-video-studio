@@ -1,0 +1,122 @@
+{
+  "slug": "ep1-jambavan-krishna",
+  "claims": [
+    {
+      "id": "C02",
+      "text": "The Sun's jewel",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.3 (the Sun gives the jewel), 10.56.4-5 (people take him for the Sun), 10.56.10-11 (eight bhāras of gold daily)"
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "text": "The refusal and the hunt",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.12 (Krishna asks for Ugrasena), 10.56.13 (Prasena wears it, goes hunting)"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "text": "The accusation",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.16 (Satrajit: 'probably Krishna killed my brother'; people whisper ear to ear), 10.56.17 (Krishna follows the trail with the townspeople)"
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "text": "The trail",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.14 (lion kills Prasena and horse; Jambavan kills the lion), 10.56.18 (people see it on the mountainside), 10.56.19 (Krishna enters the dark cave alone)"
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "text": "Inside the cave",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.15, 20 (jewel made the boy's toy), 10.56.21 (nurse cries out), 10.56.22 (Jambavan rushes in angry, not knowing him)"
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "text": "Twenty-eight days",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.23-24 (weapons, stones, trees, bare arms; 28 days, day and night), 10.56.33 (citizens wait 12 days then return)"
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "text": "Recognition",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.25 (Jambavan exhausted, limbs crushed), 10.56.26-28 (his words: Vishnu, Rama, ocean gave way, bridge, Lanka burnt)"
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "text": "Grace and gifts",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.29-30 (Krishna touches him with his auspicious hand, with great compassion, speaks), 10.56.31-32 (we came for the jewel / to clear the charge; Jambavan gives Jambavati and the jewel)"
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "text": "Return and the Chavithi tradition",
+      "type": "scriptural-account",
+      "status": "verified",
+      "sources": [
+        {
+          "title": "Śrīmad Bhāgavatam, Skandha 10 (GRETIL Sanskrit e-text)",
+          "url": "https://gretil.sub.uni-goettingen.de/gretil/1_sanskr/3_purana/bhagp/bhp_10u.htm",
+          "locator": "BhP 10.56.38-39 (jewel returned to Satrajit in the assembly; his shame), 10.57.42 (hearing/remembering removes ill-repute); Vinayaka Chavithi practice = tradition (labelled)"
+        }
+      ]
+    }
+  ]
+}
