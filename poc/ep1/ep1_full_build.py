@@ -146,6 +146,60 @@ def paw(f: np.ndarray, cx: float, cy: float, s: float, rot: float, col, a: float
     f += lay * np.array(col, np.float32)
 
 
+def _runs(text: str):
+    """Split into (is_latin, chunk) runs (Noto Sans Telugu has no Latin glyphs)."""
+    out = []
+    for ch in text:
+        lat = ch.isascii() and ch.isalnum()
+        if out and (out[-1][0] == lat or (not ch.isalnum())):
+            out[-1][1] += ch
+        else:
+            out.append([lat, ch])
+    return out
+
+
+def mixed(d: ImageDraw.ImageDraw, xy, text: str, fte, flat, fill, stroke: int, measure: bool = False) -> float:
+    x, y = xy
+    for lat, chunk in _runs(text):
+        fnt = flat if lat else fte
+        if not measure:
+            d.text((x, y + (fte.size - fnt.size) * .55 if lat else y), chunk, font=fnt, fill=fill, stroke_width=stroke,
+                   stroke_fill=(0, 0, 0, 255))
+        x += d.textlength(chunk, font=fnt)
+    return x - xy[0]
+
+
+class Captions:
+    def __init__(self, sc: float):
+        self.sc = sc
+        self.te = B.font("NotoSansTelugu-Bold.ttf", int(54 * sc))
+        self.lat = B.font("NotoSans-Bold.ttf", int(50 * sc))
+        self.cache: dict = {}
+
+    def render(self, key, text, maxw) -> np.ndarray:
+        if key in self.cache:
+            return self.cache[key]
+        tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+        lines, cur = [], ""
+        for w_ in text.split():
+            cand = (cur + " " + w_).strip()
+            if mixed(tmp, (0, 0), cand, self.te, self.lat, None, 0, True) > maxw and cur:
+                lines.append(cur)
+                cur = w_
+            else:
+                cur = cand
+        lines.append(cur)
+        lh = int(self.te.size * 1.55)
+        im = Image.new("RGBA", (int(maxw + 40 * self.sc), lh * len(lines) + int(30 * self.sc)), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        for i, ln in enumerate(lines):
+            tw = mixed(d, (0, 0), ln, self.te, self.lat, None, 0, True)
+            mixed(d, ((im.width - tw) / 2, 10 * self.sc + i * lh), ln, self.te, self.lat, (255, 255, 255, 255),
+                  int(5 * self.sc))
+        self.cache[key] = np.asarray(im, np.float32) / 255
+        return self.cache[key]
+
+
 class Labels:
     """Kinetic labels: slide/scale in with a back-out ease, rounded plate behind."""
 
@@ -158,18 +212,24 @@ class Labels:
         self.lat = B.font("NotoSans-Bold.ttf", int(150 * sc)) if lat else self.big
         self.lat_s = B.font("NotoSans-Bold.ttf", int(40 * sc)) if lat else self.fnt
 
+    def lat_for(self, fnt):
+        if fnt is self.lat:
+            return self.lat
+        return B.font("NotoSans-Bold.ttf", int(fnt.size * .92))
+
     def img(self, text: str, fnt, fill, plate) -> np.ndarray:
         key = (text, id(fnt), fill, plate)
         if key not in self.cache:
             d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
-            bb = d.textbbox((0, 0), text, font=fnt, stroke_width=int(4 * self.sc))
+            flat = self.lat_for(fnt)
+            tw = mixed(d, (0, 0), text, fnt, flat, None, 0, True)
+            bb = d.textbbox((0, 0), "అగ", font=fnt, stroke_width=int(4 * self.sc))
             pad = int(22 * self.sc)
-            im = Image.new("RGBA", (bb[2] - bb[0] + 2 * pad, bb[3] - bb[1] + 2 * pad), (0, 0, 0, 0))
+            im = Image.new("RGBA", (int(tw) + 2 * pad + int(8 * self.sc), bb[3] - bb[1] + 2 * pad), (0, 0, 0, 0))
             g = ImageDraw.Draw(im)
             if plate:
                 g.rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=int(18 * self.sc), fill=plate)
-            g.text((pad - bb[0], pad - bb[1]), text, font=fnt, fill=fill, stroke_width=int(4 * self.sc),
-                   stroke_fill=(0, 0, 0, 255))
+            mixed(g, (pad, pad - bb[1]), text, fnt, flat, fill, int(4 * self.sc))
             self.cache[key] = np.asarray(im, np.float32) / 255
         return self.cache[key]
 
@@ -189,6 +249,16 @@ class Labels:
 
 
 # ------------------------------------------------------------------ episode
+SMOKE = {"on": False}
+
+
+def _img(path: Path) -> Path:
+    """--smoke: stand-in for a still that is not generated yet (never used for a real render)."""
+    if path.exists() or not SMOKE["on"]:
+        return path
+    return TD / ("plates/chamber.png" if "plates" in str(path) else "chars/yadava_1.png")
+
+
 def build(vdir: Path, draft: bool, out: Path) -> Path:
     sc = .5 if draft else 1.0
     w, h = int(W * sc), int(H * sc)
@@ -197,7 +267,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
     seqs = R.render_sequences(False)
     RF = R.RigFrames(seqs)
     sel = json.loads((CH / "selection.json").read_text(encoding="utf-8"))
-    lab, tx = Labels(sc), B.Text(sc)
+    lab, tx, capr = Labels(sc), B.Text(sc), Captions(sc)
     cal = R.Calendar(int(h * .17))
     vig = vignette(w, h)
     dust = B.Particles(70, 7, w, h)
@@ -206,8 +276,12 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
     def cutout(name: str) -> np.ndarray:
         if name in SHEET:
             p, crop = SHEET[name]
-            return B.load_rgba(CH / p, crop=crop)
-        return B.load_rgba(FD / "chars" / f"{name}.png")
+            q = FD / "work" / "crops" / f"{name}.png"           # own file per crop (load_rgba caches by stem)
+            if not q.exists():
+                q.parent.mkdir(parents=True, exist_ok=True)
+                Image.open(CH / p).convert("RGB").crop(crop).save(q)
+            return B.load_rgba(q)
+        return B.load_rgba(_img(FD / "chars" / f"{name}.png"))
     jewel = B.load_rgba(CH / "syamantaka" / sel["syamantaka"]["master"])
     cuts = {k: cutout(k) for k in ("satrajit", "satrajit_side", "jambavati", "jambavan_young", "prasena", "ugrasena",
                                    "whisper", "satrajit_point", "satrajit_kneel", "satrajit_bow", "jambavan_kneel",
@@ -224,7 +298,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
     def plate(name: str, move: str = "push-in", k: float = .05, folder: Path = FD) -> B.Plate:
         key = (name, move, k)
         if key not in plates:
-            plates[key] = B.Plate(folder / "plates" / f"{name}.png", w, h, move, k)
+            plates[key] = B.Plate(_img(folder / "plates" / f"{name}.png"), w, h, move, k)
         return plates[key]
 
     cues: list = []
@@ -551,7 +625,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
             f *= max(0, (TL["end"] - t) / .6)
         for l_ in ALL:
             if L[l_]["start"] - .05 <= t <= L[l_]["end"] + .25:
-                cap = tx.render(l_, L[l_]["text"], tx.cap, (255, 255, 255, 255), int(5 * sc), w * .86)
+                cap = capr.render(l_, L[l_]["text"], w * .86)
                 B.overlay(f, cap, (w - cap.shape[1]) / 2, h * .80, 1)
         wm = tx.render("wmfull", wm_text, tx.small, (255, 255, 255, 190), int(2 * sc), w * .95)
         B.overlay(f, wm, (w - wm.shape[1]) / 2, h * .955, .85)
@@ -570,6 +644,20 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
         if ff.wait() != 0:
             raise SystemExit("ffmpeg failed")
 
+    if SMOKE["on"]:                                    # one frame per shot (start, middle, end) -> PNG sheet
+        tiles = []
+        for sid, a, b, _ in TL["shots"]:
+            if sid[0] in "67":
+                continue
+            for t in (a + .05, (a + b) / 2, b - .05):
+                tiles.append(cv2.resize(frame(t), (216, 384)))
+        while len(tiles) % 6:
+            tiles.append(np.zeros_like(tiles[0]))
+        rows = [np.hstack(tiles[i:i + 6]) for i in range(0, len(tiles), 6)]
+        sheet = (np.vstack(rows) * 255).astype(np.uint8)
+        Image.fromarray(sheet).save(out.with_suffix(".smoke.jpg"))
+        print("[ep1-full] smoke sheet", out.with_suffix(".smoke.jpg"))
+        return out
     work = FD / "work"
     work.mkdir(parents=True, exist_ok=True)
     sfx = "-draft" if draft else ""
@@ -623,10 +711,13 @@ def main() -> None:
     ap.add_argument("--ai-voice", metavar="TOOL", help="the narration is AI-generated by TOOL (labels the video)")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--smoke", action="store_true", help="test: one frame per shot, stand-ins for missing stills")
     a = ap.parse_args()
     R.VOICE["ai"] = a.ai_voice
+    SMOKE["on"] = a.smoke
     R.VOICE["src"] = str(a.voice)
-    with runtime.JobLock("ep1-full"):
+    import contextlib
+    with (contextlib.nullcontext() if a.smoke else runtime.JobLock("ep1-full")):   # smoke test: frames only
         dst = FD / "narration"
         man = narrator.import_lines(a.voice, dst, ALL)
         for lid, v in man["lines"].items():
