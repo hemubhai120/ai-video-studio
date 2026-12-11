@@ -96,6 +96,9 @@ def guide() -> str:
          "- Quoted lines (L08, L18, L20) are characters speaking: change the *emotion* a little, keep your own "
          "voice (no impressions, no pitch shift).", "",
          "## What happens with your recording", "",
+         "0. Put the files in one folder; the studio checks and imports them unchanged "
+         "(`python3 -m studio.production.narrator import <folder> <dst> --lines L12,...` — see docs/NARRATION.md). "
+         "A clipped, missing or too-short file is refused with the reason, so you can re-record just that line.",
          "1. Each line's real length sets the scene timings; the animation, captions and sound effects move to "
          "your words (e.g. the battle drums hit on 'ఆయుధాలు, రాళ్లు, చెట్లు, పిడికిళ్లు').",
          "2. Music sits under your voice and dips while you speak; the mix is mastered to −14 LUFS.",

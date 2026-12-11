@@ -37,30 +37,30 @@ import test67_build as B  # noqa: E402
 from studio import runtime  # noqa: E402
 from studio.production import loudness, music  # noqa: E402
 from studio.production import narration_sync as NS  # noqa: E402
+from studio.production import narrator  # noqa: E402
 
 FPS, W, H = B.FPS, B.W, B.H
 SR = 48000
 TD, PD = B.TD, B.PD
 AUD = TD / "audio"
+SEQ = TD / "rig" / "seq"
+LINES = B.LINES
+LEAD, GAP, TAIL = 0.4, 0.7, 1.0
 VOICE = {"dir": None}          # set by --voice: the user's narration recordings (L12..L16.*)
 
 
 def import_voice(src: Path) -> Path:
-    """Copy the user's L12..L16 recordings to 48 kHz mono WAV. Only resampling + trimming the silence at
-    the very start/end (-45 dB): no pitch, speed, wording or level change inside the speech."""
-    dst = TD / "audio_user"
-    dst.mkdir(parents=True, exist_ok=True)
-    trim = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05"
-    for lid in LINES:
-        cand = sorted(q for q in Path(src).glob(f"{lid}.*") if q.suffix.lower() in (".wav", ".m4a", ".mp3", ".flac", ".ogg", ".aac"))
-        if not cand:
-            raise SystemExit(f"[voice] missing {lid}.* in {src}")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(cand[0]), "-ac", "1", "-ar", str(SR), "-af",
-                        f"{trim},areverse,{trim},areverse", "-c:a", "pcm_s16le", str(dst / f"{lid}.wav")], check=True)
+    """The user's L12..L16 recordings -> <test67>/narration/ via studio.production.narrator (format checks,
+    48 kHz mono, edge-silence trim only; manifest with SHA-256; approved=False until the user approves)."""
+    dst = TD / "narration"
+    man = narrator.import_lines(src, dst, LINES, narrator=VOICE.get("narrator"))
+    VOICE["manifest"] = man
+    for lid, v in man["lines"].items():
+        for w_ in v["inspection"]["warnings"]:
+            print(f"[voice] {lid}: {w_}")
+    for w_ in man["consistency"]:
+        print(f"[voice] consistency: {w_}")
     return dst
-SEQ = TD / "rig" / "seq"
-LINES = B.LINES
-LEAD, GAP, TAIL = 0.4, 0.7, 1.0
 
 
 # ------------------------------------------------------------------ timing from the placeholder audio
@@ -518,6 +518,14 @@ def build(draft: bool, rerender: bool) -> Path:
                      if VOICE["dir"] else "PLACEHOLDER espeak-ng Telugu (not for publication)"),
            "motion": "Blender 4.0 bone rigs on the approved sheets (hand-keyed poses, no model)",
            "artistic": ["6a Krishna's walk-in", "6c Krishna's raised hand", "7a individual punches/blocks"]}
+    out.with_suffix(".srt").write_text(narrator.srt(L), encoding="utf-8")
+    if VOICE.get("manifest"):
+        m = VOICE["manifest"]
+        rep["narration"] = {"approved": m["approved"], "consistency": m["consistency"],
+                            "lines": {k: {"duration_s": v["duration_s"], "warnings": v["inspection"]["warnings"],
+                                          "snr_db": v["inspection"]["snr_db"], "f0_median_hz": v["inspection"]["f0_median_hz"]}
+                                      for k, v in m["lines"].items()},
+                            "profile_check": m.get("profile_check")}
     out.with_suffix(".json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({k: rep[k] for k in ("video", "duration_s", "shots", "lines", "loudness")}, ensure_ascii=False))
     return out
@@ -528,10 +536,12 @@ def main() -> None:
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--rerender", action="store_true", help="re-render the Blender sequences")
     ap.add_argument("--voice", type=Path, help="folder with the user's narration L12..L16 (.wav/.m4a/...)")
+    ap.add_argument("--narrator", help="narrator profile id (library/narrators/<id>) for the consistency check")
     a = ap.parse_args()
     with runtime.JobLock("ep1-test67-rig"):
         if a.voice:
             VOICE["src"] = str(a.voice)
+            VOICE["narrator"] = a.narrator
             VOICE["dir"] = import_voice(a.voice)
         build(a.draft, a.rerender)
 

@@ -225,3 +225,7 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   Voice package (`studio/production/voicepack.py`, UI "Download voice package", `studio voice <sb> export-voice|import-voice`):
   laptop does voice + review + confirmation, the cloud imports (SHA-256 + same storyboard lines, active job only) and produces.
   Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).
+- **Narrator recordings** (`docs/NARRATION.md`, `studio/production/narrator.py`): per-line WAV import (checks, 48 kHz
+  mono, edge-silence trim only, SHA-256 manifest, `approved: false`), timing/word cues/SRT from the recording, reusable
+  narrator profile in `<data>/library/narrators/<id>` (consistency warnings), `approve --i-listened` is for the user only.
+  Telugu voice-model research: `docs/RESEARCH_TELUGU_NARRATOR.md` (SYSPIN VITS: NOT APPROVED FOR PRODUCTION; not run).
