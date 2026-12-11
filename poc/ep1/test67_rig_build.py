@@ -10,7 +10,7 @@ Differences from test67_build.py (kept unchanged for reproducibility):
   * synthesized SFX + an ambient "mystery" bed + battle drums, mixed and mastered to -14 LUFS, <= -1 dBTP.
 The voice is a robot placeholder: the video is watermarked PLACEHOLDER VOICE - NOT FOR UPLOAD.
 
-  python3 poc/ep1/test67_rig_build.py [--draft] [--rerender]
+  python3 poc/ep1/test67_rig_build.py [--draft] [--rerender] [--voice DIR]   # DIR: the user's L12..L16 recordings
 Output: output/HKstories-ep1-test-scenes6-7-rig.mp4 (+ .json)
 """
 from __future__ import annotations
@@ -42,6 +42,22 @@ FPS, W, H = B.FPS, B.W, B.H
 SR = 48000
 TD, PD = B.TD, B.PD
 AUD = TD / "audio"
+VOICE = {"dir": None}          # set by --voice: the user's narration recordings (L12..L16.*)
+
+
+def import_voice(src: Path) -> Path:
+    """Copy the user's L12..L16 recordings to 48 kHz mono WAV. Only resampling + trimming the silence at
+    the very start/end (-45 dB): no pitch, speed, wording or level change inside the speech."""
+    dst = TD / "audio_user"
+    dst.mkdir(parents=True, exist_ok=True)
+    trim = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05"
+    for lid in LINES:
+        cand = sorted(q for q in Path(src).glob(f"{lid}.*") if q.suffix.lower() in (".wav", ".m4a", ".mp3", ".flac", ".ogg", ".aac"))
+        if not cand:
+            raise SystemExit(f"[voice] missing {lid}.* in {src}")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(cand[0]), "-ac", "1", "-ar", str(SR), "-af",
+                        f"{trim},areverse,{trim},areverse", "-c:a", "pcm_s16le", str(dst / f"{lid}.wav")], check=True)
+    return dst
 SEQ = TD / "rig" / "seq"
 LINES = B.LINES
 LEAD, GAP, TAIL = 0.4, 0.7, 1.0
@@ -58,7 +74,7 @@ def timeline() -> dict:
     text = {lid: txt for lid, _sc, _opt, txt in MD.P.LINES}
     L, t = {}, LEAD
     for lid in LINES:
-        x = read_wav(AUD / f"{lid}.wav")
+        x = read_wav((VOICE["dir"] or AUD) / f"{lid}.wav")
         d = x.size / SR
         segs = NS.speech_segments(x, SR)
         al = NS.shift(NS.align(NS.phrases(text[lid]), segs), t)
@@ -347,7 +363,7 @@ def build(draft: bool, rerender: bool) -> Path:
     mix, used = build_audio(TL, cues)
 
     suffix = "-draft" if draft else ""
-    out = B.ROOT / "output" / f"HKstories-ep1-test-scenes6-7-rig{suffix}.mp4"
+    out = B.ROOT / "output" / f"HKstories-ep1-test-scenes6-7-rig{'-voice' if VOICE['dir'] else ''}{suffix}.mp4"
     tmp = TD / "work" / f"rig_video{suffix}.mp4"
     n = int(round(TL["end"] * FPS))
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
@@ -481,7 +497,9 @@ def build(draft: bool, rerender: bool) -> Path:
             if L[lid]["start"] - .05 <= t <= L[lid]["end"] + .25:
                 cap = tx.render(lid, L[lid]["text"], tx.cap, (255, 255, 255, 255), int(5 * sc), w * .86)
                 B.overlay(f, cap, (w - cap.shape[1]) / 2, h * .80, 1)
-        wm = tx.render("wm2", "PLACEHOLDER VOICE (espeak) · TEST PREVIEW · NOT FOR UPLOAD · AI-assisted illustrations",
+        wm = tx.render("wm2", ("TEST PREVIEW · NARRATION NOT YET APPROVED · NOT FOR UPLOAD · AI-assisted illustrations"
+                               if VOICE["dir"] else
+                               "PLACEHOLDER VOICE (espeak) · TEST PREVIEW · NOT FOR UPLOAD · AI-assisted illustrations"),
                        tx.small, (255, 255, 255, 190), int(2 * sc), w * .95)
         B.overlay(f, wm, (w - wm.shape[1]) / 2, h * .955, .85)
         ff.stdin.write((np.clip(f, 0, 1) * 255).astype(np.uint8).tobytes())
@@ -496,7 +514,8 @@ def build(draft: bool, rerender: bool) -> Path:
            "lines": {k: (round(v["start"], 2), round(v["end"], 2)) for k, v in L.items()},
            "cues": {k: (round(v, 2) if isinstance(v, float) else [round(x, 2) for x in v]) for k, v in TL["cues"].items()},
            "fight_hits": [round(x, 2) for x in hits], "sfx": used, "loudness": lv,
-           "voice": "PLACEHOLDER espeak-ng Telugu (not for publication)",
+           "voice": (f"user narration from {VOICE['src']} (resampled + edge silence trimmed only; NOT yet approved)"
+                     if VOICE["dir"] else "PLACEHOLDER espeak-ng Telugu (not for publication)"),
            "motion": "Blender 4.0 bone rigs on the approved sheets (hand-keyed poses, no model)",
            "artistic": ["6a Krishna's walk-in", "6c Krishna's raised hand", "7a individual punches/blocks"]}
     out.with_suffix(".json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -508,8 +527,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--rerender", action="store_true", help="re-render the Blender sequences")
+    ap.add_argument("--voice", type=Path, help="folder with the user's narration L12..L16 (.wav/.m4a/...)")
     a = ap.parse_args()
     with runtime.JobLock("ep1-test67-rig"):
+        if a.voice:
+            VOICE["src"] = str(a.voice)
+            VOICE["dir"] = import_voice(a.voice)
         build(a.draft, a.rerender)
 
 
