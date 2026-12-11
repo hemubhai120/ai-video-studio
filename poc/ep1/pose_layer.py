@@ -44,16 +44,17 @@ def img2img(init, prompt: str, seed: int, strength: float, steps: int):
                 num_inference_steps=steps, guidance_scale=6.5, generator=g).images[0]
 
 
-def matte(img_path: Path, mode: str = "auto") -> np.ndarray:
+def matte(img_path: Path, mode: str = "auto", keep_gaps: bool = False) -> np.ndarray:
     """Alpha 0..255 for the main figure.
 
     mode "plain": plain studio background -> background = border-connected pixels close to the border colour
                   (keeps light parts of the figure such as grey hair, which a global colour key would cut);
     mode "depth": scene background -> near pixels by depth (Otsu), largest blob, holes filled;
     mode "auto":  "plain" when the border colour is uniform, else "depth";
-    mode "both":  the original rule (colour AND depth), kept for reproducibility of earlier tests."""
+    mode "both":  the original rule (colour AND depth), kept for reproducibility of earlier tests.
+    keep_gaps:    fill only small holes, so real gaps (arm vs. torso) stay open - needed for rigs."""
     if mode != "both":
-        return _matte2(Path(img_path), mode)
+        return _matte2(Path(img_path), mode, keep_gaps)
     import cv2
     from PIL import Image
 
@@ -81,7 +82,7 @@ def matte(img_path: Path, mode: str = "auto") -> np.ndarray:
     return cv2.GaussianBlur(m.astype(np.float32) * 255, (5, 5), 0).astype(np.uint8)
 
 
-def _matte2(img_path: Path, mode: str) -> np.ndarray:
+def _matte2(img_path: Path, mode: str, keep_gaps: bool = False) -> np.ndarray:
     import cv2
     from PIL import Image
 
@@ -109,9 +110,18 @@ def _matte2(img_path: Path, mode: str) -> np.ndarray:
     n, lab, stats, _ = cv2.connectedComponentsWithStats(m)
     if n > 1:
         m = (lab == 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
-    ff = m.copy()
-    cv2.floodFill(ff, np.zeros((h + 2, w + 2), np.uint8), (0, 0), 1)
-    m = m | (1 - ff)
+    if keep_gaps:
+        # fill only SMALL holes (specks); real gaps, e.g. between an arm and the body, stay open
+        n, lab, stats, _ = cv2.connectedComponentsWithStats((1 - m).astype(np.uint8))
+        for i in range(1, n):
+            x, y, bw, bh, area = stats[i]
+            touches = x == 0 or y == 0 or x + bw == w or y + bh == h
+            if not touches and area < 0.0015 * h * w:
+                m[lab == i] = 1
+    else:
+        ff = m.copy()
+        cv2.floodFill(ff, np.zeros((h + 2, w + 2), np.uint8), (0, 0), 1)
+        m = m | (1 - ff)
     m = cv2.erode(m, np.ones((3, 3), np.uint8))
     return cv2.GaussianBlur(m.astype(np.float32) * 255, (5, 5), 0).astype(np.uint8)
 
