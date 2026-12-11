@@ -1,0 +1,70 @@
+{
+  "_doc": "HKstories Ep1 (Jambavan vs Krishna) master character prompts. 'identity' is the locked visual description (fits CLIP's 77-token limit together with scene + style); every scene prompt showing a character must reuse it verbatim. 'spec' is the full written identity (see docs). Seeds are fixed; the result cache makes regeneration bit-identical.",
+  "model": "ssd-1b",
+  "style": "Indian graphic novel digital painting, ink lines, dramatic rim light, rich colours",
+  "negative": "photo, photorealistic, 3d render, cgi, flat vector, chibi, childish cartoon, text, watermark, logo, letters, blurry, lowres, deformed, bad anatomy, extra limbs, extra fingers, two heads, cropped head, crowd, gore, blood",
+  "sheet_suffix": "turnaround sheet, front, three-quarter and side view, full body, grey background",
+  "characters": {
+    "krishna": {
+      "name": "Krishna",
+      "identity": "young Lord Krishna, blue-black skin, gentle half-smile, long wavy black hair, gold crown with one peacock feather, flower garland, gold armlets and necklaces, bare chest, yellow silk dhoti",
+      "master_scene": "waist-up portrait, warm golden backlight, dark forest",
+      "seeds": [
+        11,
+        12
+      ],
+      "spec_md": "| Field | Specification |\n|---|---|\n| Role / age | Young adult king-prince of Dwaraka (not the child Krishna) |\n| Proportions | Head : body ≈ 1 : 7.5; slim, athletic; 1.0 height unit (reference for everyone else) |\n| Face | Oval face, calm compassionate half-smile, large dark lotus-shaped eyes, straight nose, tilak (vertical gold/red mark) on the forehead |\n| Skin | Deep blue-black (#1E2A4A to #2E3F6E highlights) — never purple, never pale blue |\n| Hair | Long, wavy, black, shoulder to mid-back |\n| Crown | Tall ornate gold kirīṭa (#D4A017), one peacock feather on the **right** side (viewer's left when facing camera) |\n| Jewellery | Gold fish-shaped (makara) earrings, layered gold necklaces, gold armlets (upper arms), gold bracelets; forest-flower garland (vaijayantī style) |\n| Costume | Bare chest; bright yellow silk dhoti (pītāmbara, #F2C21B) with gold border; optional thin yellow uttarīya over one shoulder |\n| Palette | blue-black skin · yellow silk · gold · white/red flowers in the garland |\n| Never | Flute (this story is the king-prince period), crown without the feather, smile turning into a grin, aggressive face |\n| Expressions in Ep1 | calm request (3a), resolve (4b), calm fighting focus (7a), compassion (9a–9c), dignity (10a) |"
+    },
+    "jambavan": {
+      "name": "Jambavan (old, main story)",
+      "identity": "Jambavan, ancient giant bear king standing upright, dark brown shaggy fur, silver-grey muzzle brows and chest, amber eyes, wise old face, scars, copper armband, wooden bead necklace, brown waist cloth",
+      "master_scene": "waist-up portrait, dark cave, warm orange glow",
+      "seeds": [
+        21,
+        22
+      ],
+      "spec_md": "| Field | Specification |\n|---|---|\n| Role / age | King of the bears (ṛkṣa-rāja), very old (fought in Rāma's army) |\n| Proportions | ≈ 1.5 × Krishna's height; massive shoulders; bear head on an upright humanoid body; big paws with dark claws |\n| Face | Bear muzzle, deep amber eyes (#E0A030), heavy silver-white brows, deep wrinkles around the eyes; dignified, never comic or cute |\n| Fur | Dark brown body (#3B2A1E); silver-white/grey (#CFCAC0) on muzzle, brows and chest |\n| Marks | Old battle scars: one across the left brow, two on the chest |\n| Accessories | ONE simple copper armband (left upper arm), a strand of large wooden beads around the neck, plain brown cloth wrapped at the waist |\n| Palette | dark brown · silver-grey · amber eyes · copper |\n| Never | Crown, gold jewellery, armour, cartoon proportions, human face |\n| Expressions in Ep1 | fury (1b, 6b, 6c, 7a), exhaustion + astonishment (8a), peace/devotion (9a), giving (9c) |\n| Artistic note | The bear-humanoid design is the common devotional depiction; BhP calls him ṛkṣa-rāja (king of bears) without describing his body |"
+    },
+    "jambavan_young": {
+      "name": "Jambavan (younger, Ramayana flashback only)",
+      "identity": "Jambavan, giant bear king in his prime standing upright, dark brown-black shaggy fur, amber eyes, strong noble face, copper armband, wooden bead necklace, brown waist cloth",
+      "master_scene": "waist-up portrait, sea shore at dawn, sepia tones",
+      "seeds": [
+        31,
+        32
+      ],
+      "spec_md": "| Field | Specification |\n|---|---|\n| Use | ONLY the Rāmāyaṇa flashback/hook (1a, 8b), always in sepia/gold grading |\n| Differences from the old design | Dark brown-black fur with NO grey; fewer wrinkles; no scars except the left-brow scar (it must already exist) — optional; same copper armband, wooden beads, waist cloth |\n| Same as the old design | Amber eyes, bear-humanoid proportions, size |"
+    },
+    "jambavati": {
+      "name": "Jambavati",
+      "identity": "Jambavati, graceful Indian woman aged nineteen, warm brown skin, modest gentle face, long black braid with white flowers, ochre and maroon cotton sari, leaf and wooden bead necklace, small gold pendant",
+      "master_scene": "waist-up portrait, soft firelight in a cave",
+      "seeds": [
+        41,
+        42
+      ],
+      "spec_md": "| Field | Specification |\n|---|---|\n| Role / age | Jambavan's daughter, young woman ≈ 19, human form (common depiction) |\n| Proportions | ≈ 0.92 × Krishna's height; slender |\n| Face | Gentle, modest, large dark eyes, eyes lowered in 9c; small red bindi |\n| Skin / hair | Warm brown skin; long black braid woven with small white forest flowers |\n| Costume | Ochre (#C8782A) and maroon (#6E1F2A) cotton sari, simple drape |\n| Jewellery | Necklace of green leaves and wooden beads; one small gold pendant (her only gold) |\n| Never | Heavy palace jewellery, silk, bear features |\n| Appears | 9c only |"
+    },
+    "satrajit": {
+      "name": "Satrajit",
+      "identity": "Satrajit, proud plump Indian nobleman aged forty-five, curled black moustache, short beard, gold turban, red silk robe with gold embroidery, heavy gold necklaces, glowing orange sun jewel on chest",
+      "master_scene": "waist-up portrait, ornate palace hall, sunlight",
+      "seeds": [
+        51,
+        52
+      ],
+      "spec_md": "| Field | Specification |\n|---|---|\n| Role / age | Yadava nobleman of Dwaraka, devotee of the Sun, ≈ 45 |\n| Proportions | ≈ 0.95 × Krishna's height; well-fed, round belly |\n| Face | Round face, thick curled black moustache, short beard, heavy-lidded eyes; proud/haughty → angry (4a) → ashamed, head bowed (10b) |\n| Costume | Gold turban; red silk robe (#A3201B) with gold embroidery |\n| Jewellery | Heavy gold necklaces; the Syamantaka on his chest whenever he has it (2a–3a, 10a–10b) |\n| Palette | red · gold · sun-orange glow |\n| Never | Blue/yellow (Krishna's colours), villain make-up |"
+    },
+    "syamantaka": {
+      "name": "Syamantaka jewel (prop)",
+      "identity": "the Syamantaka jewel, fist-sized radiant gem, glowing sun-orange core, white-gold light rays, set in a round gold pendant on a gold chain",
+      "master_scene": "close-up on dark red velvet, no person",
+      "seeds": [
+        61
+      ],
+      "no_sheet": true,
+      "spec_md": "| Field | Specification |\n|---|---|\n| Size | Fist-sized (≈ Krishna's fist) |\n| Look | Faceted radiant gem, sun-orange core (#FF8A1E) fading to white-gold rays; round gold pendant setting on a gold chain |\n| Rule | Always the brightest object in frame; casts warm light on nearby faces (cave scenes) |\n| Appears | 1b (glow), 2a–2b, 2c, 3a, 3b, 6a, 7a (glow), 9b–9c, 10a–10b |"
+    }
+  },
+  "sheet_style": "graphic novel painting"
+}
