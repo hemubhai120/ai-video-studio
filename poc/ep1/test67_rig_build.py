@@ -112,6 +112,89 @@ def hitpulse(t: float, hits, k: float = .05, d: float = 7.0) -> float:
     return sum(k * math.exp(-(t - x) * d) for x in hits if 0 <= t - x < 1)
 
 
+class Calendar:
+    """Day counter: a sun/moon clock dial that turns once per day + a flip-calendar page with the day number."""
+
+    def __init__(self, size: int):
+        self.S = S = size
+        self.num = B.font("NotoSerifTelugu-Bold.ttf", int(S * .5))
+        self.hdr = B.font("NotoSansTelugu-Bold.ttf", int(S * .16))
+        self.cache: dict = {}
+
+    def _page(self, day: int, squash: float):
+        from PIL import Image, ImageDraw
+        key = (day, round(squash, 2))
+        if key in self.cache:
+            return self.cache[key]
+        S = self.S
+        im = Image.new("RGBA", (int(S * .9), int(S * 1.0)), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((4, S * .08, im.width - 4, im.height - 4), radius=int(S * .08), fill=(250, 244, 228, 255),
+                            outline=(40, 30, 20, 255), width=max(2, S // 60))
+        d.rounded_rectangle((4, S * .08, im.width - 4, S * .34), radius=int(S * .08), fill=(196, 40, 36, 255))
+        d.rectangle((4, S * .24, im.width - 4, S * .34), fill=(196, 40, 36, 255))
+        tw = d.textlength("రోజు", font=self.hdr)
+        d.text(((im.width - tw) / 2, S * .085), "రోజు", font=self.hdr, fill=(255, 255, 255, 255))
+        for rx in (.3, .7):
+            d.ellipse((im.width * rx - S * .04, S * .02, im.width * rx + S * .04, S * .14), outline=(60, 60, 60, 255),
+                      width=max(2, S // 50))
+        n = Image.new("RGBA", (im.width, int(S * .62)), (0, 0, 0, 0))
+        dn = ImageDraw.Draw(n)
+        tw = dn.textlength(str(day), font=self.num)
+        dn.text(((n.width - tw) / 2, -S * .1), str(day), font=self.num, fill=(30, 24, 20, 255))
+        nh = max(1, int(n.height * squash))
+        n = n.resize((n.width, nh))
+        im.alpha_composite(n, (0, int(S * .36 + (S * .62 - nh) / 2)))
+        arr = np.asarray(im, np.float32) / 255
+        if len(self.cache) > 400:
+            self.cache.clear()
+        self.cache[key] = arr
+        return arr
+
+    def _dial(self, d: float):
+        from PIL import Image, ImageDraw
+        S = self.S
+        im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        g = ImageDraw.Draw(im)
+        a = 2 * math.pi * d                                  # sun at the top at each whole day
+        up = .5 + .5 * math.cos(a)
+        sky = tuple(int(n_ * (1 - up) + d_ * up) for n_, d_ in zip((22, 30, 70), (120, 180, 235))) + (255,)
+        r = S * .46
+        c = S / 2
+        g.ellipse((c - r, c - r, c + r, c + r), fill=sky, outline=(230, 190, 90, 255), width=max(3, S // 30))
+        for k in range(12):
+            ang = k * math.pi / 6
+            r0 = r * (.80 if k % 3 else .72)
+            g.line((c + math.sin(ang) * r0, c - math.cos(ang) * r0, c + math.sin(ang) * r * .92, c - math.cos(ang) * r * .92),
+                   fill=(255, 240, 200, 255), width=max(2, S // 70))
+        sx, sy = c + math.sin(a) * r * .55, c - math.cos(a) * r * .55
+        mx, my = c - math.sin(a) * r * .55, c + math.cos(a) * r * .55
+        g.line((c, c, sx, sy), fill=(255, 236, 180, 255), width=max(3, S // 45))
+        rs = S * .1
+        for k in range(8):
+            ang = k * math.pi / 4 + a
+            g.line((sx + math.cos(ang) * rs * 1.1, sy + math.sin(ang) * rs * 1.1,
+                    sx + math.cos(ang) * rs * 1.6, sy + math.sin(ang) * rs * 1.6), fill=(255, 200, 40, 255), width=max(2, S // 70))
+        g.ellipse((sx - rs, sy - rs, sx + rs, sy + rs), fill=(255, 205, 50, 255))
+        rm = S * .085
+        g.ellipse((mx - rm, my - rm, mx + rm, my + rm), fill=(235, 235, 245, 255))
+        g.ellipse((mx - rm * .45, my - rm * 1.05, mx + rm * 1.4, my + rm * .8), fill=sky)
+        g.ellipse((c - S * .03, c - S * .03, c + S * .03, c + S * .03), fill=(230, 190, 90, 255))
+        return np.asarray(im, np.float32) / 255
+
+    def draw(self, f: np.ndarray, cx: float, cy: float, d: float, alpha: float = 1.0, flip: bool = True) -> None:
+        day = max(1, int(d))
+        fr = d - int(d)
+        squash = math.sin(math.pi / 2 * fr / .3) if flip and fr < .3 and d >= 1 else 1.0   # page flips in
+        squash = max(squash, .05)
+        dial, page = self._dial(d), self._page(day, squash)
+        gap = self.S * .12
+        tot = dial.shape[1] + gap + page.shape[1]
+        x0 = cx - tot / 2
+        B.overlay(f, dial, x0, cy - dial.shape[0] / 2, alpha)
+        B.overlay(f, page, x0 + dial.shape[1] + gap, cy - page.shape[0] / 2, alpha)
+
+
 # (figure, x, feet y, height, phase) - Krishna's companions, back row first
 CROWD = [(1, .18, .80, .26, .3), (3, .40, .79, .24, 1.1), (0, .62, .80, .27, 2.0), (2, .85, .81, .25, .7),
          (2, .08, .86, .33, 1.6), (0, .30, .87, .34, 2.4), (1, .52, .86, .33, .2), (3, .74, .88, .35, 1.3),
@@ -281,6 +364,7 @@ def sfx() -> dict:
         x[s:s + m] += _noise(m, 30 + i) * _env(m, .0005, 120)
     S["crack"] = .7 * x + tone(200, 90, .7, 5, .3)
     S["tick"] = tone(1800, 1700, .05, 80, .25)
+    S["thud"] = tone(95, 42, .6, 7, .9) + .15 * _noise(int(.6 * SR), 50, 350) * _env(int(.6 * SR), .002, 25)
     n = int(6 * SR)
     t = np.arange(n) / SR
     S["wind"] = .18 * _noise(n, 40, 500) * (.6 + .4 * np.sin(2 * np.pi * .3 * t))
@@ -303,20 +387,15 @@ def build_audio(TL: dict, cues: list[tuple[str, float, float]]) -> tuple[Path, l
         bed = bed.mean(axis=1)
     bed = bed / (np.max(np.abs(bed)) + 1e-9) * .10
     S = sfx()
-    drums = np.zeros(n)
-    t_day, t_28 = TL["cues"]["day_cycle"], TL["cues"]["day28"]
-    tt = t_day
-    while tt < t_28 + .3:
-        s = int(tt * SR)
-        hit = S["taiko"][: int(.5 * SR)] * .35
-        drums[s:s + hit.size] += hit[: max(0, n - s)]
-        tt += FIGHT_P / 4
+    drums = np.zeros(n)                                # v4: no continuous drum loop under the voice
     # duck: envelope of the voice (50 ms smoothing)
     env = np.convolve(np.abs(voice), np.ones(int(.05 * SR)) / (.05 * SR), "same")
     # speech present -> music/SFX down to ~15 % (-16 dB); hold 0.4 s so it doesn't pump between words
     sp = (env > .08 * np.percentile(env[env > 1e-4], 90)).astype(float)
     sp = np.convolve(sp, np.ones(int(.4 * SR)), "same") > 0
-    duck = 1 - .85 * sp
+    for lid in LINES:                                  # whole line (incl. its inner pauses) counts as speech
+        sp[int((TL["lines"][lid]["start"] - .1) * SR):int((TL["lines"][lid]["end"] + .2) * SR)] = True
+    duck = 1 - .9 * sp                                 # -20 dB under speech
     duck = np.convolve(duck, np.ones(int(.12 * SR)) / (.12 * SR), "same")
     fx = np.zeros(n)
     used = []
@@ -330,7 +409,25 @@ def build_audio(TL: dict, cues: list[tuple[str, float, float]]) -> tuple[Path, l
         used.append((name, round(t, 2)))
     fx = .32 * np.tanh(fx / .32)                       # soft-saturate transients (less limiting at the master)
     drums = .2 * np.tanh(drums / .2)
-    mix = voice + (bed + drums) * duck + fx * (.3 + .7 * duck)
+    fx = np.convolve(fx, np.ones(6) / 6, "same")       # soften clicks / hiss
+    back = (bed + drums + fx) * duck
+    # keep-under: while speaking, the background RMS stays >= 22 dB below the voice RMS (0.4 s hold on the voice)
+    rms = lambda x, k: np.sqrt(np.convolve(x ** 2, np.ones(k) / k, "same") + 1e-12)  # noqa: E731
+    venv = cv2.dilate(rms(voice, int(.1 * SR)).astype(np.float32)[None], np.ones((1, int(.4 * SR)), np.uint8))[0]
+    benv = rms(back, int(.05 * SR))
+    g = np.where(sp, np.minimum(1, 10 ** (-22 / 20) * venv / benv), 1.0)
+    g = np.convolve(g, np.ones(int(.03 * SR)) / (.03 * SR), "same")
+    back *= g
+    mix = voice + back
+    sp_m = sp > 0
+    vb = 10 * np.log10(np.mean(voice[sp_m] ** 2) / (np.mean(back[sp_m] ** 2) + 1e-12))
+    print(f"[ep1-rig] voice-to-background during speech: {vb:.1f} dB", flush=True)
+    for nm, x_ in (("voice", voice), ("background", back)):
+        with wave.open(str(TD / "work" / f"stem_{nm}.wav"), "wb") as w_:
+            w_.setnchannels(1)
+            w_.setsampwidth(2)
+            w_.setframerate(SR)
+            w_.writeframes((np.clip(x_, -1, 1) * 32767).astype(np.int16).tobytes())
     mix = np.clip(mix / (np.max(np.abs(mix)) + 1e-9) * .89, -1, 1)
     st = np.stack([mix, mix], 1)
     out = TD / "work" / "rig_mix.wav"
@@ -379,6 +476,7 @@ def build(draft: bool, rerender: bool) -> Path:
         y_ = B.load_rgba(TD / "chars" / f"yadava_{k}.png")
         y_[..., :3] *= np.array([.78, .68, .66], np.float32)
         yadava.append(y_)
+    cal = Calendar(int(h * .17))
     dust = B.Particles(70, 7, w, h)
     tx = B.Text(sc)
     k_cry = wt("L12", "కేక")
@@ -397,10 +495,9 @@ def build(draft: bool, rerender: bool) -> Path:
     cues = [("shimmer", .1, .8)]
     cues += [("step", s, .3) for s in np.arange(.5, walk_end, .5)]
     cues += [("stinger", k_cry - .02, .9), ("roar", t_in + .05, 1.0), ("impact", t_land, .7), ("roar", t_land, .6)]
-    cues += [("taiko", t_name - .1, .6)]
-    cues += [("taiko", tw - .05, .9) for tw in t_words]
-    cues += [("clash", t_words[0], .7), ("rocks", t_words[1], .8), ("crack", t_words[2], .7), ("impact", t_words[3], .9)]
-    cues += [("impact", hh, .3) for hh in hits]
+    cues += [("thud", t_name - .1, .6)]
+    cues += [("thud", tw - .05, .5) for tw in t_words]     # v4: low thuds only (no noise crashes under the voice)
+    cues += [("thud", hh, .25) for hh in hits]
     cues += [("taiko", t_12, .5)]                      # v3: no 28 clock ticks, no wind noise
     mix, used = build_audio(TL, cues)
 
@@ -498,14 +595,7 @@ def build(draft: bool, rerender: bool) -> Path:
                 cyc = .5 + .5 * math.cos(min(max(q, 0), 1) * 3 * 2 * math.pi)
                 day = np.array([1.12, 1.0, .82], np.float32)
                 f *= (day * cyc + np.array([.55, .65, 1.1], np.float32) * (1 - cyc)) * (.62 + .38 * cyc)
-                days = 1 + int(27 * B.ease(min(max(q, 0), 1))) if t < t_28 else 28
-                for k in range(days):
-                    x = w * (.08 + (k % 14) * .06)
-                    y = h * (.06 + (k // 14) * .07)
-                    cv2.line(f, (int(x), int(y)), (int(x + w * .02), int(y + h * .05)), (.92, .88, .8), max(1, int(4 * sc)), cv2.LINE_AA)
-                f = punch(f, hitpulse(t, hits, .035))
-                cnt = tx.render(f"d{days}", f"రోజు {days}", tx.lab, (255, 230, 170, 255), int(6 * sc), w * .8)
-                B.overlay(f, cnt, (w - cnt.shape[1]) / 2, h * .20, 1)
+                cal.draw(f, w * .5, h * .15, 1 + 27 * min(max(q, 0), 1) if t < t_28 else 28.0, flip=t < t_28)
         else:   # 7b v3: the companions wait at the cave mouth, then walk back to Dwaraka (Bhagavata 10.56)
             if t < t_go + .5:     # waiting: backs to the camera, facing the cave; days pass
                 f = plates["7b"].frame(min(p * 1.6, 1)) * .78
@@ -515,17 +605,8 @@ def build(draft: bool, rerender: bool) -> Path:
                 for k, (fi_, x, y, hh, ph) in enumerate(CROWD):
                     sway = math.sin(t * 1.3 + ph) * 1.2
                     B.place(f, yadava[fi_], w * x, h * (y + .09), h * hh, rot=sway)
-                n12 = min(12, max(0, int((t - t_12 + .2) / .07)))
-                for k in range(n12):
-                    grp, j = divmod(k, 5)
-                    x = w * (.12 + grp * .22 + j * .035)
-                    if j == 4:
-                        cv2.line(f, (int(x - w * .15), int(h * .22)), (int(x + w * .01), int(h * .16)), (.95, .95, .9), max(1, int(5 * sc)), cv2.LINE_AA)
-                    else:
-                        cv2.line(f, (int(x), int(h * .15)), (int(x), int(h * .23)), (.95, .95, .9), max(1, int(5 * sc)), cv2.LINE_AA)
-                if n12:
-                    lab = tx.render("12", "12 రోజులు", tx.lab, (235, 235, 255, 255), int(5 * sc), w * .6)
-                    B.overlay(f, lab, w * .12, h * .06, B.ease((t - t_12) / .3))
+                if t >= t_12 - .3:
+                    cal.draw(f, w * .5, h * .15, 12 * q, alpha=B.ease((t - t_12 + .3) / .3))
                 if t > t_go:
                     g = road.frame(0) * np.array([.9, .8, .78], np.float32)
                     f = f * (1 - (t - t_go) / .5) + g * ((t - t_go) / .5)
