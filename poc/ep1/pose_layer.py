@@ -44,8 +44,16 @@ def img2img(init, prompt: str, seed: int, strength: float, steps: int):
                 num_inference_steps=steps, guidance_scale=6.5, generator=g).images[0]
 
 
-def matte(img_path: Path) -> np.ndarray:
-    """Alpha 0..255: foreground = far from the border background colour OR near in depth; largest blob."""
+def matte(img_path: Path, mode: str = "auto") -> np.ndarray:
+    """Alpha 0..255 for the main figure.
+
+    mode "plain": plain studio background -> background = border-connected pixels close to the border colour
+                  (keeps light parts of the figure such as grey hair, which a global colour key would cut);
+    mode "depth": scene background -> near pixels by depth (Otsu), largest blob, holes filled;
+    mode "auto":  "plain" when the border colour is uniform, else "depth";
+    mode "both":  the original rule (colour AND depth), kept for reproducibility of earlier tests."""
+    if mode != "both":
+        return _matte2(Path(img_path), mode)
     import cv2
     from PIL import Image
 
@@ -70,6 +78,41 @@ def matte(img_path: Path) -> np.ndarray:
     ff = m.copy()
     cv2.floodFill(ff, np.zeros((h + 2, w + 2), np.uint8), (0, 0), 1)
     m = m | (1 - ff)
+    return cv2.GaussianBlur(m.astype(np.float32) * 255, (5, 5), 0).astype(np.uint8)
+
+
+def _matte2(img_path: Path, mode: str) -> np.ndarray:
+    import cv2
+    from PIL import Image
+
+    from studio.production import parallax
+    rgb = np.asarray(Image.open(img_path).convert("RGB")).astype(np.float32)
+    h, w, _ = rgb.shape
+    border = np.concatenate([rgb[:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3), rgb[:, :6].reshape(-1, 3),
+                             rgb[:, -6:].reshape(-1, 3)])
+    if mode == "auto":
+        mode = "plain" if float(np.std(border, axis=0).mean()) < 22 else "depth"
+    if mode == "plain":
+        bgc = np.median(border, axis=0)
+        near = (np.linalg.norm(rgb - bgc, axis=2) < 30).astype(np.uint8)
+        n, lab = cv2.connectedComponents(near)
+        edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+        bg = np.isin(lab, list(edge))
+        m = (~bg).astype(np.uint8)
+    else:
+        d = parallax.depth_map(img_path)
+        d = cv2.resize(d.astype(np.float32), (w, h))
+        d = (d - d.min()) / (np.ptp(d) + 1e-6)
+        _, t = cv2.threshold((d * 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        m = (t > 0).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m)
+    if n > 1:
+        m = (lab == 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
+    ff = m.copy()
+    cv2.floodFill(ff, np.zeros((h + 2, w + 2), np.uint8), (0, 0), 1)
+    m = m | (1 - ff)
+    m = cv2.erode(m, np.ones((3, 3), np.uint8))
     return cv2.GaussianBlur(m.astype(np.float32) * 255, (5, 5), 0).astype(np.uint8)
 
 
