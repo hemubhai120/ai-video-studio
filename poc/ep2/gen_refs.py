@@ -29,6 +29,7 @@ from studio.production import images  # noqa: E402
 SPEC = json.loads((Path(__file__).with_name("characters.json")).read_text(encoding="utf-8"))
 SLUG = "ep2-yaksha-prashna"
 NEED_GB = 7.0
+NEED_LOADED_GB = 2.5   # headroom once the model is resident
 
 
 def prompts(cid: str, kind: str) -> tuple[str, int, int]:
@@ -67,7 +68,7 @@ def main() -> None:
         n = token_count(SPEC["negative"])
         print(f"negative               {n:3d} tokens"); bad += n > 77
         raise SystemExit(1 if bad else 0)
-    log = []
+    log, loaded = [], False
     with runtime.JobLock(f"ep2 character references ({','.join(ids)})"):
         for kind in kinds:
             for cid in ids:
@@ -76,13 +77,15 @@ def main() -> None:
                     continue
                 prompt, w, h = prompts(cid, kind)
                 for seed in c["seeds"]:
-                    ok, av = runtime.wait_for_memory(NEED_GB, wait_s=120)
+                    need = NEED_GB if not loaded else NEED_LOADED_GB   # the loaded pipeline already holds its RAM
+                    ok, av = runtime.wait_for_memory(need, wait_s=300)
                     if not ok:
-                        raise SystemExit(f"[ep2] only {av:.1f} GB RAM free (< {NEED_GB}); stopping safely")
+                        raise SystemExit(f"[ep2] only {av:.1f} GB RAM free (< {need}); stopping safely")
                     out = out_root / cid / f"{kind}_s{seed}.png"
                     t = time.time()
                     meta = images.generate(prompt, out, model=SPEC["model"], negative=SPEC["negative"],
                                            seed=seed, width=w, height=h, steps=a.steps, cfg=a.cfg, style=False)
+                    loaded = loaded or not meta["cache_hit"]
                     print(f"[ep2] {cid} {kind} seed {seed}: {out.name} "
                           f"({'cache' if meta['cache_hit'] else f'{time.time()-t:.0f}s'}, RAM free {runtime.available_gb():.1f} GB)",
                           flush=True)
