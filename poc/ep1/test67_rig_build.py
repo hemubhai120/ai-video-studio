@@ -499,7 +499,10 @@ def build(draft: bool, rerender: bool) -> Path:
     cues += [("thud", tw - .05, .5) for tw in t_words]     # v4: low thuds only (no noise crashes under the voice)
     cues += [("thud", hh, .25) for hh in hits]
     cues += [("taiko", t_12, .5)]                      # v3: no 28 clock ticks, no wind noise
-    mix, used = build_audio(TL, cues)
+    if VOICE.get("segment"):                           # part of the full episode: video only, cues returned
+        mix, used = None, []
+    else:
+        mix, used = build_audio(TL, cues)
 
     suffix = "-draft" if draft else ""
     out = VOICE.get("out") or B.ROOT / "output" / f"HKstories-ep1-test-scenes6-7-rig{'-voice' if VOICE['dir'] else ''}{suffix}.mp4"
@@ -630,7 +633,7 @@ def build(draft: bool, rerender: bool) -> Path:
                         B.place(f, yadava[fi_], w * xx, h * yy - h * bob, h * sc_, rot=rot)
         if lt < .12 and sid != "6a":
             f *= .2 + .8 * lt / .12
-        if t > TL["end"] - .5:
+        if t > TL["end"] - .5 and not VOICE.get("segment"):
             f *= max(0, (TL["end"] - t) / .5)
         for lid in LINES:
             if L[lid]["start"] - .05 <= t <= L[lid]["end"] + .25:
@@ -649,6 +652,8 @@ def build(draft: bool, rerender: bool) -> Path:
     ff.stdin.close()
     if ff.wait() != 0:
         raise SystemExit("ffmpeg failed")
+    if VOICE.get("segment"):
+        return {"video": tmp, "cues": cues, "TL": TL}
     lv = loudness.master(tmp, mix, out, lufs=-14.0, max_tp=-1.0)
     rep = {"video": str(out), "duration_s": round(n / FPS, 2),
            "shots": [(s, round(a, 2), round(b, 2)) for s, a, b in TL["shots"]],
