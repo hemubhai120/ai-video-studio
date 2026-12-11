@@ -1,0 +1,18 @@
+{
+ "model": "ssd-1b",
+ "style": "Indian graphic novel digital painting, ink lines, dramatic rim light, rich colours",
+ "sheet_suffix": "turnaround sheet, front, three-quarter and side view, full body, grey background",
+ "sheet_style": "graphic novel painting",
+ "negative": "photo, photorealistic, 3d render, cgi, flat vector, chibi, childish cartoon, text, watermark, logo, letters, blurry, lowres, deformed, bad anatomy, extra limbs, extra fingers, two heads, cropped head, crowd, gore, blood",
+ "characters": {
+  "yudhishthira": {"name": "Yudhishthira (Dharmaraja)", "identity": "Yudhishthira, calm Indian prince aged thirty-five, wheat-brown skin, kind steady eyes, neat black beard, top-knot, cream cotton dhoti, royal blue shawl, rudraksha bead necklace", "master_scene": "waist-up portrait, misty forest, morning light", "seeds": [101, 102, 103]},
+  "bhima": {"name": "Bhima", "identity": "Bhima, huge muscular Indian warrior aged thirty-three, dark brown skin, thick black moustache, no beard, hair tied back, broad chest, saffron dhoti, gold armbands, heavy bronze mace on shoulder", "master_scene": "waist-up portrait, forest, warm side light", "seeds": [111, 112, 113]},
+  "arjuna": {"name": "Arjuna", "identity": "Arjuna, lean athletic Indian archer aged thirty-two, wheat-brown skin, sharp focused eyes, thin moustache, long hair tied, white dhoti, green shawl, leather quiver, large wooden longbow", "master_scene": "waist-up portrait, forest, golden rim light", "seeds": [121, 122, 123]},
+  "nakula": {"name": "Nakula", "identity": "Nakula, handsome young Indian prince aged twenty-eight, fair wheat skin, clean-shaven, long wavy hair tied, white dhoti, sky-blue sash, silver armlet, curved sword at waist", "master_scene": "waist-up portrait, forest, soft daylight", "seeds": [131, 132, 133]},
+  "sahadeva": {"name": "Sahadeva", "identity": "Sahadeva, young Indian prince aged twenty-eight, fair wheat skin, clean-shaven, thoughtful eyes, long hair tied, white dhoti, purple sash, silver armlet, palm-leaf manuscript in hand", "master_scene": "waist-up portrait, forest, soft daylight", "seeds": [141, 142, 143]},
+  "brahmin": {"name": "Brahmin", "identity": "old thin Indian brahmin priest aged seventy, shaved head with small tuft, long white beard, sacred thread across chest, white dhoti, worried pleading face, raised empty hands", "master_scene": "waist-up portrait, forest hermitage, morning light", "seeds": [151, 152]},
+  "deer": {"name": "Deer (with fire-sticks)", "identity": "graceful golden-brown spotted deer stag, branching antlers with two wooden fire-sticks tangled in them, alert eyes, leaping", "master_scene": "full body, misty forest clearing", "seeds": [161, 162], "no_sheet": true},
+  "yaksha": {"name": "Yaksha (Dharma in disguise)", "identity": "mysterious divine yaksha, deep emerald skin, glowing golden eyes, square jaw, short black beard, wild black hair, dark green cloth, gold earrings, rising from a misty lake, glowing teal aura", "master_scene": "waist-up portrait, dark misty lake, moonlit", "seeds": [171, 172, 173]},
+  "dharma": {"name": "Dharma / Yama (true form)", "identity": "Lord Dharma Yama, deep emerald skin, glowing golden eyes, square jaw, short black beard, gold crown with small buffalo horns, gold armour, maroon royal robe, golden staff, divine light", "master_scene": "waist-up portrait, radiant lake shore, divine glow", "seeds": [181, 182, 183]}
+ }
+}
