@@ -27,6 +27,18 @@ python3 -m studio.production.narrator import rec/ <dst>/ --lines L12,L13,L14,L15
   The test suite proves the imported speech is sample-identical to the original.
 * `approved` is `false` after every import.
 
+## Exactly what happens to the voice
+
+| Stage | What is done | What is NOT done |
+|---|---|---|
+| Import (`narrator.import_lines`) | decode; resample to 48 kHz if needed (sample-rate conversion only); stereo averaged to mono; cut the silence before the first and after the last speech, keeping 0.15 s of room tone; save 16-bit WAV | no pitch shift, no time-stretch, no speed change, no EQ, no noise reduction, no compression, no level change, no removal of pauses inside the line, no word edits |
+| Timeline | each line placed whole at its start time; lines follow each other with a 0.7 s gap (0.4 s lead-in) | nothing inside a recording is moved |
+| Mix | the narration gets ONE constant gain (whole track); music and SFX are mixed underneath and ducked while the voice speaks | the voice itself is not ducked or processed |
+| Master (`loudness.master`) | one constant gain on the whole mix to −14 LUFS; a peak limiter acts only if a peak would pass −1 dBTP (reported as `peak_reduction_db`) | no other processing |
+
+Proof: `tests/test_narrator.py` checks that the imported speech is sample-identical to the original,
+that inner pauses are kept, and that a different recording gives different timing and subtitles.
+
 ## 3. Timing, subtitles, sync (automatic)
 
 `narrator.place_lines()` lays the recordings end to end (lead 0.4 s, gap 0.7 s between lines; nothing

@@ -47,11 +47,17 @@ SEQ = TD / "rig" / "seq"
 LINES = B.LINES
 LEAD, GAP, TAIL = 0.4, 0.7, 1.0
 VOICE = {"dir": None}          # set by --voice: the user's narration recordings (L12..L16.*)
+RECORDINGS = PD / "recordings" / "voice-test-1"   # where the user's L12..L16 go
 
 
 def import_voice(src: Path) -> Path:
     """The user's L12..L16 recordings -> <test67>/narration/ via studio.production.narrator (format checks,
     48 kHz mono, edge-silence trim only; manifest with SHA-256; approved=False until the user approves)."""
+    placeholder = {narrator.sha256(q) for q in AUD.glob("*.wav")}          # espeak test lines
+    for lid in LINES:
+        q = narrator.find_take(src, lid)
+        if q is not None and narrator.sha256(q) in placeholder:
+            raise SystemExit(f"[voice] {q.name} is the espeak placeholder, not a narrator recording")
     dst = TD / "narration"
     man = narrator.import_lines(src, dst, LINES, narrator=VOICE.get("narrator"))
     VOICE["manifest"] = man
@@ -325,13 +331,21 @@ def build(draft: bool, rerender: bool) -> Path:
     sel = json.loads((PD / "characters" / "selection.json").read_text(encoding="utf-8"))
     boy = B.load_rgba(TD / "chars" / "boy.png")
     nurse = B.load_rgba(TD / "chars" / "nurse.png")
-    roar = B.load_rgba(TD / "chars" / "jambavan_roar_a.png", fade_bottom=.12)
-    krishna = B.load_rgba(PD / "characters" / "krishna" / sel["krishna"]["master"], fade_bottom=.12)
     jewel = B.load_rgba(PD / "characters" / "syamantaka" / sel["syamantaka"]["master"])
     boulder = B.load_rgba(TD / "props" / "boulder.png", crop=(0, 0, 1024, 800))
     tree = B.load_rgba(TD / "props" / "tree.png", ink=True)
     arena_img = np.asarray(Image.open(TD / "plates" / "arena.png").convert("RGB"), np.float32) / 255
-    panels = [B.battle_tile(k, arena_img, krishna, roar, boulder, tree) for k in range(4)]
+    # battle panels from the SAME rigged characters (consistent identity/costume), one pose per panel
+    def rigpose(name: str, k: int) -> np.ndarray:
+        a_ = np.asarray(Image.open(SEQ / name / f"{k:04d}.png")).astype(np.float32) / 255
+        ys, xs = np.where(a_[..., 3] > .5)
+        return a_[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+    nf = seqs["j_fight"][1]
+    poses = [(rigpose("k_fight", nf // 4), rigpose("j_fight", nf // 4)),              # weapons: punch vs block
+             (rigpose("k_fight", 1), rigpose("j_roar", seqs["j_roar"][1])),           # rocks: arms raised
+             (rigpose("k_fight", 1), rigpose("j_fight", 3 * nf // 4)),                # trees
+             (rigpose("k_fight", 3 * nf // 4), rigpose("j_fight", 3 * nf // 4))]      # fists: counter-punch
+    panels = [B.battle_tile(k, arena_img, kp, jp, boulder, tree) for k, (kp, jp) in enumerate(poses)]
     plates = {"6a": B.Plate(TD / "plates" / "chamber.png", w, h, "push-in"),
               "6b": B.Plate(TD / "plates" / "tunnel.png", w, h, "push-in", .06),
               "6c": B.Plate(TD / "plates" / "chamber.png", w, h, "drift-left", .05),
@@ -363,7 +377,7 @@ def build(draft: bool, rerender: bool) -> Path:
     mix, used = build_audio(TL, cues)
 
     suffix = "-draft" if draft else ""
-    out = B.ROOT / "output" / f"HKstories-ep1-test-scenes6-7-rig{'-voice' if VOICE['dir'] else ''}{suffix}.mp4"
+    out = VOICE.get("out") or B.ROOT / "output" / f"HKstories-ep1-test-scenes6-7-rig{'-voice' if VOICE['dir'] else ''}{suffix}.mp4"
     tmp = TD / "work" / f"rig_video{suffix}.mp4"
     n = int(round(TL["end"] * FPS))
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
@@ -452,7 +466,7 @@ def build(draft: bool, rerender: bool) -> Path:
                     hx = w * (.42 if round((hh - t_day) / (FIGHT_P / 2)) % 2 == 0 else .58)
                     B.burst(f, t, hh, hx, h * .44, int(hh * 100) % 997, n=14, sc=sc * .6, col=(1, .85, .5))
                 cyc = .5 + .5 * math.cos(min(max(q, 0), 1) * 3 * 2 * math.pi)
-                day, night = np.array([1.12, 1.0, .82], np.float32), np.array([.30, .42, .95], np.float32)
+                day = np.array([1.12, 1.0, .82], np.float32)
                 f *= (day * cyc + np.array([.55, .65, 1.1], np.float32) * (1 - cyc)) * (.62 + .38 * cyc)
                 days = 1 + int(27 * B.ease(min(max(q, 0), 1))) if t < t_28 else 28
                 for k in range(days):
@@ -536,6 +550,7 @@ def main() -> None:
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--rerender", action="store_true", help="re-render the Blender sequences")
     ap.add_argument("--voice", type=Path, help="folder with the user's narration L12..L16 (.wav/.m4a/...)")
+    ap.add_argument("--out", type=Path, help="output MP4 path (technical tests)")
     ap.add_argument("--narrator", help="narrator profile id (library/narrators/<id>) for the consistency check")
     a = ap.parse_args()
     with runtime.JobLock("ep1-test67-rig"):
@@ -543,6 +558,7 @@ def main() -> None:
             VOICE["src"] = str(a.voice)
             VOICE["narrator"] = a.narrator
             VOICE["dir"] = import_voice(a.voice)
+        VOICE["out"] = a.out
         build(a.draft, a.rerender)
 
 

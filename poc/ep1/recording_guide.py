@@ -114,6 +114,53 @@ def guide() -> str:
     return "\n".join(L) + "\n"
 
 
+TEST_LINES = ["L12", "L13", "L14", "L15", "L16"]
+TEST_DIR = "data/projects/ep1-jambavan-krishna/recordings/voice-test-1"
+
+
+def voice_test() -> str:
+    """One-page sheet for the first genuine narrator test: lines L12-L16 (scenes 6-7)."""
+    T, _ = MD.timing()
+    text = {lid: (sc, opt, txt) for lid, sc, opt, txt in P.LINES}
+    L = ["# Voice test 1 — lines L12–L16 (scenes 6–7)", "",
+         "Five lines from the approved script, word for word. They drive the scenes 6–7 preview: cave, the "
+         "nurse's cry, Jambavan's charge, the 28-day battle, the people leaving.", "",
+         "## Voice", "",
+         "Adult male narrator (≈ 26–30), warm, medium-deep, native Telugu, cinematic storytelling. Natural "
+         "breathing and pauses. Same voice, distance and speed in all five lines; only the emotion changes.", "",
+         "## Files", "",
+         f"Save exactly these five files in **`{TEST_DIR}/`**:", "",
+         "| File | Line | Mood | ≈ s |", "|---|---|---|---|"]
+    for lid in TEST_LINES:
+        L.append(f"| `{lid}.wav` | {lid} | {DIRECTION[lid][0]} | {T[lid]['end'] - T[lid]['start']:.1f} |")
+    L += ["", "WAV, 44.1 or 48 kHz, 16- or 24-bit, mono, no effects (phone: highest-quality WAV, or M4A if WAV is "
+          "not offered). Upload them in this chat if you record away from the studio; they will be placed there.", "",
+          "## The lines (read exactly as written)", ""]
+    for lid in TEST_LINES:
+        sc, opt, txt = text[lid]
+        L += [f"### {lid}.wav — {DIRECTION[lid][0]}{' (optional line — record it anyway)' if opt else ''}", "",
+              f"> {txt}", "", f"How: {DIRECTION[lid][1]}", ""]
+    L += ["Pauses: `,` short breath · `.` ≈ 0.5 s · `—` dramatic beat ≈ 0.5 s · `…` held pause ≈ 1 s.", "",
+          "Practise once: జాంబవంతుడు · ఎలుగుబంట్ల · దూసుకొచ్చాడు · పిడికిళ్లు · ఇరవై ఎనిమిది · పన్నెండు · ద్వారకకు", "",
+          "## Checklist", "",
+          "- [ ] Quiet room, fan/AC off, phone in airplane mode",
+          "- [ ] Microphone 15–20 cm away, slightly to the side; same position for all five lines",
+          "- [ ] Test level: loudest word does not distort (no red meter / no clipping)",
+          "- [ ] About 1 s of silence before and after every line",
+          "- [ ] L12 recorded and listened back", "- [ ] L13 recorded and listened back",
+          "- [ ] L14 recorded and listened back", "- [ ] L15 recorded and listened back",
+          "- [ ] L16 recorded and listened back",
+          "- [ ] Words exactly as written (no added or changed words)",
+          "- [ ] Files named L12.wav … L16.wav, nothing else in the folder name changed", "",
+          "## What the studio does with them", "",
+          "Checks each file (missing, clipping, silence, noise, cut-off syllables, a line that sounds different), "
+          "converts it to 48 kHz mono and trims only the silence before/after the speech. Pitch, speed, words "
+          "and the pauses inside the line are not changed. The real lengths then set the shot cuts, the "
+          "character actions, the subtitles, the SFX and the music. The preview stays marked NOT FOR UPLOAD "
+          "until you approve it.", ""]
+    return "\n".join(L)
+
+
 def script_txt() -> str:
     return "\n\n".join(f"{lid}\n{txt}" for lid, _sc, _opt, txt in P.LINES) + "\n"
 
@@ -122,7 +169,10 @@ def main() -> None:
     plans = B_PD / "plans"
     out = ROOT / "output" / "HKstories-ep1-prep"
     out.mkdir(parents=True, exist_ok=True)
-    for name, text in (("11_narration_recording_guide.md", guide()), ("11_narration_script.txt", script_txt())):
+    rec = ROOT / TEST_DIR
+    rec.mkdir(parents=True, exist_ok=True)
+    for name, text in (("11_narration_recording_guide.md", guide()), ("11_narration_script.txt", script_txt()),
+                       ("12_voice_test_L12-L16.md", voice_test())):
         (plans / name).write_text(text, encoding="utf-8")
         shutil.copyfile(plans / name, out / name)
         print(out / name)

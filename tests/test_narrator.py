@@ -113,3 +113,34 @@ def test_place_lines_and_srt_use_exact_text():
     assert "00:00:00," in s and "చివరి వాక్యం!" in s
     body = " ".join(l for l in s.splitlines() if l and "-->" not in l and not l.isdigit())
     assert body.replace(" ", "") == "".join(texts.values()).replace(" ", "")
+
+
+def test_silent_file_is_refused_and_noise_is_warned(tmp_path):
+    silent = np.random.default_rng(1).standard_normal(SR * 2).astype(np.float32) * 1e-4
+    r = N.inspect(put(tmp_path, "s.wav", silent))
+    assert any("no speech" in e for e in r["errors"])
+    noisy = voiced() + np.random.default_rng(2).standard_normal(voiced().size).astype(np.float32) * .02
+    r = N.inspect(put(tmp_path, "n.wav", noisy))
+    assert r["errors"] == [] and any("noisy" in w for w in r["warnings"])
+
+
+def test_long_inner_pause_is_kept_but_warned(tmp_path):
+    x = np.concatenate([voiced(sec=1.0, pad=.5), np.zeros(int(2.6 * SR), np.float32), voiced(sec=1.0, pad=.5)])
+    r = N.inspect(put(tmp_path, "p.wav", x))
+    assert any("long pause" in w for w in r["warnings"])
+    src = tmp_path / "src"
+    src.mkdir()
+    put(src, "L01.wav", x)
+    m = N.import_lines(src, tmp_path / "dst", ["L01"])
+    # the pause stays: duration = speech span + padding, nothing removed inside
+    assert m["lines"]["L01"]["duration_s"] > 1.0 + 2.6 + 1.0
+
+
+def test_timing_and_subtitles_follow_the_recording():
+    texts = {"L01": "ఒకటి రెండు, మూడు నాలుగు.", "L02": "ఐదు ఆరు."}
+    slow = {"L01": voiced(sec=4.0, pad=.15), "L02": voiced(sec=1.0, pad=.15)}
+    fast = {"L01": voiced(sec=2.0, pad=.15), "L02": voiced(sec=1.0, pad=.15)}
+    A, B = N.place_lines(slow, texts), N.place_lines(fast, texts)
+    assert A["L02"]["start"] - B["L02"]["start"] > 1.9          # a longer L01 pushes L02 later
+    assert N.word_time(A, "L01", "నాలుగు") > N.word_time(B, "L01", "నాలుగు")
+    assert N.srt(A) != N.srt(B)

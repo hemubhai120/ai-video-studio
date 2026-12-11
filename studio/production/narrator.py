@@ -127,6 +127,14 @@ def inspect(path: Path) -> dict:
                  "f0_median_hz": f0_median(x, SR), "centroid_hz": centroid(x, SR) if x.size else None})
     if dur < .5:
         errors.append("shorter than 0.5 s")
+    if peak < .003 or info["snr_db"] < 10:
+        errors.append("no speech detected (silent or only background noise)")
+    else:
+        gaps = _long_pauses(db, loud)
+        if gaps:
+            warnings.append("long pause(s) inside the line at " + ", ".join(f"{a:.1f}-{b:.1f} s" for a, b in gaps)
+                            + ": kept as recorded; re-record if not intended")
+    info["long_pauses_s"] = [[round(a, 2), round(b, 2)] for a, b in (_long_pauses(db, loud) if peak >= .003 else [])]
     if clip > .001:
         errors.append(f"clipping on {clip:.2%} of the samples: record again a little further from the microphone")
     elif peak > .99:
@@ -144,6 +152,16 @@ def inspect(path: Path) -> dict:
     if dur - s1 < .05:
         warnings.append("speech runs to the very end: the last syllable may be cut")
     return {**info, "errors": errors, "warnings": warnings}
+
+
+def _long_pauses(db: np.ndarray, loud: float, rel: float = -35.0, longer: float = 2.0) -> list[tuple[float, float]]:
+    """Silent stretches longer than `longer` s between speech (10 ms frames)."""
+    on = np.where(db > max(loud + rel, -60))[0]
+    out = []
+    for a, b in zip(on[:-1], on[1:]):
+        if (b - a) * .01 > longer:
+            out.append((a * .01, b * .01))
+    return out
 
 
 def sha256(path: Path) -> str:
