@@ -99,6 +99,24 @@ def timeline() -> dict:
 
 
 # ------------------------------------------------------------------ rig sequences (Blender)
+def punch(f: np.ndarray, z: float) -> np.ndarray:
+    """Whole-frame camera punch-in by z (0.03 = 3 %), centred."""
+    if z < .002:
+        return f
+    h, w = f.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h * .55), 0, 1 + z)
+    return cv2.warpAffine(f, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+def pulse(t: float, hits, k: float = .05, d: float = 7.0) -> float:
+    return sum(k * math.exp(-(t - x) * d) for x in hits if 0 <= t - x < 1)
+
+
+# (figure, x, feet y, height, phase) - Krishna's companions, back row first
+CROWD = [(1, .18, .80, .26, .3), (3, .40, .79, .24, 1.1), (0, .62, .80, .27, 2.0), (2, .85, .81, .25, .7),
+         (2, .08, .86, .33, 1.6), (0, .30, .87, .34, 2.4), (1, .52, .86, .33, .2), (3, .74, .88, .35, 1.3),
+         (0, .95, .87, .33, 2.9), (3, .20, .95, .44, .9), (1, .45, .96, .46, 1.9), (2, .70, .95, .45, 2.6),
+         (0, .92, .97, .47, .5)]
 FIGHT_P = 1.1          # one exchange pair = Jambavan punch + Krishna counter; hits every 0.55 s
 
 
@@ -212,7 +230,8 @@ def _env(n, a, d):
     return np.minimum(t / max(a, 1e-4), 1) * np.exp(-d * t)
 
 
-def _noise(n, seed, lp=None):
+def _noise(n, seed, lp=2000):
+    """Low-passed noise (no hiss above ~lp Hz: v3 mix fix)."""
     x = np.random.default_rng(seed).standard_normal(n)
     if lp:
         k = max(1, int(SR / lp))
@@ -279,10 +298,10 @@ def build_audio(TL: dict, cues: list[tuple[str, float, float]]) -> tuple[Path, l
     pk = np.max(np.abs(voice)) + 1e-9
     voice *= .5 / pk
     # music: mystery bed (whole) + battle drums during the fight, ducked under the voice
-    bed = music.ambient(n / SR, "mystery", seed=17)[:n]
+    bed = music.ambient(n / SR, "mystery", seed=17, wash=False)[:n]   # pads only: no noise wash / pings
     if bed.ndim == 2:
         bed = bed.mean(axis=1)
-    bed = bed / (np.max(np.abs(bed)) + 1e-9) * .16
+    bed = bed / (np.max(np.abs(bed)) + 1e-9) * .10
     S = sfx()
     drums = np.zeros(n)
     t_day, t_28 = TL["cues"]["day_cycle"], TL["cues"]["day28"]
@@ -294,8 +313,11 @@ def build_audio(TL: dict, cues: list[tuple[str, float, float]]) -> tuple[Path, l
         tt += FIGHT_P / 4
     # duck: envelope of the voice (50 ms smoothing)
     env = np.convolve(np.abs(voice), np.ones(int(.05 * SR)) / (.05 * SR), "same")
-    duck = 1 - .55 * np.clip(env / (np.percentile(env[env > 1e-4], 60) + 1e-9), 0, 1)
-    duck = np.convolve(duck, np.ones(int(.15 * SR)) / (.15 * SR), "same")
+    # speech present -> music/SFX down to ~15 % (-16 dB); hold 0.4 s so it doesn't pump between words
+    sp = (env > .08 * np.percentile(env[env > 1e-4], 90)).astype(float)
+    sp = np.convolve(sp, np.ones(int(.4 * SR)), "same") > 0
+    duck = 1 - .85 * sp
+    duck = np.convolve(duck, np.ones(int(.12 * SR)) / (.12 * SR), "same")
     fx = np.zeros(n)
     used = []
     for name, t, vol in cues:
@@ -308,7 +330,7 @@ def build_audio(TL: dict, cues: list[tuple[str, float, float]]) -> tuple[Path, l
         used.append((name, round(t, 2)))
     fx = .32 * np.tanh(fx / .32)                       # soft-saturate transients (less limiting at the master)
     drums = .2 * np.tanh(drums / .2)
-    mix = voice + (bed + drums) * duck + fx * (.6 + .4 * duck)
+    mix = voice + (bed + drums) * duck + fx * (.3 + .7 * duck)
     mix = np.clip(mix / (np.max(np.abs(mix)) + 1e-9) * .89, -1, 1)
     st = np.stack([mix, mix], 1)
     out = TD / "work" / "rig_mix.wav"
@@ -351,6 +373,12 @@ def build(draft: bool, rerender: bool) -> Path:
               "6c": B.Plate(TD / "plates" / "chamber.png", w, h, "drift-left", .05),
               "7a": B.Plate(TD / "plates" / "arena.png", w, h, "push-in"),
               "7b": B.Plate(TD / "plates" / "cavemouth.png", w, h, "pull-out", .05)}
+    road = B.Plate(TD / "plates" / "dwaraka_road.png", w, h, "push-in", .05)
+    yadava = []
+    for k in range(1, 5):                                   # dusk grade so they sit in the plates
+        y_ = B.load_rgba(TD / "chars" / f"yadava_{k}.png")
+        y_[..., :3] *= np.array([.78, .68, .66], np.float32)
+        yadava.append(y_)
     dust = B.Particles(70, 7, w, h)
     tx = B.Text(sc)
     k_cry = wt("L12", "కేక")
@@ -358,6 +386,7 @@ def build(draft: bool, rerender: bool) -> Path:
     t_words = [wt("L15", x) for x in ("ఆయుధాలు", "రాళ్లు", "చెట్లు", "పిడికిళ్లు")]
     t_day, t_28 = wt("L15", "పగలూ"), wt("L15", "రోజులు")
     t_12 = wt("L16", "పన్నెండు")
+    t_go = wt("L16", "ఆశ") - .1       # they give up and turn back to Dwaraka
     TL["cues"] = {"cry": k_cry, "name": t_name, "panels": t_words, "day_cycle": t_day, "day28": t_28, "twelve": t_12}
     s6b = TL["shots"][1][1]
     t_in = s6b + .7                    # Jambavan's charge starts (eyes first)
@@ -366,14 +395,13 @@ def build(draft: bool, rerender: bool) -> Path:
     hits = [t_day + FIGHT_P / 4 + k * FIGHT_P / 2 for k in range(int((t_28 - t_day) / (FIGHT_P / 2)) + 1)]
     # SFX cue list (name, time, volume)
     cues = [("shimmer", .1, .8)]
-    cues += [("step", s, .5) for s in np.arange(.5, walk_end, .5)]
+    cues += [("step", s, .3) for s in np.arange(.5, walk_end, .5)]
     cues += [("stinger", k_cry - .02, .9), ("roar", t_in + .05, 1.0), ("impact", t_land, .7), ("roar", t_land, .6)]
     cues += [("taiko", t_name - .1, .6)]
     cues += [("taiko", tw - .05, .9) for tw in t_words]
     cues += [("clash", t_words[0], .7), ("rocks", t_words[1], .8), ("crack", t_words[2], .7), ("impact", t_words[3], .9)]
-    cues += [("impact", hh, .55) for hh in hits]
-    cues += [("tick", t_day + (t_28 - t_day) * k / 27, 1.0) for k in range(28)]
-    cues += [("wind", TL["shots"][4][1], 1.0), ("taiko", t_12, .5)]
+    cues += [("impact", hh, .3) for hh in hits]
+    cues += [("taiko", t_12, .5)]                      # v3: no 28 clock ticks, no wind noise
     mix, used = build_audio(TL, cues)
 
     suffix = "-draft" if draft else ""
@@ -429,6 +457,7 @@ def build(draft: bool, rerender: bool) -> Path:
                     R.place(f, "j_roar", fi(t_land), w * .5, fy_, body, loop=False)
                 B.burst(f, t, t_land, w * .5, h * .92, 3, sc=sc)
                 dust.draw(f, t, 2.5, col=(.55, .45, .35))
+            f = punch(f, pulse(t, [t_land], .08, 5))
             if t >= t_name - .1:
                 q = B.back_out((t - t_name + .1) / .4)
                 card = tx.render("name", "జాంబవంతుడు — ఎలుగుబంట్ల రాజు", tx.lab, (255, 214, 120, 255), int(5 * sc), w * .9)
@@ -438,7 +467,8 @@ def build(draft: bool, rerender: bool) -> Path:
             R.place(f, "j_idle", fi(s0), w * .76, h * .80, h * .62)
             B.glow(f, w * .24, h * .30, h * .09, (.45, .6, 1.0), .45)
             R.place(f, "k_raise", fi(s0 + .3), w * .24, h * .86, h * .58, loop=False)
-            dust.draw(f, 0.0)
+            dust.draw(f, t, .5)
+            f = punch(f, .06 * B.ease(p))                    # slow push-in on the two of them
         elif sid == "7a":
             if t < t_day - .15:
                 f = plates["7a"].frame(p * .4) * .25
@@ -473,36 +503,50 @@ def build(draft: bool, rerender: bool) -> Path:
                     x = w * (.08 + (k % 14) * .06)
                     y = h * (.06 + (k // 14) * .07)
                     cv2.line(f, (int(x), int(y)), (int(x + w * .02), int(y + h * .05)), (.92, .88, .8), max(1, int(4 * sc)), cv2.LINE_AA)
+                f = punch(f, pulse(t, hits, .035))
                 cnt = tx.render(f"d{days}", f"రోజు {days}", tx.lab, (255, 230, 170, 255), int(6 * sc), w * .8)
                 B.overlay(f, cnt, (w - cnt.shape[1]) / 2, h * .20, 1)
-        else:   # 7b (unchanged from v1)
-            f = plates["7b"].frame(p) * .75
-            f *= np.array([.85, .88, 1.0], np.float32)
-            n12 = min(12, max(0, int((t - t_12 + .2) / .07)))
-            for k in range(n12):
-                grp, j = divmod(k, 5)
-                x = w * (.12 + grp * .22 + j * .035)
-                if j == 4:
-                    cv2.line(f, (int(x - w * .15), int(h * .52)), (int(x + w * .01), int(h * .46)), (.9, .9, .85), max(1, int(5 * sc)), cv2.LINE_AA)
-                else:
-                    cv2.line(f, (int(x), int(h * .45)), (int(x), int(h * .53)), (.9, .9, .85), max(1, int(5 * sc)), cv2.LINE_AA)
-            if n12:
-                lab = tx.render("12", "12 రోజులు", tx.lab, (235, 235, 255, 255), int(5 * sc), w * .6)
-                B.overlay(f, lab, w * .12, h * .36, B.ease((t - t_12) / .3))
-            walk = B.ease((t - wt("L16", "వెళ్లిపోయారు") + 1.2) / 3.0)
-            sa = np.zeros(f.shape[:2], np.float32)
-            a = 1 - B.ease((t - L["L16"]["end"]) / .8)
-            for k in range(5):
-                x = w * (.40 + k * .045 + walk * .10)
-                y = h * (.74 - walk * .10) + (k % 2) * h * .01
-                s_ = (1 - walk * .5) * h * .04
-                if a > .05:
-                    cv2.circle(sa, (int(x), int(y - s_ * 1.3)), max(1, int(s_ * .24)), 1.0, -1, cv2.LINE_AA)
-                    pts = np.array([[x - s_ * .25, y + s_ * .7], [x + s_ * .25, y + s_ * .7], [x + s_ * .18, y - s_ * 1.05],
-                                    [x - s_ * .18, y - s_ * 1.05]], np.int32)
-                    cv2.fillPoly(sa, [pts], 1.0, cv2.LINE_AA)
-            sa = cv2.GaussianBlur(sa, (0, 0), 1.2)[..., None] * .8 * max(a, 0)
-            f = f * (1 - sa) + np.array([.04, .04, .07], np.float32) * sa
+        else:   # 7b v3: the companions wait at the cave mouth, then walk back to Dwaraka (Bhagavata 10.56)
+            if t < t_go + .5:     # waiting: backs to the camera, facing the cave; days pass
+                f = plates["7b"].frame(min(p * 1.6, 1)) * .78
+                q = min(max((t - s0) / max(t_go - s0, .1), 0), 1)
+                cyc = .5 + .5 * math.cos(q * 12 * 2 * math.pi)            # 12 quick day/night cycles
+                f *= np.array([.95, .9, .85], np.float32) * cyc + np.array([.45, .52, .85], np.float32) * (1 - cyc)
+                for k, (fi_, x, y, hh, ph) in enumerate(CROWD):
+                    sway = math.sin(t * 1.3 + ph) * 1.2
+                    B.place(f, yadava[fi_], w * x, h * (y + .09), h * hh, rot=sway)
+                n12 = min(12, max(0, int((t - t_12 + .2) / .07)))
+                for k in range(n12):
+                    grp, j = divmod(k, 5)
+                    x = w * (.12 + grp * .22 + j * .035)
+                    if j == 4:
+                        cv2.line(f, (int(x - w * .15), int(h * .22)), (int(x + w * .01), int(h * .16)), (.95, .95, .9), max(1, int(5 * sc)), cv2.LINE_AA)
+                    else:
+                        cv2.line(f, (int(x), int(h * .15)), (int(x), int(h * .23)), (.95, .95, .9), max(1, int(5 * sc)), cv2.LINE_AA)
+                if n12:
+                    lab = tx.render("12", "12 రోజులు", tx.lab, (235, 235, 255, 255), int(5 * sc), w * .6)
+                    B.overlay(f, lab, w * .12, h * .06, B.ease((t - t_12) / .3))
+                if t > t_go:
+                    g = road.frame(0) * np.array([.9, .8, .78], np.float32)
+                    f = f * (1 - (t - t_go) / .5) + g * ((t - t_go) / .5)
+            if t >= t_go + .5:    # walking away down the road toward the distant city
+                f = road.frame(min((t - t_go) / (TL["end"] - t_go), 1)) * np.array([.9, .8, .78], np.float32)
+            if t >= t_go:
+                lay = []
+                for k, (fi_, x, y, hh, ph) in enumerate(CROWD):
+                    u = B.ease(min(max((t - t_go - ph * .12) / 4.5, 0), 1))
+                    yy = y + .09 - u * (.40 - (1 - y) * .3)
+                    sc_ = hh * (1 - .72 * u)
+                    xx = x + (.62 - x) * u * .55
+                    step = (t - t_go) * 3.2 + ph
+                    bob = abs(math.sin(math.pi * step)) * sc_ * .03
+                    lay.append((yy, fi_, xx, yy, sc_, bob, math.sin(math.pi * step) * 2.5))
+                for _, fi_, xx, yy, sc_, bob, rot in sorted(lay):
+                    if t < t_go + .5:
+                        al = (t - t_go) / .5
+                        B.place(f, yadava[fi_], w * xx, h * yy - h * bob, h * sc_, rot=rot, alpha=al)
+                    else:
+                        B.place(f, yadava[fi_], w * xx, h * yy - h * bob, h * sc_, rot=rot)
         if lt < .12 and sid != "6a":
             f *= .2 + .8 * lt / .12
         if t > TL["end"] - .5:

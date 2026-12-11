@@ -26,7 +26,8 @@ MOODS = {
 }
 
 
-def ambient(seconds: float, mood: str = "ocean", seed: int = 7) -> np.ndarray:
+def ambient(seconds: float, mood: str = "ocean", seed: int = 7, wash: bool = True) -> np.ndarray:
+    """Chord pads (+ noise wash and pings unless wash=False: pads only, no hiss, for under a narrator)."""
     m = MOODS[mood]
     rng = np.random.default_rng(seed)
     n = int(seconds * SR)
@@ -49,7 +50,7 @@ def ambient(seconds: float, mood: str = "ocean", seed: int = 7) -> np.ndarray:
                 out[seg, 0] += w * env * lfo * amp * (1 - pan)
                 out[seg, 1] += w * env * lfo * amp * pan
     # ocean wash: low-passed noise with slow swell
-    noise = rng.standard_normal((n, 2)) * m["noise"]
+    noise = rng.standard_normal((n, 2)) * (m["noise"] if wash else 0.0)
     swell = 0.6 + 0.4 * np.sin(2 * np.pi * t / 11.0)[:, None]
     from numpy.fft import irfft, rfft
     spec = rfft(noise, axis=0)
@@ -57,7 +58,7 @@ def ambient(seconds: float, mood: str = "ocean", seed: int = 7) -> np.ndarray:
     spec *= (1 / (1 + (freqs / 400.0) ** 2))[:, None]
     out += irfft(spec, n=n, axis=0) * swell * 3
     # occasional soft bubble pings
-    for _ in range(int(seconds / 3)):
+    for _ in range(int(seconds / 3) if wash else 0):
         at = rng.uniform(0, seconds - 0.5)
         i0 = int(at * SR)
         ln = int(0.18 * SR)
