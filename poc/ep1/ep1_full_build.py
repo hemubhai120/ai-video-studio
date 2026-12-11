@@ -617,6 +617,8 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
 
     def frame(t: float) -> np.ndarray:
         sid, a, b, lid = next((s for s in TL["shots"] if s[1] <= t < s[2]), TL["shots"][-1])
+        if sid[0] in "67":    # frame rounding at the rig segment's edges: use the neighbouring shot
+            sid, a, b, lid = next(s for s in TL["shots"] if s[0] == ("8a" if t > cut("L14") else "5b"))
         lt, p = t - a, min(max((t - a) / (b - a), 0), 1)
         f = DRAW[sid](t, lt, p, a, b)
         f = f * vig
