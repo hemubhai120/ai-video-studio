@@ -46,6 +46,7 @@ AUD = TD / "audio"
 SEQ = TD / "rig" / "seq"
 LINES = B.LINES
 LEAD, GAP, TAIL = 0.4, 0.7, 1.0
+CUT_PRE = 0.35                 # a shot starts this long before its line
 VOICE = {"dir": None}          # set by --voice: the user's narration recordings (L12..L16.*)
 RECORDINGS = PD / "recordings" / "voice-test-1"   # where the user's L12..L16 go
 
@@ -92,13 +93,35 @@ def timeline() -> dict:
             if word in ph["text"]:
                 return float(NS.word_time(L[lid]["al"], i, word))
         raise KeyError(word)
-    cut = lambda lid: L[lid]["start"] - 0.35  # noqa: E731
+    for a_, b_ in zip(LINES, LINES[1:]):
+        L[a_]["cap_end"] = min(L[a_]["end"] + .25, L[b_]["start"] - .07)
+    cut = lambda lid: L[lid]["start"] - CUT_PRE  # noqa: E731
     shots = [("6a", 0.0, cut("L13")), ("6b", cut("L13"), cut("L14")), ("6c", cut("L14"), cut("L15")),
              ("7a", cut("L15"), cut("L16")), ("7b", cut("L16"), L["L16"]["end"] + TAIL)]
     return {"lines": L, "wt": wt, "shots": shots, "end": shots[-1][2]}
 
 
 # ------------------------------------------------------------------ rig sequences (Blender)
+_BRAND: dict = {}
+
+
+def brand(f: np.ndarray, sc: float) -> None:
+    """Channel bug 'HKstories', top-right, the whole video (final renders)."""
+    if sc not in _BRAND:
+        from PIL import ImageDraw
+        fnt = B.font("NotoSans-Bold.ttf", int(38 * sc))
+        d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+        bb = d.textbbox((0, 0), "HKstories", font=fnt)
+        pad = int(14 * sc)
+        im = Image.new("RGBA", (bb[2] - bb[0] + 2 * pad, bb[3] - bb[1] + 2 * pad), (0, 0, 0, 0))
+        g = ImageDraw.Draw(im)
+        g.rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=int(12 * sc), fill=(15, 10, 8, 150))
+        g.text((pad - bb[0], pad - bb[1]), "HKstories", font=fnt, fill=(255, 214, 120, 255))
+        _BRAND[sc] = np.asarray(im, np.float32) / 255
+    im = _BRAND[sc]
+    B.overlay(f, im, f.shape[1] - im.shape[1] - 28 * sc, 40 * sc, .85)
+
+
 def punch(f: np.ndarray, z: float) -> np.ndarray:
     """Whole-frame camera punch-in by z (0.03 = 3 %), centred."""
     if z < .002:
@@ -636,16 +659,19 @@ def build(draft: bool, rerender: bool) -> Path:
         if t > TL["end"] - .5 and not VOICE.get("segment"):
             f *= max(0, (TL["end"] - t) / .5)
         for lid in LINES:
-            if L[lid]["start"] - .05 <= t <= L[lid]["end"] + .25:
+            if L[lid]["start"] - .05 <= t <= L[lid].get("cap_end", L[lid]["end"] + .25):
                 cap = tx.render(lid, L[lid]["text"], tx.cap, (255, 255, 255, 255), int(5 * sc), w * .86)
                 B.overlay(f, cap, (w - cap.shape[1]) / 2, h * .80, 1)
-        wm = tx.render("wm2", (("AI-GENERATED VOICE · TEST PREVIEW · NOT FOR UPLOAD · AI-assisted illustrations"
-                                if VOICE.get("ai") else
-                                "TEST PREVIEW · NARRATION NOT YET APPROVED · NOT FOR UPLOAD · AI-assisted illustrations")
-                               if VOICE["dir"] else
-                               "PLACEHOLDER VOICE (espeak) · TEST PREVIEW · NOT FOR UPLOAD · AI-assisted illustrations"),
-                       tx.small, (255, 255, 255, 190), int(2 * sc), w * .95)
-        B.overlay(f, wm, (w - wm.shape[1]) / 2, h * .955, .85)
+        if VOICE.get("final"):
+            brand(f, sc)
+        else:
+            wm = tx.render("wm2", (("AI-GENERATED VOICE · TEST PREVIEW · NOT FOR UPLOAD · AI-assisted illustrations"
+                                    if VOICE.get("ai") else
+                                    "TEST PREVIEW · NARRATION NOT YET APPROVED · NOT FOR UPLOAD · AI-assisted illustrations")
+                                   if VOICE["dir"] else
+                                   "PLACEHOLDER VOICE (espeak) · TEST PREVIEW · NOT FOR UPLOAD · AI-assisted illustrations"),
+                           tx.small, (255, 255, 255, 190), int(2 * sc), w * .95)
+            B.overlay(f, wm, (w - wm.shape[1]) / 2, h * .955, .85)
         ff.stdin.write((np.clip(f, 0, 1) * 255).astype(np.uint8).tobytes())
         if i % 150 == 0:
             print(f"[ep1-rig] frame {i}/{n} ({sid})", flush=True)
