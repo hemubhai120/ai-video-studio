@@ -26,6 +26,7 @@ NE = "library/geo/natural-earth"
 PLACES = {
     "Recife": (-34.909, -8.061), "Lisbon": (-9.147, 38.725), "Cape of Good Hope": (18.474, -34.357),
     "Goa": (73.828, 15.491), "Guntur": (80.437, 16.307), "Vijayawada": (80.628, 16.522),
+    "Lasalgaon": (74.233, 20.150), "Nashik": (73.790, 19.997),
     "Mozambique Channel": (41.0, -17.0), "Arabian Sea": (65.0, 12.0), "Mid Atlantic": (-25.0, 10.0),
     "South Atlantic": (-10.0, -28.0), "Cape Verde": (-23.5, 15.0),
 }

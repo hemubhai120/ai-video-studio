@@ -1,0 +1,686 @@
+<!doctype html>
+<!--
+  HKstories · HyperFrames template: onion3d  (Three.js MIT, procedural 3D, no downloaded models)
+  One continuous 3D explainer for "why onions make you cry", acted out word by word.
+  Every frame is a pure function of timeline time (deterministic, no random/Date).
+  Worlds: kitchen (board, onion, knife, fridge, high-speed camera), cells (burst + enzyme + molecule),
+  eye (gas, corneal nerves, signal, tear gland, tears), lab (2002 / Japan / 2013 Ig Nobel trophy), India map.
+  Variables: cues (JSON {name: seconds}), labels (JSON {name: text}), india/state (SVG), geo (india.json).
+-->
+<html lang="te" data-resolution="__RESOLUTION__" data-composition-variables='[
+  {"id":"cues","type":"string","label":"cue times JSON","default":"{}"},
+  {"id":"labels","type":"string","label":"label texts JSON","default":"{}"},
+  {"id":"india","type":"string","label":"india.svg","default":""},
+  {"id":"state","type":"string","label":"state svg","default":""},
+  {"id":"geo","type":"string","label":"india.json content","default":"{}"}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=__W__, height=__H__" />
+<script src="gsap.min.js"></script>
+<style>
+  @font-face { font-family: "StudioSans"; src: url("fonts/NotoSansTelugu-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "StudioLatin"; src: url("fonts/NotoSans-Bold.ttf"); font-weight: 700; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: __W__px; height: __H__px; overflow: hidden; background: #000; }
+  #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "StudioLatin", "StudioSans", sans-serif; color: #fff; }
+  #c { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; }
+  #dip { position: absolute; inset: 0; background: #fff8ec; opacity: 0; }
+  .ov { position: absolute; opacity: 0; font-weight: 700; white-space: nowrap; }
+  .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); opacity: 0; font-weight: 700; white-space: nowrap;
+         font-size: 52px; padding: 10px 30px; border-radius: 20px; color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+  .top { left: 50%; top: 9%; transform: translateX(-50%); text-align: center; }
+  #title { font-size: 92px; color: #fff; text-shadow: 0 6px 18px rgba(0,0,0,.55), 0 0 4px #000; }
+  #kick { font-size: 54px; color: #ffd166; top: 5.2%; padding: 8px 34px; border: 5px solid #ffd166; border-radius: 99px; background: rgba(0,0,0,.45); }
+  #year { font-size: 230px; color: #fff; top: 17%; text-shadow: 0 10px 30px rgba(0,0,0,.5); font-family: "StudioLatin"; }
+  .badge { font-size: 56px; padding: 14px 40px; border-radius: 26px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+  #rec { left: 7%; top: 13%; font-size: 50px; color: #ff3b30; font-family: "StudioLatin"; text-shadow: 0 0 8px #000; }
+  #slow { right: 7%; top: 13%; font-size: 46px; color: #fff; background: rgba(0,0,0,.55); padding: 6px 22px; border-radius: 12px; font-family: "StudioLatin"; }
+  .bar { position: absolute; bottom: 0; width: 120px; border-radius: 16px 16px 0 0; }
+  #bars { left: 50%; top: 21%; width: 520px; height: 330px; transform: translateX(-50%); }
+  .blab { position: absolute; bottom: -78px; width: 220px; text-align: center; font-size: 44px; color: #222; }
+  .bnum { position: absolute; width: 220px; text-align: center; font-size: 44px; color: #222; }
+  #mark { font-size: 260px; left: 50%; top: 40%; transform: translate(-50%, -50%); font-family: "StudioLatin"; }
+  #src { left: 0; right: 0; bottom: 2.2%; text-align: center; font-size: 30px; color: rgba(255,255,255,.85); text-shadow: 0 2px 6px #000; font-weight: 400; }
+  #bubble { font-size: 70px; color: #222; background: #fff; padding: 20px 46px; border-radius: 40px; box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+  #bubble:after { content: ""; position: absolute; left: 60px; bottom: -36px; border: 20px solid transparent; border-top: 26px solid #fff; }
+  #follow { left: 50%; top: 30%; transform: translateX(-50%); text-align: center; }
+  #follow .p1 { font-size: 64px; color: #222; background: #fff; padding: 18px 44px; border-radius: 30px; display: inline-block; }
+  #follow .p2 { margin-top: 34px; font-size: 66px; background: #e8322b; color: #fff; padding: 18px 54px; border-radius: 99px; display: inline-block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__">
+  <canvas id="c" width="__W__" height="__H__"></canvas>
+  <div id="tags"></div>
+  <div class="ov top" id="kick"></div>
+  <div class="ov top" id="title"></div>
+  <div class="ov top" id="year"></div>
+  <div class="ov" id="rec">● REC</div>
+  <div class="ov" id="slow">SLOW MOTION</div>
+  <div class="ov" id="bars"><div class="bar" id="b1" style="left:60px;background:#4aa3ff"></div><div class="bar" id="b2" style="left:340px;background:#ffb020"></div>
+    <div class="blab" style="left:10px" id="bl1"></div><div class="blab" style="left:290px" id="bl2"></div></div>
+  <div class="ov" id="mark"></div>
+  <div class="ov" id="bubble"></div>
+  <div class="ov" id="follow"><div class="p1" id="f1"></div><br><div class="p2" id="f2"></div></div>
+  <div class="ov" id="src"></div>
+  <div id="dip"></div>
+</div>
+<script type="module">
+import * as THREE from "./three.module.js";
+const v = window.__hyperframes.getVariables();
+const D = __DURATION__, W = __W__, H = __H__;
+const $ = (s) => document.querySelector(s);
+const C = JSON.parse(v.cues || "{}"), L = JSON.parse(v.labels || "{}");
+const geo = typeof v.geo === "string" ? JSON.parse(v.geo || "{}") : (v.geo || {});
+const c = (k, d = 0) => (k in C ? C[k] : d);
+// ---------- math helpers (pure) ----------
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sm = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const outBack = (x) => { x = cl(x); const s = 2.2; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+const pop = (t, at, d = .35) => outBack((t - at) / d);
+const win = (t, a, b, f = .25) => sm(a, a + f, t) * (1 - sm(b - f, b, t));
+const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const TAU = Math.PI * 2;
+
+// ---------- renderer ----------
+const r = new THREE.WebGLRenderer({ canvas: $("#c"), antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.outputColorSpace = THREE.SRGBColorSpace;
+const sc = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(34, W / H, .05, 80);
+const hemi = new THREE.HemisphereLight(0xfff4e0, 0x6a4a35, 1.5); sc.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(3, 6, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: .5, far: 25 }); sc.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe2ff, .8); fill.position.set(-4, 2, 3); sc.add(fill);
+{ const es = new THREE.Scene(); es.background = new THREE.Color(0x8a8f96);
+  const eb = (c, p, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...sz), new THREE.MeshBasicMaterial({ color: c })); m.position.set(...p); es.add(m); };
+  eb(0xffffff, [0, 6, 0], [12, .2, 12]); eb(0xfff0d8, [-6, 2, 0], [.2, 6, 10]); eb(0xdfeaff, [6, 2, 0], [.2, 6, 10]); eb(0x6a5040, [0, -3, 0], [14, .2, 14]); eb(0xffffff, [0, 2, -6], [6, 3, .2]);
+  const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(es, .04).texture; sc.environmentIntensity = .9; }
+const M = (col, o = {}) => new THREE.MeshStandardMaterial({ color: col, roughness: .55, ...o });
+const add = (g, m, p = [0, 0, 0], parent) => { const x = new THREE.Mesh(g, m); x.position.set(...p); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
+const canvasTex = (w, h, draw) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const world = (name) => { const g = new THREE.Group(); g.name = name; sc.add(g); return g; };
+
+// ======================= ONION =======================
+const PROF = [[0.0,-.62],[.10,-.60],[.33,-.53],[.53,-.38],[.63,-.17],[.645,.03],[.585,.24],[.45,.41],[.27,.55],[.13,.66],[.075,.78],[.045,.9],[.0,.95]];
+const profV = PROF.map(([x, y]) => new THREE.Vector2(x, y));
+const skinTex = canvasTex(1024, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#8a5a3a"); gr.addColorStop(.12, "#a2416c"); gr.addColorStop(.55, "#9a2d5e"); gr.addColorStop(1, "#7a2048");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { const x = hash(i) * w; g.strokeStyle = i % 3 ? "rgba(70,10,40,.35)" : "rgba(235,140,180,.35)"; g.lineWidth = 2 + hash(i + 9) * 5;
+    g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 20, h * .3, x - 20, h * .7, x + 6, h); g.stroke(); }
+  g.fillStyle = "rgba(255,230,200,.18)"; for (let i = 0; i < 40; i++) g.fillRect(hash(i + 50) * w, hash(i + 80) * h, 40, 3);
+});
+const skinMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: .38, clearcoat: .5, clearcoatRoughness: .35, side: THREE.DoubleSide });
+// cut-face texture: concentric layers following the profile
+const RY0 = -.62, RY1 = .95, RX = .65;
+const faceTex = canvasTex(512, 640, (g, w, h) => {
+  const P = (x, y) => [(x / RX + 1) * w / 2, (1 - (y - RY0) / (RY1 - RY0)) * h];
+  g.fillStyle = "#7a2048"; g.fillRect(0, 0, w, h);
+  const N = 9;
+  for (let k = 0; k < N; k++) {
+    const s = 1 - k * .1, cy = -.05;
+    g.beginPath();
+    PROF.forEach(([x, y], i) => { const [X, Y] = P(x * s, cy + (y - cy) * s); i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    for (let i = PROF.length - 1; i >= 0; i--) { const [x, y] = PROF[i]; const [X, Y] = P(-x * s, cy + (y - cy) * s); g.lineTo(X, Y); }
+    g.closePath();
+    g.fillStyle = k === 0 ? "#b0306a" : (k % 2 ? "#fbf1f4" : "#f1d6e3"); g.fill();
+    g.lineWidth = k === 0 ? 3 : 5; g.strokeStyle = k === 0 ? "#6e1d45" : "rgba(190,90,140,.85)"; g.stroke();
+  }
+  g.fillStyle = "#e9c9a0"; g.beginPath(); g.ellipse(w / 2, P(0, -.5)[1], 40, 20, 0, 0, TAU); g.fill();
+});
+const faceMat = new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: .25, clearcoat: .9, clearcoatRoughness: .1, side: THREE.DoubleSide });
+function capGeo() {
+  const s = new THREE.Shape(); PROF.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+  for (let i = PROF.length - 1; i >= 0; i--) s.lineTo(-PROF[i][0], PROF[i][1]);
+  const g = new THREE.ShapeGeometry(s, 24); const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) / RX + 1) / 2, (p.getY(i) - RY0) / (RY1 - RY0));
+  return g;
+}
+const rootMat = M(0xe2cfa6, { roughness: .9 });
+function makeRoots(parent) {
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * TAU, l = .12 + hash(i + 3) * .1;
+    const cur = new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a) * .05, -.6, Math.sin(a) * .05), new THREE.Vector3(Math.cos(a) * .13, -.66, Math.sin(a) * .13),
+      new THREE.Vector3(Math.cos(a) * (.15 + l), -.72 - hash(i) * .05, Math.sin(a) * (.15 + l))]);
+    add(new THREE.TubeGeometry(cur, 8, .012, 5), rootMat, [0, 0, 0], parent);
+  }
+}
+// an onion = two halves (x<0, x>0) that can separate; returns {g, L, R}
+function makeOnion(scale = 1, frosty = false) {
+  const g = new THREE.Group(); g.scale.setScalar(scale);
+  const mat = frosty ? new THREE.MeshPhysicalMaterial({ map: skinTex, color: 0xb9d8ff, roughness: .75, clearcoat: .2, sheen: 1, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .4 }) : skinMat;
+  const half = (start, rot) => {
+    const h = new THREE.Group(); g.add(h);
+    add(new THREE.LatheGeometry(profV, 48, start, Math.PI), mat, [0, 0, 0], h);
+    const cap = add(capGeo(), faceMat, [0, 0, 0], h); cap.rotation.y = rot;
+    return h;
+  };
+  const R = half(0, -Math.PI / 2), Lh = half(Math.PI, Math.PI / 2);
+  makeRoots(g);
+  return { g, L: Lh, R };
+}
+// gas sprite
+const puffTex = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.45, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+function makeGas(n, color, size) {
+  const geom = new THREE.BufferGeometry(); geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const m = new THREE.PointsMaterial({ map: puffTex, color, size, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true });
+  const p = new THREE.Points(geom, m); p.frustumCulled = false; return p;
+}
+// droplets (instanced spheres)
+const dropMat = new THREE.MeshPhysicalMaterial({ color: 0xeaf6ff, roughness: .05, transmission: .2, transparent: true, opacity: .9, clearcoat: 1 });
+function makeDrops(n, parent, r = .022) { const im = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 10, 8), dropMat, n); im.frustumCulled = false; parent.add(im); return im; }
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
+function setDrops(im, n, t, origin, count, power, spread, seed) {
+  for (let i = 0; i < n; i++) {
+    const k = i < count ? 1 : 0, a = hash(seed + i) * TAU, up = .45 + hash(seed + i * 3) * .9, sp = (.4 + hash(seed + i * 7)) * power;
+    const tt = Math.max(0, t - hash(seed + i * 5) * .25);
+    const vx = Math.cos(a) * spread * sp, vz = Math.sin(a) * spread * sp * .6, vy = up * sp;
+    _p.set(origin.x + vx * tt, origin.y + vy * tt - 2.2 * tt * tt, origin.z + vz * tt);
+    const sz = (t > 0 && _p.y > .1 ? 1 : 0) * k * (.6 + hash(seed + i * 11) * .9);
+    _s.setScalar(sz); _m.compose(_p, _q, _s); im.setMatrixAt(i, _m);
+  }
+  im.instanceMatrix.needsUpdate = true;
+}
+// knife: blade in the y-z plane (thin along x), edge at y=0
+function makeKnife(blunt = false) {
+  const k = new THREE.Group();
+  const s = new THREE.Shape(); const Lb = 2.1;
+  s.moveTo(-Lb / 2, 0); s.lineTo(Lb / 2 - .15, 0); s.quadraticCurveTo(Lb / 2 + .05, .05, Lb / 2 + .05, .1);
+  s.lineTo(Lb / 2 - .1, .42); s.lineTo(-Lb / 2, .48); s.lineTo(-Lb / 2, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: blunt ? .07 : .022, bevelEnabled: true, bevelThickness: blunt ? .03 : .012, bevelSize: blunt ? .03 : .01, bevelSegments: 3 });
+  g.translate(0, 0, blunt ? -.035 : -.011);
+  const blade = add(g, new THREE.MeshPhysicalMaterial({ color: blunt ? 0x8d9399 : 0xe8edf2, metalness: blunt ? .5 : 1, roughness: blunt ? .55 : .16, clearcoat: blunt ? 0 : 1 }), [0, 0, 0], k);
+  blade.rotation.y = Math.PI / 2;
+  const handle = add(new THREE.CylinderGeometry(.09, .1, 1.1, 18), M(blunt ? 0x5a4632 : 0x1c1c1e, { roughness: .4 }), [0, .25, Lb / 2 + .55], k);
+  handle.rotation.x = Math.PI / 2;
+  for (const z of [Lb / 2 + .25, Lb / 2 + .55, Lb / 2 + .85]) add(new THREE.CylinderGeometry(.025, .025, .2, 10), M(0xc0c0c0, { metalness: 1, roughness: .2 }), [0, .25, z], k).rotation.z = Math.PI / 2;
+  return k;
+}
+
+// ======================= KITCHEN WORLD =======================
+const K = world("kitchen");
+const tileTex = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = "#c9b79b"; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const l = 90 + hash(x * 8 + y) * 6; g.fillStyle = `hsl(38,45%,${l}%)`; g.fillRect(x * 128 + 4, y * 128 + 4, 120, 120); } });
+tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(3, 2);
+add(new THREE.PlaneGeometry(24, 12), M(0xffffff, { map: tileTex }), [0, 4, -3.2], K);
+const woodTex = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = "#8a5a33"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${50 + hash(i) * 40},${25 + hash(i + 1) * 20},10,.35)`; g.lineWidth = 1 + hash(i + 2) * 4; const y = hash(i + 4) * h;
+    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 10, w * .6, y - 10, w, y + 4); g.stroke(); } });
+add(new THREE.BoxGeometry(24, .5, 6.5), M(0xffffff, { map: woodTex, roughness: .7 }), [0, -.25, 0], K);
+const boardTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = "#e3b878"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = "rgba(150,95,40,.25)"; g.lineWidth = 1 + hash(i) * 3; const y = hash(i + 7) * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .4, y + 8, w * .7, y - 8, w, y); g.stroke(); } });
+{ const s = new THREE.Shape(); const bw = 3.6, bd = 2.3, rr = .18; s.moveTo(-bw / 2 + rr, -bd / 2); s.lineTo(bw / 2 - rr, -bd / 2); s.quadraticCurveTo(bw / 2, -bd / 2, bw / 2, -bd / 2 + rr);
+  s.lineTo(bw / 2, bd / 2 - rr); s.quadraticCurveTo(bw / 2, bd / 2, bw / 2 - rr, bd / 2); s.lineTo(-bw / 2 + rr, bd / 2); s.quadraticCurveTo(-bw / 2, bd / 2, -bw / 2, bd / 2 - rr);
+  s.lineTo(-bw / 2, -bd / 2 + rr); s.quadraticCurveTo(-bw / 2, -bd / 2, -bw / 2 + rr, -bd / 2);
+  const g = new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2 });
+  const bt = boardTex.clone(); bt.repeat.set(1 / 3.6, 1 / 2.3); bt.offset.set(.5, .5); bt.needsUpdate = true;
+  const b = add(g, M(0xffffff, { map: bt, roughness: .75 }), [0, 0, 0], K); b.rotation.x = -Math.PI / 2; }
+// background props: bowl with onions, jar, plant
+{ const bowl = add(new THREE.SphereGeometry(.75, 32, 16, 0, TAU, Math.PI / 2, Math.PI / 2), M(0x2f6f8f, { side: THREE.DoubleSide, roughness: .35 }), [-3.4, .72, -1.6], K);
+  for (let i = 0; i < 4; i++) { const o = makeOnion(.55); o.g.position.set(-3.4 + (i - 1.5) * .32, .62 + (i % 2) * .15, -1.6 + (i % 2 ? .15 : -.12)); o.g.rotation.z = (i - 1.5) * .3; K.add(o.g); }
+  add(new THREE.CylinderGeometry(.35, .35, 1.1, 24), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: .6, roughness: .1, transparent: true, opacity: .5 }), [3.3, .55, -2], K);
+  add(new THREE.CylinderGeometry(.33, .33, .7, 24), M(0xd9a441), [3.3, .38, -2], K);
+  const pot = add(new THREE.CylinderGeometry(.4, .3, .7, 20), M(0xc0633d), [4.6, .35, -2.3], K);
+  for (let i = 0; i < 7; i++) { const l = add(new THREE.SphereGeometry(.22, 12, 8), M(0x3f8f3f), [4.6 + Math.cos(i) * .25, 1 + hash(i) * .5, -2.3 + Math.sin(i) * .2], K); l.scale.set(.6, 1.4, .4); l.rotation.z = (i - 3) * .3; } }
+// main onion
+const ON = makeOnion(1); ON.g.position.set(0, .76, 0); K.add(ON.g);
+const KN = makeKnife(false); K.add(KN);
+const KB = makeKnife(true); K.add(KB);
+const gasK = makeGas(260, 0xd4e85a, .55); K.add(gasK);
+const dropsA = makeDrops(160, K), dropsB = makeDrops(160, K);
+// fridge (right side)
+const FR = new THREE.Group(); FR.position.set(6.2, 0, -.6); K.add(FR);
+add(new THREE.BoxGeometry(2.4, 4.2, 2), M(0xf2f4f5, { roughness: .3 }), [0, 2.1, 0], FR);
+const frIn = add(new THREE.BoxGeometry(2.1, 3.9, .1), M(0xdfefff, { emissive: 0xbfe2ff, emissiveIntensity: .0 }), [0, 2.1, .96], FR);
+const shelf = add(new THREE.BoxGeometry(2.1, .06, 1.2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: .5, transparent: true, opacity: .6 }), [0, 1.6, 1.1], FR);
+const COLD = makeOnion(.75, true); COLD.g.position.set(0, 2.15, 1.1); FR.add(COLD.g);
+const frost = makeGas(120, 0xe8f6ff, .25); FR.add(frost);
+const door = new THREE.Group(); door.position.set(1.2, 0, 1); FR.add(door);
+add(new THREE.BoxGeometry(2.4, 4.2, .18), M(0xf7f8f9, { roughness: .28 }), [-1.2, 2.1, .09], door);
+add(new THREE.BoxGeometry(.08, 1.4, .1), M(0x9aa3ab, { metalness: .8, roughness: .3 }), [-2.2, 2.6, .25], door);
+const frLight = new THREE.PointLight(0xcfe8ff, 0, 6); frLight.position.set(0, 3, 1.6); FR.add(frLight);
+// high-speed camera on tripod
+const HS = new THREE.Group(); HS.position.set(2.0, 0, -1.7); HS.rotation.y = 2.3; HS.scale.setScalar(.85); K.add(HS);
+add(new THREE.BoxGeometry(.9, .7, 1.1), M(0x222428, { roughness: .4 }), [0, 1.55, 0], HS);
+const lens = add(new THREE.CylinderGeometry(.28, .32, .6, 24), M(0x111111, { roughness: .2, metalness: .6 }), [.0, 1.55, -.8], HS); lens.rotation.x = Math.PI / 2;
+add(new THREE.CircleGeometry(.24, 24), new THREE.MeshPhysicalMaterial({ color: 0x2244aa, roughness: .05, clearcoat: 1, metalness: .3 }), [0, 1.55, -1.11], HS).rotation.y = Math.PI;
+const recDot = add(new THREE.SphereGeometry(.06, 12, 8), M(0xff2020, { emissive: 0xff0000, emissiveIntensity: 1 }), [.3, 1.95, .2], HS);
+for (const a of [0, 2.1, 4.2]) { const lg = add(new THREE.CylinderGeometry(.03, .03, 1.5, 8), M(0x333333), [Math.cos(a) * .35, .7, Math.sin(a) * .35], HS); lg.rotation.z = Math.cos(a) * .25; lg.rotation.x = -Math.sin(a) * .25; }
+const ON2 = makeOnion(.8, true), ON3 = makeOnion(.8); ON2.g.position.set(-.9, .62, 0); ON3.g.position.set(.9, .62, 0); ON2.g.rotation.y = ON3.g.rotation.y = Math.PI / 2; K.add(ON2.g, ON3.g);
+const KN2 = makeKnife(false), KN3 = makeKnife(false); KN2.scale.setScalar(.75); KN3.scale.setScalar(.75); K.add(KN2, KN3);
+
+// ======================= CELL WORLD =======================
+const CW = world("cells");
+const cells = [];
+const memMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f7cf, roughness: .3, transparent: true, opacity: .55, clearcoat: .6, side: THREE.DoubleSide, depthWrite: false });
+const vacMat = new THREE.MeshPhysicalMaterial({ color: 0x8fc4ff, roughness: .15, transparent: true, opacity: .45, clearcoat: 1, depthWrite: false });
+const enzMat = M(0x2457d6, { roughness: .35, emissive: 0x0a1f66, emissiveIntensity: .4 });
+const chemMat = M(0xff9f1c, { roughness: .35, emissive: 0x663300, emissiveIntensity: .3 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x5c9a3a });
+const enzGeo = new THREE.SphereGeometry(.09, 16, 12, .5, TAU - 1), chemGeo = new THREE.SphereGeometry(.07, 12, 10);
+for (let j = -3; j <= 3; j++) for (let i = -2; i <= 2; i++) {
+  const x = i * 1.62 + (j & 1 ? .81 : 0), y = j * 1.4, id = cells.length;
+  const g = new THREE.Group(); g.position.set(x, y, 0); CW.add(g);
+  const hex = new THREE.CylinderGeometry(.9, .9, .6, 6); const mem = add(hex, memMat, [0, 0, 0], g); mem.rotation.x = Math.PI / 2; mem.castShadow = false;
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hex), edgeMat); edges.rotation.x = Math.PI / 2; g.add(edges);
+  const vac = add(new THREE.SphereGeometry(.4, 24, 16), vacMat, [.05, .02, 0], g); vac.castShadow = false;
+  const enz = [], chem = [], frag = [];
+  for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + id; const e = add(enzGeo, enzMat, [.05 + Math.cos(a) * .2, Math.sin(a) * .2, .05], g); enz.push({ m: e, a, r: .2 }); }
+  for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + id * .7; const e = add(chemGeo, chemMat, [Math.cos(a) * .64, Math.sin(a) * .58, .1], g); chem.push({ m: e, a, r: .62 }); }
+  for (let k = 0; k < 6; k++) { const f = add(new THREE.CircleGeometry(.28, 3), memMat, [0, 0, 0], g); f.visible = false; frag.push(f); }
+  cells.push({ g, mem, edges, vac, enz, chem, frag, x, y, id });
+}
+const bigKnife = makeKnife(false); bigKnife.scale.setScalar(3.2); CW.add(bigKnife);
+// special enzyme (LFS) + molecules
+const LFS = new THREE.Group(); CW.add(LFS);
+add(new THREE.SphereGeometry(.9, 40, 30, .7, TAU - 1.4), M(0x2f6bff, { roughness: .3, emissive: 0x10308a, emissiveIntensity: .5, side: THREE.DoubleSide }), [0, 0, 0], LFS).rotation.z = Math.PI / 2;
+const lfsRing = add(new THREE.TorusGeometry(1.05, .06, 12, 60), M(0xffc83d, { emissive: 0xffa000, emissiveIntensity: .6, metalness: .6 }), [0, 0, 0], LFS);
+const inMol = add(new THREE.SphereGeometry(.28, 20, 14), chemMat, [0, 0, 0], CW);
+function makeMolecule() { // propanethial S-oxide: CH3-CH2-CH=S=O
+  const g = new THREE.Group();
+  const atoms = [["C", -1.1, -.2], ["C", -.4, .25], ["C", .35, -.15], ["S", 1.05, .3], ["O", 1.75, -.05]];
+  const col = { C: 0x3a3a3a, S: 0xf2d22e, O: 0xe5322d, H: 0xf4f4f4 }, rad = { C: .26, S: .32, O: .25, H: .15 };
+  const P = atoms.map(([e, x, y]) => { add(new THREE.SphereGeometry(rad[e], 24, 16), M(col[e], { roughness: .3 }), [x, y, 0], g); return new THREE.Vector3(x, y, 0); });
+  const H = [[-1.5, -.65, .3], [-1.5, .2, .35], [-1.2, -.35, -.55], [-.4, .55, .5], [-.45, .6, -.45], [.3, -.6, .25]];
+  const parent = [0, 0, 0, 1, 1, 2];
+  const bond = (a, b, off = 0) => { const d = b.clone().sub(a), m = add(new THREE.CylinderGeometry(.06, .06, d.length(), 10), M(0xbbbbbb), [0, 0, 0], g);
+    m.position.copy(a).add(b).multiplyScalar(.5); m.position.z += off; m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); };
+  H.forEach(([x, y, z], i) => { const v = new THREE.Vector3(x, y, z); add(new THREE.SphereGeometry(rad.H, 16, 12), M(col.H), [x, y, z], g); bond(P[parent[i]], v); });
+  bond(P[0], P[1]); bond(P[1], P[2]); bond(P[2], P[3], .07); bond(P[2], P[3], -.07); bond(P[3], P[4], .07); bond(P[3], P[4], -.07);
+  return g;
+}
+const MOL = makeMolecule(); CW.add(MOL);
+const miniMols = []; for (let i = 0; i < 14; i++) { const m = makeMolecule(); m.scale.setScalar(.28); CW.add(m); miniMols.push(m); }
+
+// ======================= EYE WORLD =======================
+const EW = world("eye");
+const skinBg = canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w * .5, h * .45, 20, w * .5, h * .5, w * .75); gr.addColorStop(0, "#f2c4a0"); gr.addColorStop(1, "#c98b66"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const skinM = M(0xffffff, { map: skinBg, roughness: .6 });
+add(new THREE.SphereGeometry(6, 48, 32), skinM, [0, 0, -5.6], EW);
+const eyeTex = canvasTex(2048, 1024, (g, w, h) => {
+  g.fillStyle = "#fbfaf7"; g.fillRect(0, 0, w, h);
+  const cx = w * .25, cy = h * .5, rx = w * 28 / 360, ry = h * 28 / 180;
+  const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rx); gr.addColorStop(0, "#2a1608"); gr.addColorStop(.42, "#5a3214"); gr.addColorStop(.8, "#8a5424"); gr.addColorStop(1, "#3a2010");
+  g.save(); g.translate(cx, cy); g.scale(1, ry / rx); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill();
+  for (let i = 0; i < 120; i++) { const a = i / 120 * TAU; g.strokeStyle = i % 2 ? "rgba(200,140,70,.35)" : "rgba(40,20,5,.3)"; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.cos(a) * rx * .4, Math.sin(a) * rx * .4); g.lineTo(Math.cos(a) * rx * .95, Math.sin(a) * rx * .95); g.stroke(); }
+  g.fillStyle = "#050505"; g.beginPath(); g.arc(0, 0, rx * .4, 0, TAU); g.fill(); g.restore();
+});
+const veinTex = canvasTex(2048, 1024, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = "rgba(200,30,30,.85)";
+  for (let i = 0; i < 70; i++) { let x = w * (.25 + (hash(i) - .5) * .5), y = h * (hash(i + 3) > .5 ? .2 : .8) + (hash(i + 4) - .5) * 200; g.lineWidth = 2 + hash(i + 5) * 4; g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += (w * .25 - x) * .12 + (hash(i * 7 + k) - .5) * 40; y += (h * .5 - y) * .12 + (hash(i * 9 + k) - .5) * 40; g.lineTo(x, y); } g.stroke(); } });
+const EYE = new THREE.Group(); EW.add(EYE);
+const ball = add(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: .2, clearcoat: 1, clearcoatRoughness: .05 }), [0, 0, 0], EYE);
+const veins = add(new THREE.SphereGeometry(1.004, 64, 48), new THREE.MeshBasicMaterial({ map: veinTex, transparent: true, opacity: 0, depthWrite: false }), [0, 0, 0], EYE);
+const lidMat = M(0xe9b08a, { roughness: .55, side: THREE.DoubleSide });
+const upLid = new THREE.Group(), loLid = new THREE.Group(); EYE.add(upLid, loLid);
+add(new THREE.SphereGeometry(1.07, 64, 32, 0, TAU, 0, Math.PI / 2 + .25), lidMat, [0, 0, 0], upLid);
+add(new THREE.SphereGeometry(1.07, 64, 32, 0, TAU, Math.PI / 2 + .25, Math.PI / 2 - .25), lidMat, [0, 0, 0], loLid);
+for (let i = 0; i < 16; i++) { const a = -1.1 + i / 15 * 2.2, th = Math.PI / 2 + .25; const x = Math.sin(a) * Math.sin(th) * 1.07, z = Math.cos(a) * Math.sin(th) * 1.07, y = Math.cos(th) * 1.07;
+  const l = add(new THREE.CylinderGeometry(.008, .02, .28, 6), M(0x2a1a10), [x, y - .06, z + .06], upLid); l.rotation.x = 1.0; l.rotation.z = -a * .6; }
+const brow = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.4, 1.35, .7), new THREE.Vector3(0, 1.75, 1.0), new THREE.Vector3(1.5, 1.45, .6)]), 30, .12, 8), M(0x3a2414), [0, 0, 0], EW);
+// corneal nerve endings (on the eye surface)
+const nerveMat = new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffb000, emissiveIntensity: .6, transparent: true, opacity: 0 });
+const nerves = [];
+for (let i = 0; i < 9; i++) { const a0 = i / 9 * TAU, pts = [];
+  for (let k = 0; k <= 8; k++) { const rr = .18 + k * .07, a = a0 + Math.sin(k * 1.3 + i) * .25; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; pts.push(new THREE.Vector3(x, y, Math.sqrt(Math.max(0, 1.03 * 1.03 - x * x - y * y)))); }
+  nerves.push(add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .012, 5), nerveMat, [0, 0, 0], EYE)); }
+// signal path: eye -> brain (up-left) -> tear gland (upper outer)
+const sigPath = new THREE.CatmullRomCurve3([new THREE.Vector3(-.2, .2, 1.05), new THREE.Vector3(-1.1, 1.2, .4), new THREE.Vector3(-1.9, 2.6, -.4), new THREE.Vector3(-.2, 3.3, -.6), new THREE.Vector3(1.4, 2.4, -.1), new THREE.Vector3(1.25, 1.15, .45)]);
+const sigTube = add(new THREE.TubeGeometry(sigPath, 80, .035, 8), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffa000, emissiveIntensity: .5, transparent: true, opacity: 0 }), [0, 0, 0], EW);
+const pulse = add(new THREE.SphereGeometry(.13, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff060, emissiveIntensity: 2 }), [0, 0, 0], EW);
+const GL = new THREE.Group(); GL.position.set(1.25, 1.15, .45); EW.add(GL);
+const glMat = new THREE.MeshPhysicalMaterial({ color: 0xff8fb0, roughness: .3, transparent: true, opacity: 0, emissive: 0xff3d7f, emissiveIntensity: .2, clearcoat: .5 });
+for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(.2 + hash(i) * .08, 18, 12), glMat, [Math.cos(i) * .22, Math.sin(i * 1.7) * .14, hash(i + 2) * .1], GL);
+const tearMat = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: .02, transmission: .3, transparent: true, opacity: .9, clearcoat: 1 });
+const tears = []; for (let i = 0; i < 5; i++) { const d = add(new THREE.SphereGeometry(.11, 20, 14), tearMat, [0, 0, 0], EW); d.scale.set(1, 1.45, 1); tears.push(d); }
+const tearFilm = add(new THREE.TorusGeometry(1.06, .035, 8, 60, 2.3), tearMat, [0, 0, 0], EYE); tearFilm.rotation.set(-.35, 0, Math.PI + .42); tearFilm.position.set(0, -.05, .1);
+const gasE = makeGas(220, 0xc8dc4a, .5); EW.add(gasE);
+
+// ======================= LAB WORLD (2002 / Japan / 2013) =======================
+const LW = world("lab");
+add(new THREE.PlaneGeometry(30, 16), M(0xd8e8f2), [0, 4, -4], LW);
+add(new THREE.BoxGeometry(14, .4, 5), M(0xf4f6f8, { roughness: .35 }), [0, -.2, 0], LW);
+const flagTex = canvasTex(600, 400, (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.fillStyle = "#bc002d"; g.beginPath(); g.arc(w / 2, h / 2, h * .3, 0, TAU); g.fill(); });
+const flagG = new THREE.PlaneGeometry(1.8, 1.2, 24, 12); const flag = add(flagG, M(0xffffff, { map: flagTex, side: THREE.DoubleSide, roughness: .8 }), [-2.3, 2.6, -1], LW);
+const flagBase = flagG.attributes.position.array.slice();
+add(new THREE.CylinderGeometry(.04, .04, 3.2, 10), M(0x8a8f96, { metalness: .8 }), [-3.22, 1.6, -1], LW);
+// flask with onion juice + microscope + onion half on dish
+const flaskP = [[0, 0], [.55, 0], [.6, .1], [.55, .5], [.18, 1.1], [.16, 1.5], [.2, 1.55]].map(([x, y]) => new THREE.Vector2(x, y));
+add(new THREE.LatheGeometry(flaskP, 40), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: .9, roughness: .05, transparent: true, opacity: .35, side: THREE.DoubleSide }), [1.6, 0, .3], LW);
+add(new THREE.LatheGeometry([[0, 0], [.52, 0], [.56, .1], [.5, .42], [0, .42]].map(([x, y]) => new THREE.Vector2(x, y)), 40), M(0xd36b9a, { emissive: 0x5a1030, emissiveIntensity: .3, roughness: .2 }), [1.6, .01, .3], LW);
+const MS = new THREE.Group(); MS.position.set(3.1, 0, -.4); LW.add(MS);
+add(new THREE.BoxGeometry(1, .15, .9), M(0x2c3e50), [0, .08, 0], MS); add(new THREE.BoxGeometry(.18, 1.6, .25), M(0x2c3e50), [0, .9, -.3], MS);
+const tube = add(new THREE.CylinderGeometry(.13, .13, .9, 16), M(0xecf0f1, { metalness: .5 }), [0, 1.45, -.05], MS); tube.rotation.x = .35;
+add(new THREE.BoxGeometry(.7, .06, .6), M(0x95a5a6), [0, .75, 0], MS);
+const dish = add(new THREE.CylinderGeometry(.6, .6, .08, 32), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: .7, transparent: true, opacity: .5 }), [-.2, .04, .9], LW);
+const LO = makeOnion(.5); LO.g.position.set(-.2, .36, .9); LO.L.visible = false; LO.R.rotation.y = Math.PI / 2 * .9; LW.add(LO.g);
+const labEnz = add(new THREE.SphereGeometry(.4, 30, 20, .7, TAU - 1.4), M(0x2f6bff, { emissive: 0x10308a, emissiveIntensity: .5, side: THREE.DoubleSide }), [-.2, 1.5, .9], LW);
+const labRing = add(new THREE.TorusGeometry(.48, .03, 10, 40), M(0xffc83d, { emissive: 0xffa000, emissiveIntensity: .6 }), [-.2, 1.5, .9], LW);
+// trophy
+const TR = new THREE.Group(); TR.position.set(1.1, 0, 1.3); LW.add(TR);
+const gold = new THREE.MeshPhysicalMaterial({ color: 0xffc83d, metalness: .85, roughness: .25, clearcoat: 1, emissive: 0x6a4a00, emissiveIntensity: .35 });
+add(new THREE.LatheGeometry([[0, 0], [.6, 0], [.6, .25], [.25, .3], [.12, .5], [.12, 1.1], [.2, 1.2], [.65, 1.45], [.75, 2.2], [.68, 2.2], [.55, 1.5], [0, 1.4]].map(([x, y]) => new THREE.Vector2(x, y)), 48), gold, [0, 0, 0], TR);
+for (const sx of [-1, 1]) add(new THREE.TorusGeometry(.32, .06, 12, 30, Math.PI), gold, [sx * .78, 1.85, 0], TR).rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+const TRon = makeOnion(.35); TRon.g.position.set(0, 2.45, 0); TR.add(TRon.g);
+const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(.12, .07), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), 140); confetti.frustumCulled = false; LW.add(confetti);
+{ const cc = [0xff4d6d, 0xffd166, 0x06d6a0, 0x4cc9f0, 0xb5179e]; for (let i = 0; i < 140; i++) confetti.setColorAt(i, new THREE.Color(cc[i % 5])); }
+
+// ======================= MAP WORLD =======================
+const MW = world("map");
+add(new THREE.PlaneGeometry(40, 30), M(0x0f3a5a, { roughness: .9 }), [0, 0, -.05], MW);
+const MAPW = 9, MAPH = MAPW * 1775 / 1600;
+const svgJobs = [];
+function svgTex(url) { // file is pre-coloured; drawn into the canvas once the <img> has loaded (load event waits for it)
+  const cv = document.createElement("canvas"); cv.width = 1600; cv.height = 1775; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  if (url) { const img = new Image(); img.src = url; svgJobs.push({ img, cv, t, done: false }); }
+  return t;
+}
+function drawSvgs() { for (const j of svgJobs) if (!j.done && j.img.complete && j.img.naturalWidth) { j.cv.getContext("2d").drawImage(j.img, 0, 0, 1600, 1775); j.t.needsUpdate = true; j.done = true; } }
+const indiaM = add(new THREE.PlaneGeometry(MAPW, MAPH), new THREE.MeshStandardMaterial({ map: svgTex(v.india), transparent: true, roughness: .8 }), [0, 0, 0], MW);
+const stateM = add(new THREE.PlaneGeometry(MAPW, MAPH), new THREE.MeshStandardMaterial({ map: svgTex(v.state), transparent: true, roughness: .6, emissive: 0x401000, emissiveIntensity: .2 }), [0, 0, .02], MW);
+stateM.castShadow = true;
+const mp = (px, py) => new THREE.Vector3((px / 1600 - .5) * MAPW, (.5 - py / 1775) * MAPH, 0);
+const LAS = (geo.places && geo.places.Lasalgaon) ? mp(...geo.places.Lasalgaon) : new THREE.Vector3(-1.5, .9, 0);
+const pin = new THREE.Group(); MW.add(pin);
+add(new THREE.ConeGeometry(.16, .5, 20), M(0xe8322b), [0, .25, 0], pin).rotation.x = Math.PI;
+add(new THREE.SphereGeometry(.2, 20, 14), M(0xe8322b, { emissive: 0x600000, emissiveIntensity: .4 }), [0, .55, 0], pin);
+const pile = []; for (let i = 0; i < 26; i++) { const o = makeOnion(.11); MW.add(o.g); pile.push(o.g); }
+
+// ---------- overlays ----------
+const tagsEl = $("#tags"); const TAGS = {};
+function tag(key, color, text) { const d = document.createElement("div"); d.className = "tag"; d.style.background = color; d.textContent = text || L[key] || key; tagsEl.appendChild(d); TAGS[key] = d; return d; }
+const showTag = (key, pos3, op, sc = 1, dy = 0) => { const d = TAGS[key]; if (!d) return; if (op <= .001) { d.style.opacity = 0; return; }
+  const p = pos3.clone().project(cam); d.style.opacity = op; const hw = d.offsetWidth * sc / 2 + 24, hh = d.offsetHeight / 2 + 20;
+  d.style.left = cl((p.x + 1) / 2 * W, hw, W - hw) + "px"; d.style.top = cl((1 - p.y) / 2 * H + dy, H * .07 + hh, H * .78 - hh) + "px";
+  d.style.transform = `translate(-50%,-50%) scale(${sc})`; };
+[["enz", "#2457d6"], ["chem", "#e07b00"], ["mix", "#7b2cbf"], ["lfs", "#2457d6"], ["gasname", "#6b8e23"], ["gas", "#6b8e23"], ["danger", "#e8322b"], ["nerve", "#c98a00"],
+ ["gland", "#d6336c"], ["tears", "#1c7ed6"], ["cold", "#1c7ed6"], ["normal", "#e07b00"], ["blunt", "#e8322b"], ["sharp", "#1f8a5b"], ["mh", "#e8590c"], ["las", "#c92a2a"],
+ ["notsad", "#e8322b"], ["fridgeq", "#1c7ed6"], ["japan", "#bc002d"], ["ig", "#c08a00"], ["sep", "#2b8a3e"]].forEach(([k, col]) => tag(k, col));
+const MARKS = { "✗": '<svg width="230" height="230" viewBox="0 0 100 100"><path d="M18 18L82 82M82 18L18 82" stroke="#e8322b" stroke-width="16" stroke-linecap="round"/></svg>',
+  "✓": '<svg width="230" height="230" viewBox="0 0 100 100"><path d="M14 54L40 78L88 24" fill="none" stroke="#1f8a5b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
+const setOv = (id, op, txt, tr = "") => { const e = $(id); e.style.opacity = op; if (txt !== undefined) { if (MARKS[txt]) { if (e.dataset.m !== txt) { e.innerHTML = MARKS[txt]; e.dataset.m = txt; } } else { e.textContent = txt; e.dataset.m = ""; } } if (tr) e.style.transform = tr; };
+
+// ---------- timeline helpers ----------
+const LS = (i) => c("l" + i, (i - 1) * 6), LE = (i) => c("e" + i, LS(i) + 5);
+const shotOf = (t) => { let k = 1; for (let i = 1; i <= 13; i++) if (t >= LS(i) - .12) k = i; return k; };
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function look(p, tg, fov = 34) { cam.position.copy(p); cam.lookAt(tg); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } }
+const mixV = (a, b, k) => a.clone().lerp(b, k);
+
+// ---------- per-frame ----------
+function gasCloud(pts, n, t, t0, from, toward, spread, seed, rise = 1) {
+  const a = pts.geometry.attributes.position;
+  for (let i = 0; i < n; i++) {
+    const born = t0 + hash(seed + i) * 2.2, life = 2.2 + hash(seed + i * 3) * 1.4, u = (t - born) / life;
+    if (t < born || u > 1 || t0 > t) { a.setXYZ(i, 0, -99, 0); continue; }
+    const k = u, sw = Math.sin((t + i) * 1.7) * .15 * k;
+    a.setXYZ(i, from.x + (toward.x - from.x) * k + (hash(seed + i * 5) - .5) * spread * k + sw, from.y + (toward.y - from.y) * k * rise + (hash(seed + i * 7) - .3) * spread * .6 * k,
+      from.z + (toward.z - from.z) * k + (hash(seed + i * 9) - .5) * spread * .5 * k);
+  }
+  a.needsUpdate = true;
+}
+function fixTag(key, x, y, op, sc = 1) { const d = TAGS[key]; d.style.opacity = op; d.style.left = x + "px"; d.style.top = y + "px"; d.style.transform = `translate(-50%,-50%) scale(${sc})`; }
+function hideAllTags() { for (const k in TAGS) TAGS[k].style.opacity = 0; }
+
+function kitchen(t, k) {
+  K.visible = true; sc.background = new THREE.Color(0xf3e3c8);
+  // defaults
+  ON.g.visible = true; ON.g.position.set(0, .76, 0); ON.g.rotation.set(0, 0, 0); ON.g.scale.setScalar(1);
+  ON.L.position.set(0, 0, 0); ON.R.position.set(0, 0, 0); ON.L.rotation.set(0, 0, 0); ON.R.rotation.set(0, 0, 0);
+  KN.visible = false; KB.visible = false; KN2.visible = KN3.visible = false; ON2.g.visible = ON3.g.visible = false; HS.visible = false;
+  gasK.material.opacity = 0; dropsA.visible = dropsB.visible = false; door.rotation.y = 0; frIn.material.emissiveIntensity = 0; frLight.intensity = 0; frost.material.opacity = 0; COLD.g.visible = true;
+  const cutHalves = (tc, open = 1) => { // knife chop at tc, halves open
+    const dn = sm(tc - .28, tc, t), op = sm(tc + .05, tc + .6, t) * open;
+    KN.visible = t > tc - 1.2; KN.position.set(0, lerp(2.3, .14, dn) + sm(tc + .25, tc + .8, t) * 2.6, -.1); KN.rotation.set(0, 0, 0);
+    ON.L.position.x = -.75 * op; ON.R.position.x = .75 * op; ON.L.rotation.y = -Math.PI / 2 * .85 * op; ON.R.rotation.y = Math.PI / 2 * .85 * op;
+    ON.L.position.y = ON.R.position.y = .02 * op;
+    return op;
+  };
+  if (k === 1) { // hook: onion rolls in, question mark
+    const t1 = LS(1), roll = sm(t1, t1 + 1.1, t);
+    ON.g.position.x = lerp(-4.5, 0, roll); ON.g.rotation.z = lerp(TAU * 1.2, 0, roll); ON.g.position.y = .76 + Math.abs(Math.sin(roll * Math.PI * 3)) * .25 * (1 - roll);
+    const mys = c("mystery", t1 + 3), sq = 1 + .08 * Math.sin((t - mys) * 9) * sm(mys, mys + .2, t) * (1 - sm(mys + 1, mys + 1.5, t));
+    ON.g.scale.set(sq, 2 - sq, sq);
+    look(V3(lerp(1.5, .8, sm(t1, LE(1), t)), lerp(2.6, 2.1, sm(t1, LE(1), t)), lerp(7.5, 5.6, sm(t1, LE(1), t))), V3(0, .9, 0));
+    setOv("#mark", pop(t, mys) * (1 - sm(LE(1) - .2, LE(1), t)), "?", `translate(-50%,-50%) scale(${pop(t, mys)}) rotate(${Math.sin(t * 3) * 8}deg)`); $("#mark").style.color = "#ffd166";
+    $("#mark").style.top = "33%";
+    setOv("#title", pop(t, c("stop", t1)) * (1 - sm(c("mystery", t1 + 3) - .2, c("mystery", t1 + 3), t)), L.stop || "", `translateX(-50%) scale(${.6 + .4 * pop(t, c("stop", t1))})`);
+  }
+  if (k === 2) { // knife cuts, gas rises
+    const tc = c("cut2", LS(2) + .8); cutHalves(tc);
+    const g0 = c("gas2", LE(2) - 1.5);
+    gasK.material.opacity = .75 * sm(g0 - .2, g0 + .3, t); gasCloud(gasK, 260, t, g0 - .3, V3(0, .9, .3), V3(0, 3.6, 1.2), 2.6, 11);
+    const pc = sm(LS(2), tc + .9, t);
+    look(V3(lerp(2.8, 1.2, pc), lerp(3.2, 2.4, pc), lerp(5.2, 4.8, pc)), V3(0, .8, 0));
+    showTag("gas", V3(0, 2.9, .8), pop(t, g0 + .2), pop(t, g0 + .2));
+  }
+  if (k === 3) { // camera dives into the cut face
+    cutHalves(-10); const dv = sm(LS(3) - .1, LS(3) + .55, t);
+    look(mixV(V3(1.2, 2.4, 4.8), V3(.95, .85, .9), dv), mixV(V3(0, .8, 0), V3(.75, .8, 0), dv), lerp(34, 24, dv));
+  }
+  if (k === 9) { // fridge: cold onion
+    ON.g.visible = false; const t9 = LS(9), fz = c("fridge", t9 + 1.4);
+    const op = sm(fz - .3, fz + .4, t); door.rotation.y = -1.9 * op; frIn.material.emissiveIntensity = .25 * op; frLight.intensity = 2.5 * op;
+    frost.material.opacity = .8 * op; gasCloud(frost, 120, t, fz, V3(0, 2.1, 1.3), V3(0, 1.2, 2.6), 1.6, 41, 1);
+    COLD.g.rotation.y = t * .5;
+    const pc = sm(t9 - .1, t9 + .9, t);
+    look(mixV(V3(1.2, 2.4, 4.8), V3(5.0, 2.8, 9.8), pc), mixV(V3(0, .8, 0), V3(6.0, 2.1, .4), pc), 34);
+    const q = c("many", LE(9) - 1.5); showTag("fridgeq", V3(6.2, 3.7, 1.5), pop(t, q), pop(t, q));
+    setOv("#mark", pop(t, q + .3), "?", `translate(-50%,-50%) scale(${pop(t, q + .3)}) rotate(${Math.sin(t * 3) * 8}deg)`); $("#mark").style.color = "#1c7ed6"; $("#mark").style.top = "30%";
+    setOv("#title", pop(t, c("twist", t9)) * (1 - sm(fz - .1, fz + .2, t)), L.twist || "", `translateX(-50%) scale(${.6 + .4 * pop(t, c("twist", t9))})`);
+  }
+  if (k === 10) { // high-speed camera, cold vs normal, slow-motion droplets
+    ON.g.visible = false; HS.visible = true; ON2.g.visible = ON3.g.visible = true; KN2.visible = KN3.visible = true;
+    const t10 = LS(10), tcut = c("camera", t10 + 2.5) + .4, slow = .22;
+    const dn = sm(tcut - .6, tcut, t);
+    KN2.position.set(-.9, lerp(1.9, .1, dn), 0); KN3.position.set(.9, lerp(1.9, .1, dn), 0); KN2.rotation.set(0, -Math.PI / 2, 0); KN3.rotation.set(0, Math.PI / 2, 0);
+    const op = sm(tcut, tcut + 1.2, t) * .35;
+    ON2.L.position.x = -op * .6; ON2.R.position.x = op * .6; ON3.L.position.x = -op * .6; ON3.R.position.x = op * .6;
+    dropsA.visible = dropsB.visible = true;
+    const tt = (t - tcut) * slow;
+    setDrops(dropsA, 160, tt, V3(-.9, .75, .1), 150, 3.2, 1.4, 101); setDrops(dropsB, 160, tt, V3(.9, .75, .1), 55, 2.4, 1.2, 303);
+    recDot.visible = Math.floor(t * 2) % 2 === 0;
+    const pc = sm(t10 - .1, t10 + 1.2, t);
+    look(mixV(V3(5.0, 2.8, 9.8), V3(-.9, 2.4, 7.6), pc), mixV(V3(6.0, 2.1, .4), V3(-.6, 1.0, 0), pc), lerp(34, 40, pc));
+    const cst = c("cold", tcut), more = c("more", LE(10) - 1);
+    const hb = 1 - sm(more - .5, more - .2, t); showTag("cold", V3(-.9, 1.95, .3), pop(t, cst - .3) * hb, pop(t, cst - .3)); showTag("normal", V3(.9, 1.95, .3), pop(t, cst) * hb, pop(t, cst));
+    const rv = sm(t10 + .5, t10 + .9, t) * (1 - sm(LE(10), LE(10) + .2, t)); setOv("#rec", rv * (Math.floor(t * 2) % 2 ? 1 : .35)); setOv("#slow", sm(tcut - .4, tcut, t) * (1 - sm(LE(10), LE(10) + .2, t)));
+    setOv("#kick", pop(t, c("cornell", t10 + 1)) * (1 - sm(tcut - .3, tcut, t)), L.cornell || "", "translateX(-50%)");
+    const bb = sm(more - .3, more + .6, t); setOv("#bars", sm(more - .4, more - .1, t));
+    $("#b1").style.height = (300 * bb) + "px"; $("#b2").style.height = (115 * bb) + "px"; $("#bl1").textContent = L.cold || ""; $("#bl2").textContent = L.normal || "";
+  }
+  if (k === 11) { // blunt vs sharp
+    const t11 = LS(11), tp = c("press", t11 + 2), ts = c("spray", tp + 1), tsh = c("sharp", ts + 1.5), tsl = c("slow", tsh + 1);
+    const blunt = t < tsh - .25;
+    KB.visible = blunt; KN.visible = !blunt;
+    if (blunt) {
+      const dn = sm(tp - .8, tp + .4, t), burst = sm(ts - .15, ts, t);
+      KB.position.set(0, lerp(2.2, 1.0, dn) - burst * .8, -.1);
+      const sq = dn * (1 - burst);
+      ON.g.scale.set(1 + .14 * sq, 1 - .2 * sq, 1 + .14 * sq); ON.g.position.y = .76 - .12 * sq;
+      ON.L.position.x = -.35 * burst; ON.R.position.x = .35 * burst; ON.L.rotation.z = .35 * burst; ON.R.rotation.z = -.35 * burst;
+      dropsA.visible = true; setDrops(dropsA, 160, (t - ts) * .7, V3(0, .9, .1), 160, 4.2, 1.6, 501);
+      setOv("#mark", pop(t, ts + .15) * (1 - sm(tsh - .5, tsh - .25, t)), "✗", `translate(-50%,-50%) scale(${pop(t, ts + .15)})`); $("#mark").style.color = "#e8322b"; $("#mark").style.top = "26%";
+      showTag("blunt", V3(0, 2.9, 0), pop(t, c("blunt", t11 + .8)), pop(t, c("blunt", t11 + .8)));
+    } else {
+      ON.g.position.x = 0; const dn = sm(tsl - .2, tsl + 1.6, t); // slow clean slice
+      KN.position.set(0, lerp(2.0, .14, dn), -.1); const op = sm(tsl + 1.4, tsl + 2.2, t);
+      ON.L.position.x = -.12 * op; ON.R.position.x = .12 * op;
+      dropsB.visible = true; setDrops(dropsB, 160, (t - tsl - .6) * .5, V3(0, .9, .1), 10, 1.0, .8, 777);
+      setOv("#mark", pop(t, tsl + 1.5), "✓", `translate(-50%,-50%) scale(${pop(t, tsl + 1.5)})`); $("#mark").style.color = "#1f8a5b"; $("#mark").style.top = "26%";
+      showTag("sharp", V3(0, 2.9, 0), pop(t, tsh), pop(t, tsh));
+    }
+    setOv("#kick", pop(t, c("tip", t11)) * (1 - sm(tp - .2, tp, t)), L.tip || "", "translateX(-50%)");
+    look(V3(Math.sin(t * .15) * .8 + 1.6, 2.5, 5.2), V3(0, 1, 0), 34);
+  }
+  if (k === 13) { // outro
+    cutHalves(-10, 1); KN.visible = true; KN.position.set(1.9, .2, .9); KN.rotation.set(0, .9, Math.PI / 2 - .05);
+    const t13 = LS(13); ON2.g.visible = true; ON2.g.position.set(0, .62 + Math.abs(Math.sin((t - t13) * 4)) * .5 * (1 - sm(t13 + 2, t13 + 3, t)), .9);
+    look(V3(.6, 2.6, 6.8), V3(0, 1.1, 0), 34);
+    const cm = c("comment", t13 + 1.2), fo = c("follow", LE(13) - 1.5);
+    setOv("#bubble", pop(t, cm) * (1 - sm(fo - .3, fo, t)), L.comment || ""); $("#bubble").style.left = "18%"; $("#bubble").style.top = "22%";
+    setOv("#follow", pop(t, fo), undefined, `translateX(-50%) scale(${.9 + .1 * pop(t, fo) + .03 * Math.sin(t * 6) * sm(fo + .4, fo + .6, t)})`);
+    $("#f1").textContent = L.trick || ""; $("#f2").textContent = L.follow || "";
+  }
+}
+
+function cellsShot(t, k) {
+  CW.visible = true; sc.background = new THREE.Color(0xeaf7e6);
+  const t3 = LS(3), t4 = LS(4), t5 = LS(5);
+  const kn = c("knife4", t4 + .3), burstT = c("burst", kn + .5), mixT = c("mix", burstT + .8);
+  // blade sweeps diagonally across the field
+  const sweep = sm(kn - .2, burstT + .25, t);
+  bigKnife.visible = k === 4 && t > kn - .4 && sweep < 1;
+  bigKnife.position.set(lerp(-6, 6, sweep), lerp(6, -6, sweep), 1.2); bigKnife.rotation.set(0, Math.PI / 2, -Math.PI / 4 - Math.PI / 2);
+  const lineAt = (x, y) => (x - y) / 2; // distance along sweep direction (x-y)
+  cells.forEach((cc) => {
+    const front = lerp(-6, 6, sweep), passed = k >= 4 ? cl((front - lineAt(cc.x, cc.y) * 1.4) * 1.3) : 0;
+    const bt = k >= 4 ? cl((t - (kn + (lineAt(cc.x, cc.y) * 1.4 + 6) / 12 * (burstT + .25 - kn))) / .5) : 0;
+    const b = k >= 4 ? Math.max(bt, sm(burstT, burstT + .6, t)) : 0;
+    cc.mem.scale.setScalar(1 + .4 * b); cc.mem.material = memMat; cc.mem.visible = b < .98; cc.edges.visible = b < .3; cc.vac.visible = b < .7; cc.vac.scale.setScalar(1 + .6 * b);
+    cc.frag.forEach((f, i) => { f.visible = b > .05 && b < 1; const a = i / 6 * TAU + cc.id; f.position.set(Math.cos(a) * (.8 + b * 1.4), Math.sin(a) * (.8 + b * 1.4), .3 * b); f.rotation.z = a + b * 3; f.scale.setScalar(1 - b * .6); });
+    const mx = sm(mixT - .3, mixT + 1.2, t) * (k >= 4 ? 1 : 0);
+    const wob = (i) => Math.sin(t * 2.3 + i + cc.id) * .03;
+    cc.enz.forEach((e, i) => { const a = e.a + t * .6; const hx = .05 + Math.cos(a) * e.r, hy = Math.sin(a) * e.r;
+      const rx = (hash(cc.id * 13 + i) - .5) * 1.9, ry = (hash(cc.id * 17 + i) - .5) * 1.7; e.m.position.set(lerp(hx, rx, mx) + wob(i), lerp(hy, ry, mx) + wob(i + 2), .1); e.m.rotation.z = t * 2 + i; });
+    cc.chem.forEach((e, i) => { const a = e.a - t * .25; const hx = Math.cos(a) * e.r, hy = Math.sin(a) * e.r * .92;
+      const rx = (hash(cc.id * 19 + i) - .5) * 1.9, ry = (hash(cc.id * 23 + i) - .5) * 1.7; e.m.position.set(lerp(hx, rx, mx) + wob(i + 4), lerp(hy, ry, mx) + wob(i + 6), .12); });
+  });
+  // shot 3: highlight vacuole wall ("separate"), enzymes, chemicals
+  const ce = cells[17];
+  const sep = c("sep", t3 + 2), enzT = c("enz", t3 + 1.6), chT = c("chem", t3 + .9);
+  vacMat.emissive = new THREE.Color(0x3a8dff); vacMat.emissiveIntensity = k === 3 ? .8 * Math.max(0, Math.sin((t - sep) * 6)) * sm(sep, sep + .2, t) : 0;
+  LFS.visible = MOL.visible = inMol.visible = false; miniMols.forEach((m) => (m.visible = false));
+  let camP, camT, fov = 32;
+  if (k === 3) {
+    const pb = sm(t3, t3 + 2.5, t); camP = mixV(V3(ce.x, ce.y, 1.6), V3(ce.x + .6, ce.y - .4, 6.2), pb); camT = V3(ce.x + .3 * pb, ce.y - .2 * pb, 0);
+    showTag("chem", V3(ce.x - .8, ce.y + .9, .4), pop(t, chT), pop(t, chT)); showTag("enz", V3(ce.x + .3, ce.y - .75, .4), pop(t, enzT), pop(t, enzT));
+    showTag("sep", V3(ce.x + .3, ce.y + 1.45, .4), pop(t, sep), pop(t, sep));
+  } else if (k === 4) {
+    camP = V3(ce.x + .6 - sm(t4, LE(4), t) * .5, ce.y - .4, lerp(6.2, 8.5, sm(t4, LE(4), t))); camT = V3(ce.x + .3, ce.y - .2, 0);
+    showTag("mix", V3(ce.x + .3, ce.y + 1.6, .4), pop(t, mixT + .3), pop(t, mixT + .3));
+  } else { // 5: special enzyme makes the gas molecule
+    cells.forEach((cc) => { cc.g.visible = true; });
+    const sp = c("special", t5 + .4), gs = c("gas5", sp + 1.5), nm = c("name", LE(5) - 2.4);
+    const P0 = V3(ce.x + .3, ce.y - .2, 2.2);
+    LFS.visible = true; LFS.position.copy(P0); LFS.scale.setScalar(pop(t, sp - .3) * (1 + .08 * Math.sin((t - gs) * 14) * sm(gs - .6, gs - .3, t) * (1 - sm(gs, gs + .2, t))));
+    LFS.rotation.set(0, Math.sin(t * .8) * .25, 0); lfsRing.rotation.x = t * 1.5;
+    inMol.visible = t < gs - .3; const inK = sm(sp + .2, gs - .5, t); inMol.position.copy(P0).add(V3(lerp(-2.4, -.2, inK), lerp(-1.2, 0, inK), 0));
+    const outK = sm(gs - .35, gs + 1.4, t); MOL.visible = t > gs - .35; MOL.scale.setScalar(.25 + .3 * outK + .25 * pop(t, nm));
+    MOL.position.copy(P0).add(V3(lerp(.3, .2, outK), lerp(0, 1.9, outK), lerp(0, .6, outK))); MOL.rotation.set(t * .4, t * .9, 0);
+    miniMols.forEach((m, i) => { const st = gs + .4 + i * .25, u = cl((t - st) / 2.4); m.visible = u > 0 && u < 1;
+      m.position.copy(P0).add(V3(.6 + (hash(i) - .5) * 3, -1 + u * 4.5, (hash(i + 5) - .5) * 1.5)); m.rotation.set(t + i, t * 1.3, 0); });
+    camP = V3(P0.x + .4, P0.y + .6, P0.z + 8.5 - sm(nm - .3, nm + .5, t) * 1.5); camT = V3(P0.x, P0.y + .7 + sm(gs, gs + 1, t) * .5, P0.z);
+    showTag("lfs", P0.clone().add(V3(0, -1.35, 0)), pop(t, sp), pop(t, sp));
+    showTag("gasname", MOL.position.clone().add(V3(0, 1.0, 0)), pop(t, nm), pop(t, nm));
+  }
+  look(camP, camT, fov);
+}
+
+function eyeShot(t, k, mode) {
+  EW.visible = true; sc.background = new THREE.Color(0xc98b66);
+  let irr = 0, open = 1, tearsOn = -1, gasT = -1, nerveOn = 0, sigK = -1, glandOn = 0;
+  const t6 = LS(6), t7 = LS(7);
+  if (mode === "s2") { const tw = c("tears2", LS(2) + 2.2); irr = sm(tw - .8, tw, t) * .6; tearsOn = tw; open = 1 - .25 * irr;
+    showTag("notsad", V3(0, -1.9, 1), pop(t, c("sad", tw + .8)), pop(t, c("sad", tw + .8))); }
+  if (k === 6) { gasT = t6; const ar = c("eye", t6 + 1.6), nv = c("nerve", ar + 1.2), dg = c("danger", nv + 1.2);
+    nerveOn = sm(nv - .2, nv + .3, t); irr = sm(ar, dg + .6, t) * .7; open = 1 - .2 * irr;
+    showTag("nerve", V3(-.9, -1.35, 1.2), pop(t, nv), pop(t, nv)); showTag("danger", V3(0, 1.95, 1), pop(t, dg), pop(t, dg));
+  }
+  if (k === 7) { gasT = t6 - 2; nerveOn = 1; irr = .8; const sg = c("signal", t7 + .9), wa = c("wash", sg + 1.3), te = c("tears", wa + 1.2);
+    sigK = cl((t - sg + .3) / 1.4); glandOn = sm(wa - .4, wa, t); tearsOn = te - .3; open = .78 - .25 * Math.max(0, Math.sin((t - te) * 5)) * sm(te, te + .2, t);
+    showTag("gland", V3(1.9, 1.95, .6), pop(t, wa - .3), pop(t, wa - .3)); showTag("tears", V3(.3, -2.1, 1), pop(t, te + .4), pop(t, te + .4));
+    setOv("#bubble", pop(t, wa) * (1 - sm(te + .3, te + .6, t)), L.wash || ""); $("#bubble").style.left = "52%"; $("#bubble").style.top = "17%";
+  }
+  // blink
+  const bl = [LS(6) + .2, LS(7) + .3].reduce((m, b) => Math.max(m, 1 - Math.min(1, Math.abs(t - b) / .12)), 0);
+  upLid.rotation.x = -lerp(.55, .05, 1 - open) * (1 - bl) - .05; loLid.rotation.x = .22 * (1 - bl * .5);
+  veins.material.opacity = irr * .8;
+  nerveMat.opacity = nerveOn; nerveMat.emissive.setHex(k === 6 && t > c("danger", 0) ? 0xff2a00 : 0xffb000); nerveMat.emissiveIntensity = .6 + .6 * Math.max(0, Math.sin(t * 10)) * nerveOn;
+  sigTube.material.opacity = sigK >= 0 ? .55 : 0; pulse.visible = sigK > 0 && sigK < 1; if (pulse.visible) pulse.position.copy(sigPath.getPointAt(sigK));
+  glMat.opacity = glandOn * .9; glMat.emissiveIntensity = .2 + .8 * glandOn * (.5 + .5 * Math.sin(t * 8)); GL.scale.setScalar(1 + .12 * glandOn * Math.sin(t * 8));
+  tearFilm.visible = tearsOn > 0 && t > tearsOn; tearFilm.scale.setScalar(1);
+  tears.forEach((d, i) => { const st = tearsOn + i * .45, u = (t - st) / 1.6; d.visible = tearsOn > 0 && u > 0 && u < 1;
+    d.position.set(.75 - i * .05 + Math.sin(u * 3) * .05, lerp(-.85, -3.2, u * u), 1.0 - u * .2); d.scale.set(1, 1.3 + u, 1); });
+  gasE.material.opacity = gasT > 0 ? .7 * (1 - sm(tearsOn + .5, tearsOn + 2, t) * (tearsOn > 0 && k === 7 ? 1 : 0)) : 0;
+  if (gasT > 0) gasCloud(gasE, 220, t, gasT, V3(-3, -3.5, 2), V3(0, 0, 1.4), 2.0, 61, 1);
+  const pc = k === 6 ? sm(t6, t6 + 1.5, t) : 1;
+  if (mode === "s2") look(V3(0, -.3, 8.6), V3(0, -.3, 0), 34);
+  else if (k === 6) look(V3(lerp(-1.5, 0, pc), lerp(-1.5, -.2, pc), lerp(10.5, 8.2, pc)), V3(0, -.2, 0), 34);
+  else look(V3(.5, .7, 10.5), V3(.3, .5, 0), 34);
+}
+
+function labShot(t) {
+  LW.visible = true; sc.background = new THREE.Color(0xd8e8f2);
+  const t8 = LS(8), y2 = c("y2002", t8 + .2), jp = c("japan", y2 + .8), y13 = c("y2013", LE(8) - 3), ig = c("ig", y13 + .6);
+  const fp = flagG.attributes.position; for (let i = 0; i < fp.count; i++) { const x = flagBase[i * 3]; fp.setZ(i, Math.sin(x * 3 - t * 5) * .08 * (x + .9)); } fp.needsUpdate = true;
+  flag.scale.setScalar(pop(t, jp)); flag.visible = t > jp - .05;
+  labEnz.rotation.y = t; labRing.rotation.x = t * 1.4; const le = pop(t, y2 + .3) * (1 - sm(y13 - .2, y13 + .2, t)); labEnz.scale.setScalar(le); labRing.scale.setScalar(le);
+  const tr = sm(y13 + .3, ig + .3, t); TR.position.y = lerp(-3, 0, tr); TR.rotation.y = t * 1.2; TR.visible = tr > 0;
+  const cf = t - ig;
+  for (let i = 0; i < 140; i++) { const a = hash(i) * TAU, sp = 1.5 + hash(i + 3) * 2.5, u = Math.max(0, cf);
+    _p.set(1.1 + Math.cos(a) * sp * u * .8, 2.6 + (3 + hash(i + 5) * 2) * u - 2.5 * u * u, .8 + Math.sin(a) * sp * u * .5);
+    _q.setFromEuler(new THREE.Euler(t * 3 + i, t * 2 + i * .5, 0)); _s.setScalar(cf > 0 && _p.y > -.2 ? 1 : 0); _m.compose(_p, _q, _s); confetti.setMatrixAt(i, _m); }
+  confetti.instanceMatrix.needsUpdate = true;
+  const yr = t < y13 - .2 ? "2002" : "2013";
+  setOv("#year", pop(t, y2) * (t < y13 - .2 ? 1 : pop(t, y13)), yr, `translateX(-50%) scale(${t < y13 - .2 ? pop(t, y2) : pop(t, y13)})`);
+  showTag("japan", V3(-2.3, 1.55, -.6), pop(t, jp + .2), pop(t, jp + .2));
+  showTag("ig", V3(1.1, 3.55, 1.3), pop(t, ig + .3), pop(t, ig + .3));
+  const pc = sm(t8, LE(8), t);
+  const tx = sm(y13 - .2, ig + .4, t); look(V3(lerp(-.8, .4, pc) + tx * 1.0, lerp(2.2, 2.9, pc), lerp(7.6, 7.6, pc)), V3(tx * 1.1, lerp(1.3, 1.9, pc), 0), 36);
+}
+
+function mapShot(t) {
+  MW.visible = true; sc.background = new THREE.Color(0x0f3a5a);
+  const t12 = LS(12), mh = c("mh", t12 + 1.5), ls = c("lasal", mh + 1.8), as = c("asia", ls + 1.2);
+  const lift = sm(mh - .2, mh + .5, t); stateM.position.z = .02 + lift * .35;
+  stateM.material.emissiveIntensity = .2 + .4 * lift * (.5 + .5 * Math.sin(t * 5));
+  pin.position.set(LAS.x, LAS.y + lerp(3, 0, sm(ls - .3, ls + .2, t)) , .4 + lift * .35); pin.rotation.x = Math.PI / 2; pin.scale.setScalar(.45); pin.visible = t > ls - .3;
+  pile.forEach((o, i) => { const u = pop(t, ls + .4 + i * .05, .3); o.visible = u > .01; const a = i * 2.4, rr = .12 + Math.sqrt(i) * .1, lay = i < 12 ? 0 : (i < 21 ? 1 : 2);
+    o.position.set(LAS.x + Math.cos(a) * rr * (1 - lay * .35) * .7 + .35, LAS.y - .3 + Math.sin(a) * rr * .45, .45 + lift * .35 + lay * .14 + .07);
+    o.rotation.set(Math.PI / 2, a, 0); o.scale.setScalar(.11 * u); });
+  const ms = geo.state_box ? mp((geo.state_box[0] + geo.state_box[2]) / 2, (geo.state_box[1] + geo.state_box[3]) / 2) : V3(-1, .5, 0);
+  const z1 = sm(t12, mh + .3, t), z2 = sm(ls - .7, ls + .3, t);
+  const tg = mixV(mixV(V3(0, 0, 0), ms, z1), LAS, z2 * .6);
+  look(V3(tg.x, tg.y - lerp(2.2, 3.2, z2), lerp(14, 7.5, z1) - z2 * 1.6), tg, 34);
+  fixTag("mh", W * .5, H * .64, pop(t, mh + .2), pop(t, mh + .2));
+  showTag("las", LAS.clone().add(V3(0, 0, .5)), pop(t, ls + .5), pop(t, ls + .5), -110);
+  setOv("#kick", pop(t, as), L.asia || "", "translateX(-50%)");
+  setOv("#title", pop(t, c("india", t12)) * (1 - sm(mh, mh + .3, t)), L.india || "", `translateX(-50%) scale(${.7 + .3 * pop(t, c("india", t12))})`);
+}
+
+// ---------- master render ----------
+const S = { t: 0 };
+function render() {
+  const t = S.t; drawSvgs();
+  K.visible = CW.visible = EW.visible = LW.visible = MW.visible = false; hideAllTags();
+  ["#kick", "#title", "#year", "#rec", "#slow", "#bars", "#mark", "#bubble", "#follow"].forEach((id) => ($(id).style.opacity = 0));
+  const k = shotOf(t);
+  sun.castShadow = true;
+  if (k === 2) { const ey0 = c("eyes2", LS(2) + 1.6) + .35, ey1 = c("sad", ey0 + 1.4) + 1.0; if (t > ey0 && t < ey1) eyeShot(t, 2, "s2"); else kitchen(t, 2); }
+  else if (k === 3 && t < LS(3) + .55) kitchen(t, 3);
+  else if (k >= 3 && k <= 5) cellsShot(t, k);
+  else if (k === 6 || k === 7) eyeShot(t, k);
+  else if (k === 8) labShot(t);
+  else if (k === 12) mapShot(t);
+  else kitchen(t, k);
+  // dips between worlds
+  const cuts = [c("eyes2", LS(2) + 1.6) + .35, c("sad", c("eyes2", LS(2) + 1.6) + 1.4) + 1.0, LS(3) + .55, LS(6), LS(8), LS(9), LS(12), LS(13)];
+  let dip = 0; cuts.forEach((x) => { dip = Math.max(dip, 1 - Math.min(1, Math.abs(t - x) / .18)); });
+  $("#dip").style.opacity = dip * .95;
+  $("#src").style.opacity = 0;
+  r.render(sc, cam);
+}
+const tl = gsap.timeline({ paused: true, onUpdate: render });
+tl.to(S, { t: D, duration: D, ease: "none" }, 0);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+tl.seek(0); render();
+</script>
+</body>
+</html>
