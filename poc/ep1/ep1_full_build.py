@@ -284,8 +284,9 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
         return B.load_rgba(_img(FD / "chars" / f"{name}.png"))
     jewel = B.load_rgba(CH / "syamantaka" / sel["syamantaka"]["master"])
     cuts = {k: cutout(k) for k in ("satrajit", "satrajit_side", "jambavati", "jambavan_young", "prasena", "ugrasena",
-                                   "whisper", "satrajit_point", "satrajit_kneel", "satrajit_bow", "jambavan_kneel",
-                                   "jambavan_offer", "family")}
+                                   "satrajit_point", "satrajit_kneel", "satrajit_bow", "family")}
+    whisper_rgb = rgb_of(FD / "chars" / "whisper.png", crop=(0, 0, 768, 920)) if (FD / "chars" / "whisper.png").exists() \
+        else np.zeros((10, 10, 3), np.float32) + .5
     yadava = []
     for k in range(1, 5):
         y_ = B.load_rgba(TD / "chars" / f"yadava_{k}.png")
@@ -436,10 +437,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
             if t < tk:
                 continue
             q = B.back_out(min((t - tk) / .25, 1))
-            tile = framed(cv2.resize(cuts["whisper"][..., :3] * cuts["whisper"][..., 3:] +
-                                     (1 - cuts["whisper"][..., 3:]) * np.array([.92, .82, .66], np.float32),
-                                     (int(w * .3), int(w * .3 * cuts["whisper"].shape[0] / cuts["whisper"].shape[1]))),
-                          int(5 * sc))
+            tile = framed(cv2.resize(whisper_rgb, (int(w * .3), int(w * .3 * 1.2))), int(5 * sc))
             B.place(f, tile, w * (.18 + .32 * (k % 3)), h * (.2 + .2 * (k // 3)), h * .19 * q, rot=(k % 2 - .5) * 6)
         if t > T["chevi"]:
             M = cv2.getRotationMatrix2D((w / 2, h / 2), 6 * ease((t - T["chevi"]) / .6), 1.06)
@@ -461,7 +459,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
     def s5a(t, lt, p, a, b):
         f = plate("clearing", "push-in", .04).frame(p)
         M = cv2.getRotationMatrix2D((w / 2, h / 2), 6 * p, 1.08)
-        f = cv2.warpAffine(f, M, (w, h), borderMode=cv2.BORDER_REFLECT) * .55
+        f = cv2.warpAffine(f, M, (w, h), borderMode=cv2.BORDER_REFLECT) * .8
         tx_ = w * (.5 + .3 * math.sin((t - a) * .9))
         ty_ = h * (.62 + .08 * math.cos((t - a) * .7))
         y, x = np.ogrid[0:h, 0:w]
@@ -496,7 +494,12 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
         beam = cv2.GaussianBlur(beam, (0, 0), 30 * sc)[..., None]
         f = f + beam * sh * .35 * np.array([1, .95, .8], np.float32)
         RF.place(f, "k_raise", 0, w * .30, h * .82, h * .46, loop=False)
-        B.place(f, cuts["jambavan_kneel"], w * .70, h * .74, h * .58)
+        RF.place(f, "j_idle", fi(t, a) // 2, w * .72, h * .99, h * .50)   # tired: slow breathing, lower in frame
+        if t > T["ascharya"] - .2:
+            for k in range(5):                                            # sweat glints (BhP 10.56.25)
+                ph = (t * 1.7 + k * .37) % 1
+                cv2.circle(f, (int(w * (.66 + .025 * k)), int(h * (.56 + .02 * (k % 2)) + ph * h * .03)),
+                           max(1, int(3 * sc)), (.95, .97, 1.0), -1, cv2.LINE_AA)
         dust.draw(f, t, .3, col=(.95, .9, .75))
         return f
 
@@ -517,7 +520,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
             B.glow(f, w * .5, h * .45, h * .22, (1, .85, .5), .9)
             jy = cuts["jambavan_young"]
             B.place(f, jy, w * .5, h * .55, h * .62, alpha=g)
-            lab.show(f, "రాముడు = కృష్ణుడు", w * .5, h * .12, t, T["rama"], big=True, fill=(255, 220, 130, 255))
+            lab.show(f, "ఆ రాముడివి నువ్వే!", w * .5, h * .12, t, T["rama"], big=True, fill=(255, 220, 130, 255))
             return f
         f = np.zeros((h, w, 3), np.float32) + np.array([.12, .09, .06], np.float32)
         for k, (nm, tk) in enumerate(panels):
@@ -535,7 +538,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
 
     def s9a(t, lt, p, a, b):
         f = plate("chamber", "push-in", .07, TD).frame(p) * .62
-        B.place(f, cuts["jambavan_kneel"], w * .66, h * .76, h * .56)
+        RF.place(f, "j_idle", fi(t, a) // 2, w * .68, h * .97, h * .50)
         RF.place(f, "k_raise", fi(t, a), w * .30, h * .90, h * .54, loop=False)
         if t > T["taaki"] - .3:
             B.glow(f, w * .52, h * .40, h * .07, (1, .85, .5), ease((t - T["taaki"] + .3) / .5))
@@ -554,7 +557,7 @@ def build(vdir: Path, draft: bool, out: Path) -> Path:
 
     def s9c(t, lt, p, a, b):
         f = plate("chamber", "drift-right", .05, TD).frame(p) * .62
-        B.place(f, cuts["jambavan_offer"], w * .24, h * .76, h * .48)
+        RF.place(f, "j_idle", fi(t, a) // 2, w * .22, h * .93, h * .50)
         ja = ease((t - T["jvati"] + .3) / .6) if t > T["jvati"] - .3 else 0
         if ja > 0:
             B.glow(f, w * .5, h * .55, h * .12, (1, .85, .55), .5 * ja)
