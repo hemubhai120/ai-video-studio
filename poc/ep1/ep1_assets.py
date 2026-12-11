@@ -38,12 +38,13 @@ JOBS = [
      NEG_PLATE, 208),
     ("clearing", "plates", "forest clearing on a mountainside at night, moonlight, a broken hunting bow and a fallen "
      "leather saddle on the ground, big animal paw prints in the mud, empty, " + STYLE, NEG_PLATE, 209),
-    ("sea_part", "plates", SEPIA + "the ocean parting into a dry path between towering walls of water, empty, " + STYLE,
-     NEG_PLATE, 210),
-    ("setu", "plates", SEPIA + "a long bridge of floating stones built across the sea toward a distant island, empty, "
-     + STYLE, NEG_PLATE, 211),
-    ("lanka", "plates", SEPIA + "a golden island city with tall towers burning in great flames at night, empty, " + STYLE,
-     NEG_PLATE, 212),
+    ("sea_part", "plates", SEPIA + "the sea split in two, two towering curved walls of ocean water on the left and right, "
+     "a dry sandy seabed path down the middle, low view, empty, " + STYLE, NEG_PLATE, 230),
+    ("setu", "plates", SEPIA + "ancient causeway of huge rough boulders laid in the sea, stepping-stone path of rocks over "
+     "the waves leading to a far island, empty, " + STYLE, NEG_PLATE + ", bridge cables, suspension bridge, steel, modern",
+     231),
+    ("lanka", "plates", "ancient golden island city of towers engulfed in raging orange fire and flames, thick smoke, "
+     "burning at night, sepia and orange, empty, " + STYLE, NEG_PLATE, 232),
     ("hall", "plates", "grand royal assembly hall of an ancient Indian palace, rows of carved pillars, golden throne on "
      "a dais far back, sunlight beams, empty, " + STYLE, NEG_PLATE, 213),
     ("chavithi", "plates", "present-day Telugu home on Vinayaka Chavithi evening, small clay Ganesha idol decorated "
