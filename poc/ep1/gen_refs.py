@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("HF_HUB_OFFLINE", "1")  # use the cached model only; never download
 
 from studio import config, runtime  # noqa: E402
+
+config.use_model_cache()  # HF_HOME must be set before diffusers/huggingface_hub are imported
 from studio.production import images  # noqa: E402
 
 SPEC = json.loads((Path(__file__).with_name("characters.json")).read_text(encoding="utf-8"))
