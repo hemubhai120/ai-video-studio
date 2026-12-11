@@ -108,7 +108,7 @@ def punch(f: np.ndarray, z: float) -> np.ndarray:
     return cv2.warpAffine(f, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 
-def pulse(t: float, hits, k: float = .05, d: float = 7.0) -> float:
+def hitpulse(t: float, hits, k: float = .05, d: float = 7.0) -> float:
     return sum(k * math.exp(-(t - x) * d) for x in hits if 0 <= t - x < 1)
 
 
@@ -457,7 +457,7 @@ def build(draft: bool, rerender: bool) -> Path:
                     R.place(f, "j_roar", fi(t_land), w * .5, fy_, body, loop=False)
                 B.burst(f, t, t_land, w * .5, h * .92, 3, sc=sc)
                 dust.draw(f, t, 2.5, col=(.55, .45, .35))
-            f = punch(f, pulse(t, [t_land], .08, 5))
+            f = punch(f, hitpulse(t, [t_land], .08, 5))
             if t >= t_name - .1:
                 q = B.back_out((t - t_name + .1) / .4)
                 card = tx.render("name", "జాంబవంతుడు — ఎలుగుబంట్ల రాజు", tx.lab, (255, 214, 120, 255), int(5 * sc), w * .9)
@@ -503,7 +503,7 @@ def build(draft: bool, rerender: bool) -> Path:
                     x = w * (.08 + (k % 14) * .06)
                     y = h * (.06 + (k // 14) * .07)
                     cv2.line(f, (int(x), int(y)), (int(x + w * .02), int(y + h * .05)), (.92, .88, .8), max(1, int(4 * sc)), cv2.LINE_AA)
-                f = punch(f, pulse(t, hits, .035))
+                f = punch(f, hitpulse(t, hits, .035))
                 cnt = tx.render(f"d{days}", f"రోజు {days}", tx.lab, (255, 230, 170, 255), int(6 * sc), w * .8)
                 B.overlay(f, cnt, (w - cnt.shape[1]) / 2, h * .20, 1)
         else:   # 7b v3: the companions wait at the cave mouth, then walk back to Dwaraka (Bhagavata 10.56)
