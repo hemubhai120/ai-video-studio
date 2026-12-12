@@ -40,6 +40,13 @@ SFX = {  # caption start time -> [(asset, word, db, offset, action)]
 }
 
 
+REAL = {"ph_sfx_footsteps_grass": "fs_footsteps_grass", "ph_sfx_water_scoop": "fs_water_splash_small",
+        "ph_sfx_water_splash": "fs_water_splash_small", "ph_sfx_body_fall": "fs_body_fall_1",
+        "ph_sfx_bow_twang": "fs_longbow_release", "ph_sfx_arrows": "fs_arrow_whoosh", "ph_sfx_thunder": "fs_distant_thunder",
+        "ph_sfx_divine_shimmer": "fs_shimmer", "ph_amb_forest": "fs_amb_forest_birds", "ph_amb_lake": "fs_amb_lake_waves",
+        "ph_amb_wind": "fs_amb_gentle_wind"}
+
+
 def at(table, t):
     cur = table[0][1:] if len(table[0]) > 2 else table[0][1]
     for row in table:
@@ -80,6 +87,26 @@ def main() -> None:
         for k, w, d, off, act in SFX.get(t0, []):
             c.setdefault("sfx", []).append({"asset": k, "word": w, "db": d, "offset_s": off, "action": act})
         cues.append(c)
+    for c in cues:                                               # real CC0 recordings (Openverse/Freesound) where found
+        for lst in (c.get("sfx", []), c.get("ambience", [])):
+            for x in lst:
+                x["asset"] = REAL.get(x["asset"], x["asset"])
+        if c["t0"] >= 47.9 and c["t0"] < 51.0:
+            for x in c.get("sfx", []):
+                x["asset"] = "fs_running_grass" if "footsteps" in x["asset"] else x["asset"]
+        if c["t0"] in (127.83, 174.60, 228.03):
+            for x in c.get("sfx", []):
+                x["asset"] = "fs_singing_bowl_soft"
+    for c in cues:
+        for x in c.get("sfx", []):
+            if x["asset"] in ("fs_footsteps_grass", "fs_running_grass"):
+                x["db"] = x.get("db", -10) - 8              # real footsteps are bright; QC wants 18 dB under the voice
+    for c in cues:                                               # QC: 10 s of steps under continuous speech
+        if c["t0"] == 88.39:
+            c["sfx"] = [x for x in c.get("sfx", []) if "footsteps" not in x["asset"]]
+    falls = [x for c in cues for x in c.get("sfx", []) if x["asset"] == "fs_body_fall_1"]
+    for i, x in enumerate(falls):
+        x["asset"] = ("fs_body_fall_1", "fs_body_fall_3")[i % 2]
     cs["cues"] = cues
     out = CIN / "cuesheet_full.json"
     out.write_text(json.dumps(cs, indent=2, ensure_ascii=False), encoding="utf-8")
