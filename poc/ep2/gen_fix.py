@@ -74,6 +74,8 @@ FIX = {  # id: (who, prompt, skeleton in frame or None, seed, ip scales, control
     "s38": (None, "four princes lying unconscious in a row on a grassy lake shore, one in sky blue, one in purple, one in green with gold armour, one giant in saffron, peaceful, soft golden light, mist",
             [place(LIE, (.02, .20, .40, .48)), place(LIE, (.52, .22, .96, .50)), place(LIE, (.04, .56, .46, .88)),
              place(LIE, (.50, .58, .98, .94))], 2038, (0, 0), 0.9),
+    "s45": (None, "an antique golden balance scale on a carved stone table, both pans perfectly level, one lotus flower in each pan, soft divine light, still life, no people, no statue, no deity", None, 2045, (0, 0), 0),
+    "s49": (None, "five ancient Indian prince brothers with long black hair and gold jewellery embracing joyfully on a grassy sunlit lake shore, silk dhotis in white, saffron, green, sky blue and purple", None, 2049, (0, 0), 0),
 }
 NO_POSE = Image.new("RGB", (W, H), (0, 0, 0))
 
