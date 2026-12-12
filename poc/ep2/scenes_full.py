@@ -19,7 +19,7 @@ FOUR = ("four princes lying unconscious on a grassy lake shore, one in sky blue,
 SHOTS = [
     # 1 hook
     ("s01", 0.00, 5.80, None, f"dawn over a {LAKE}, four tiny figures lying on the far grassy shore, mist, wide establishing shot, no faces", 1001, "push-in", "title"),
-    ("s02", 5.80, 11.20, "yud", f"{Y} standing on the grassy shore, shocked, looking down at three princes lying unconscious on the grass in front of him, mist", 1002, "pull-out", ""),
+    ("s02", 5.80, 11.20, "yud", f"{Y} standing alone, shocked, hand on his chest, on a misty lake shore, behind him three warriors lying unconscious on the grass, wide shot", 1102, "pull-out", ""),
     ("s03", 11.20, 14.20, "yud", f"close-up portrait of {Y}, sorrowful wet eyes, deep thought, misty lake behind", 1003, "push-in", ""),
     ("s04", 14.20, 18.20, "bhi", f"heroic portrait of {B}, standing proud, empty hands, forest at sunset", 1004, "push-in", ""),
     ("s05", 18.20, 22.40, "arj", f"heroic portrait of {A}, quiver on his back, empty hands, green forest, rim light", 1005, "push-in", ""),
