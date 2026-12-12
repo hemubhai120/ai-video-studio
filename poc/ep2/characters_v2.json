@@ -19,10 +19,10 @@
   },
   "bhima": {
    "name": "Bhima",
-   "identity": "Bhima, giant muscular Indian warrior, long wild hair, thick moustache, bare chest, saffron dhoti, gold armbands, huge golden gada mace resting on shoulder",
+   "identity": "Bhima, giant muscular Indian warrior, long wild hair, thick moustache, bare chest, saffron dhoti, gold armbands, carrying a huge round-headed golden gada club on his shoulder, no sword",
    "master_scene": "full body standing on rocks, forest at sunset",
    "seeds": [
-    211
+    213
    ]
   },
   "arjuna": {
