@@ -1,0 +1,26 @@
+{
+  "id": "ph_veena_mystical",
+  "kind": "music",
+  "title": "ph veena mystical",
+  "style": "veena",
+  "moods": [
+    "mystical",
+    "devotional"
+  ],
+  "tags": [],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "music/ph_veena_mystical.wav",
+  "sha256": "408a613d298b096b6e5189b45858571d96a53f2c69b5305019ce6ef131102f99",
+  "duration_s": 48.0
+}

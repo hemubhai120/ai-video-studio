@@ -32,3 +32,15 @@ studio.local.json
 
 # Python virtual environment (setup_windows.ps1 creates .venv)
 .venv/
+
+# sound library: audio files stay out of git (records *.source.json + assets/library.json are committed)
+assets/music/**/*.wav
+assets/music/**/*.mp3
+assets/music/**/*.flac
+assets/music/**/*.ogg
+assets/music/**/*.m4a
+assets/sfx/**/*.wav
+assets/sfx/**/*.mp3
+assets/sfx/**/*.flac
+assets/sfx/**/*.ogg
+assets/sfx/**/*.m4a

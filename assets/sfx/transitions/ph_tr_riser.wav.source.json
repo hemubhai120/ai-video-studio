@@ -1,0 +1,26 @@
+{
+  "id": "ph_tr_riser",
+  "kind": "transition",
+  "title": "ph tr riser",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "riser",
+    "build"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/transitions/ph_tr_riser.wav",
+  "sha256": "a54fe34a4d020938a6e26a1680c91ed04171a7d82328609d7a4e13128315375b",
+  "duration_s": 3.0
+}

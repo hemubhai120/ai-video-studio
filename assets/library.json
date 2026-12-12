@@ -1,0 +1,519 @@
+{
+  "version": 1,
+  "assets": {
+    "ph_amb_forest": {
+      "file": "sfx/ambience/ph_amb_forest.wav",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "forest",
+        "birds",
+        "day"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 30.0,
+      "sha256": "8a858680213f315b800b1a6ba4948447ce9b77e64e8f17ee9fe877f21f915994",
+      "title": "ph amb forest",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_amb_lake": {
+      "file": "sfx/ambience/ph_amb_lake.wav",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "lake",
+        "water",
+        "shore"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 30.0,
+      "sha256": "63491da38c84331405a731d239c9fb42158d02c208e22c0885ad2397d6e17d6c",
+      "title": "ph amb lake",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_amb_mystic": {
+      "file": "sfx/ambience/ph_amb_mystic.wav",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "mystic",
+        "drone",
+        "supernatural"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 30.0,
+      "sha256": "88c8e4ba9cb8dd3dcd0900ba4955424dcc84a3755c626688a1e649c21b74fdf2",
+      "title": "ph amb mystic",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_amb_wind": {
+      "file": "sfx/ambience/ph_amb_wind.wav",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "wind",
+        "storm",
+        "gust"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 30.0,
+      "sha256": "e7f00d6f8fd71e1f02acffa3e9db298dc691992c92cc96007152a7ce54353128",
+      "title": "ph amb wind",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_ambient_peaceful": {
+      "file": "music/ph_ambient_peaceful.wav",
+      "kind": "music",
+      "style": "ambient",
+      "moods": [
+        "peaceful",
+        "calm"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "4d8f45479716ee1d1f55de8f879d2de533ff4dfe502ed720d0488ff639e729cd",
+      "title": "ph ambient peaceful",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_flute_peaceful": {
+      "file": "music/ph_flute_peaceful.wav",
+      "kind": "music",
+      "style": "flute",
+      "moods": [
+        "peaceful",
+        "pastoral"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "dc6ea1995778d41698ade8c359753a76c3e862972f330703d81e0f9e9a6ddb1c",
+      "title": "ph flute peaceful",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_orchestral_heroic": {
+      "file": "music/ph_orchestral_heroic.wav",
+      "kind": "music",
+      "style": "orchestral",
+      "moods": [
+        "heroic",
+        "epic"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "33262058460fc083589511ccf952b9ad4dcb7a6415b7c2234c930f91195a6c06",
+      "title": "ph orchestral heroic",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_orchestral_sad": {
+      "file": "music/ph_orchestral_sad.wav",
+      "kind": "music",
+      "style": "orchestral",
+      "moods": [
+        "sad",
+        "grief"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "ada2eca5e2cf8331c7fabb75a8ad7a5ffea2e237ed479001f858ceca86a7e4f4",
+      "title": "ph orchestral sad",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_orchestral_tense": {
+      "file": "music/ph_orchestral_tense.wav",
+      "kind": "music",
+      "style": "orchestral",
+      "moods": [
+        "tense",
+        "mystical"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "685c6c759e5fd74ed3560b1b4a48a356c08064e67f5f5cfd6fe101c21370f504",
+      "title": "ph orchestral tense",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_arrows": {
+      "file": "sfx/actions/ph_sfx_arrows.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "arrows",
+        "whoosh",
+        "volley"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 2.0,
+      "sha256": "ae35a31992ad7acd90b7ddbd8f5e0aa344ac0d903bc406be31c2cdc6312abd2d",
+      "title": "ph sfx arrows",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_body_fall": {
+      "file": "sfx/actions/ph_sfx_body_fall.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "fall",
+        "thud",
+        "collapse"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 1.5,
+      "sha256": "d10abb120fed357098ebd351e7c0cefb07fa4731bf580fe16ddba34534073227",
+      "title": "ph sfx body fall",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_bow_twang": {
+      "file": "sfx/actions/ph_sfx_bow_twang.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "bow",
+        "twang",
+        "release"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 1.2,
+      "sha256": "05f56339dd9bc8d3db9bb11e035f1d05ef496158ef4a855e46fdc16d8962549c",
+      "title": "ph sfx bow twang",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_divine_shimmer": {
+      "file": "sfx/actions/ph_sfx_divine_shimmer.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "divine",
+        "shimmer",
+        "magic",
+        "reveal"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 4.0,
+      "sha256": "9f3f4511f140bf63d6776b88d253c8a87a670580fde19bd18a43e3085e1b0aef",
+      "title": "ph sfx divine shimmer",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_footsteps_grass": {
+      "file": "sfx/actions/ph_sfx_footsteps_grass.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "footsteps",
+        "walk",
+        "grass"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 2.6,
+      "sha256": "e61c426cd5ed489c87364857df7f1fed2118528bdfe98e7510af2fbda0c3f910",
+      "title": "ph sfx footsteps grass",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_thunder": {
+      "file": "sfx/actions/ph_sfx_thunder.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "thunder",
+        "storm",
+        "sky"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 5.0,
+      "sha256": "64778614fae34d676a6e27b51909fac0845a908ed584a55d7050bedf576a31f2",
+      "title": "ph sfx thunder",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_voice_echo_boom": {
+      "file": "sfx/actions/ph_sfx_voice_echo_boom.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "voice",
+        "echo",
+        "boom",
+        "supernatural"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 3.5,
+      "sha256": "b288f87b3875e15ada51215f30593e4e2cabda4b63970a4435eadaab7d8f7cc8",
+      "title": "ph sfx voice echo boom",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_water_scoop": {
+      "file": "sfx/actions/ph_sfx_water_scoop.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "water",
+        "drink",
+        "scoop"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 1.4,
+      "sha256": "421b95af8298e2e1c5a2cec43630ef46fb54a70de0f0af0acbb77ddd040a5213",
+      "title": "ph sfx water scoop",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_sfx_water_splash": {
+      "file": "sfx/actions/ph_sfx_water_splash.wav",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "water",
+        "splash"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 1.6,
+      "sha256": "469549138c0099c3affbef51edb9290d32b88f1931a5a35f7f0f2f251f3bb6dd",
+      "title": "ph sfx water splash",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_tr_riser": {
+      "file": "sfx/transitions/ph_tr_riser.wav",
+      "kind": "transition",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "riser",
+        "build"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 3.0,
+      "sha256": "a54fe34a4d020938a6e26a1680c91ed04171a7d82328609d7a4e13128315375b",
+      "title": "ph tr riser",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_tr_soft_impact": {
+      "file": "sfx/transitions/ph_tr_soft_impact.wav",
+      "kind": "transition",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "impact",
+        "boom",
+        "hit"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 2.5,
+      "sha256": "79f8e3778eec2a99df95ae7c5df61a10e72a5d0b91c9941e1f82162f51d72a97",
+      "title": "ph tr soft impact",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_tr_whoosh": {
+      "file": "sfx/transitions/ph_tr_whoosh.wav",
+      "kind": "transition",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "whoosh",
+        "swish"
+      ],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 0.9,
+      "sha256": "eb7421e49c7913f29253e9ccaf149a775f16ff691bb0537f684500cee0ddc929",
+      "title": "ph tr whoosh",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_veena_mystical": {
+      "file": "music/ph_veena_mystical.wav",
+      "kind": "music",
+      "style": "veena",
+      "moods": [
+        "mystical",
+        "devotional"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "408a613d298b096b6e5189b45858571d96a53f2c69b5305019ce6ef131102f99",
+      "title": "ph veena mystical",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_veena_peaceful": {
+      "file": "music/ph_veena_peaceful.wav",
+      "kind": "music",
+      "style": "veena",
+      "moods": [
+        "peaceful"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "2c2a0954d57097b66ea4e804a7f946d0d85b51e4a12e01ded02f418ea258783e",
+      "title": "ph veena peaceful",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_violin_peaceful": {
+      "file": "music/ph_violin_peaceful.wav",
+      "kind": "music",
+      "style": "violin",
+      "moods": [
+        "peaceful",
+        "devotional"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "525594ac659c94fa3cd53cb6e9e1150cfb9970f09a11eb01fb8786b59c060473",
+      "title": "ph violin peaceful",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    },
+    "ph_violin_sad": {
+      "file": "music/ph_violin_sad.wav",
+      "kind": "music",
+      "style": "violin",
+      "moods": [
+        "sad",
+        "grief"
+      ],
+      "tags": [],
+      "licence": "generated-local",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": true,
+      "duration_s": 48.0,
+      "sha256": "76752adc6ca1becca9cfa5f349ff06220da97fb8b35b456d8457de3d0b01fc84",
+      "title": "ph violin sad",
+      "creator": "studio.production.synth (this machine)",
+      "source_url": null
+    }
+  }
+}

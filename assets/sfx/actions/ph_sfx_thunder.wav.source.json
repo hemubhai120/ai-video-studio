@@ -1,0 +1,27 @@
+{
+  "id": "ph_sfx_thunder",
+  "kind": "action",
+  "title": "ph sfx thunder",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "thunder",
+    "storm",
+    "sky"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/actions/ph_sfx_thunder.wav",
+  "sha256": "64778614fae34d676a6e27b51909fac0845a908ed584a55d7050bedf576a31f2",
+  "duration_s": 5.0
+}

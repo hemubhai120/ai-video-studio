@@ -1,0 +1,27 @@
+{
+  "id": "ph_sfx_footsteps_grass",
+  "kind": "action",
+  "title": "ph sfx footsteps grass",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "footsteps",
+    "walk",
+    "grass"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/actions/ph_sfx_footsteps_grass.wav",
+  "sha256": "e61c426cd5ed489c87364857df7f1fed2118528bdfe98e7510af2fbda0c3f910",
+  "duration_s": 2.6
+}

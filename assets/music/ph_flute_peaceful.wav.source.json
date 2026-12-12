@@ -1,0 +1,26 @@
+{
+  "id": "ph_flute_peaceful",
+  "kind": "music",
+  "title": "ph flute peaceful",
+  "style": "flute",
+  "moods": [
+    "peaceful",
+    "pastoral"
+  ],
+  "tags": [],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "music/ph_flute_peaceful.wav",
+  "sha256": "dc6ea1995778d41698ade8c359753a76c3e862972f330703d81e0f9e9a6ddb1c",
+  "duration_s": 48.0
+}

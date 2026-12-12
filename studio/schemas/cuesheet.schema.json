@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HKstories narration cue sheet",
+  "description": "One row per narrated phrase/sentence of the recorded narration (the authoritative timeline). Visual, camera, transition, music, ambience and sound effects are keyed to the narration.",
+  "type": "object",
+  "required": ["version", "title", "narration", "cues"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "title": {"type": "string"},
+    "language": {"type": "string", "default": "te"},
+    "notes": {"type": "string"},
+    "narration": {
+      "type": "object",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "description": "recorded narration (read-only; never modified)"},
+        "sha256": {"type": "string"},
+        "duration_s": {"type": "number"},
+        "authoritative": {"type": "boolean", "default": true},
+        "source": {"enum": ["own-voice", "ai-voice", "test"]}
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "music": {"$ref": "#/$defs/music"},
+        "music_db": {"type": "number", "description": "music level in pauses, dB relative to the speech level"},
+        "duck_db": {"type": "number", "minimum": 0, "description": "extra music reduction while the narrator speaks"},
+        "ambience_db": {"type": "number"},
+        "ambience_duck_db": {"type": "number", "minimum": 0},
+        "crossfade_s": {"type": "number", "minimum": 0},
+        "sfx_db": {"type": "number"},
+        "sfx_under_speech_db": {"type": "number", "description": "cap for any SFX that overlaps speech"},
+        "sfx_policy": {"$ref": "#/$defs/policy"},
+        "sfx_max_shift_s": {"type": "number", "minimum": 0},
+        "sfx_margin_db": {"type": "number", "minimum": 0, "description": "the voice stays at least this far above any SFX it overlaps (300 ms windows); quieter SFX are lowered automatically"},
+        "min_pause_s": {"type": "number", "minimum": 0, "description": "shortest gap in the voice that counts as a pause"}
+      }
+    },
+    "cues": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/cue"}}
+  },
+  "$defs": {
+    "policy": {"enum": ["pause", "exact"], "description": "pause: move the SFX into the nearest narration pause (within sfx_max_shift_s), else keep it at the word under the speech cap; exact: stay on the visual action, under the speech cap"},
+    "music": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"enum": ["violin", "flute", "veena", "orchestral", "ambient", "other", "none"]},
+        "mood": {"type": "string"},
+        "asset": {"type": "string", "description": "library id; overrides style/mood"},
+        "db": {"type": "number"},
+        "crossfade_s": {"type": "number", "minimum": 0}
+      }
+    },
+    "cue": {
+      "type": "object",
+      "required": ["id", "t0", "t1", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "t0": {"type": "number", "minimum": 0},
+        "t1": {"type": "number", "minimum": 0},
+        "text": {"type": "string", "description": "the words as recorded"},
+        "timing": {"enum": ["measured", "estimated"], "description": "how t0/t1 were obtained"},
+        "highlight": {"type": "array", "items": {"type": "string"}},
+        "scene": {"type": "string"},
+        "shot": {"type": "string"},
+        "visual": {"type": "string", "description": "what is on screen (action the SFX must match)"},
+        "camera": {"type": "string"},
+        "transition": {"enum": ["cut", "crossfade", "fadeblack", "whip", "flash", "none"]},
+        "music": {"$ref": "#/$defs/music"},
+        "ambience": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["asset"],
+            "additionalProperties": false,
+            "properties": {"asset": {"type": "string"}, "db": {"type": "number"}}
+          }
+        },
+        "sfx": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["asset", "action"],
+            "additionalProperties": false,
+            "properties": {
+              "asset": {"type": "string", "description": "library id or tag:<tag>"},
+              "action": {"type": "string", "description": "the visual action / narration moment this sound belongs to"},
+              "word": {"type": "string", "description": "anchor word in this cue's text"},
+              "at_s": {"type": "number", "description": "absolute time instead of a word"},
+              "offset_s": {"type": "number"},
+              "db": {"type": "number"},
+              "policy": {"$ref": "#/$defs/policy"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

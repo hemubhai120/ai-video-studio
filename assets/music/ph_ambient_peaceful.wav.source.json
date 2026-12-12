@@ -1,0 +1,26 @@
+{
+  "id": "ph_ambient_peaceful",
+  "kind": "music",
+  "title": "ph ambient peaceful",
+  "style": "ambient",
+  "moods": [
+    "peaceful",
+    "calm"
+  ],
+  "tags": [],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "music/ph_ambient_peaceful.wav",
+  "sha256": "4d8f45479716ee1d1f55de8f879d2de533ff4dfe502ed720d0488ff639e729cd",
+  "duration_s": 48.0
+}

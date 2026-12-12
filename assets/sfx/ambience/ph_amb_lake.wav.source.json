@@ -1,0 +1,27 @@
+{
+  "id": "ph_amb_lake",
+  "kind": "ambience",
+  "title": "ph amb lake",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "lake",
+    "water",
+    "shore"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/ambience/ph_amb_lake.wav",
+  "sha256": "63491da38c84331405a731d239c9fb42158d02c208e22c0885ad2397d6e17d6c",
+  "duration_s": 30.0
+}

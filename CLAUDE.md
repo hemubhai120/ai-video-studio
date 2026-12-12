@@ -225,3 +225,21 @@ Read `docs/PHASE2_ARCHITECTURE.md` (design), `docs/MODE_B.md` (how to run),
   Voice package (`studio/production/voicepack.py`, UI "Download voice package", `studio voice <sb> export-voice|import-voice`):
   laptop does voice + review + confirmation, the cloud imports (SHA-256 + same storyboard lines, active job only) and produces.
   Voice-model and Kaggle findings: `docs/RESEARCH_VOICE_AND_GPU.md` (report only; nothing integrated).
+
+## 10. Cinematic audio (Phase 1 + 2: cue sheet, sound library, sound design, audio QC)
+
+`docs/CINEMATIC_AUDIO.md`, `docs/ASSET_LIBRARY.md`. The recorded narration is the master timeline and
+is never edited (only decoded/resampled; QC proves the voice stem equals the source).
+- Cue sheet `studio/schemas/cuesheet.schema.json` / `studio/production/cuesheet.py`: one row per sentence
+  (measured t0/t1, recorded text, shot/camera/transition, music style+mood, ambience, SFX keyed to a word
+  or time, each SFX names its visual `action`). `python -m studio cues <cs> check|md|words`.
+- Library `studio/assets.py`: `assets/music`, `assets/sfx/{ambience,actions,transitions}`, a
+  `<file>.source.json` per file + `assets/library.json` (committed; audio gitignored). Allowed licences:
+  youtube-audio-library, pixabay-content-license, cc0, public-domain, cc-by-4.0/3.0, generated-local.
+  CC-BY-SA/NC/ND and unknown are refused. `python -m studio assets import|placeholders|check|list|search|credits`.
+  Placeholders (`studio/production/synth.py`) are local synthesis, flagged and warned by QC.
+- `python -m studio sound <cs> [--t0 --t1] [--qc]`: continuous music with equal-power crossfades in
+  pauses, ducking from the voice envelope, ambience, SFX snapped to measured pauses (or capped so the voice
+  stays 18 dB above), stems + mix + master (-14 LUFS, -1 dBTP) + timeline.json/md.
+- `python -m studio audioqc <dir>`: narration integrity, clarity, SFX over speech, clipping, loudness,
+  music continuity, licences. Tests: `tests/test_cinematic_audio.py` (synthetic fixtures only).

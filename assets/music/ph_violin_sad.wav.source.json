@@ -1,0 +1,26 @@
+{
+  "id": "ph_violin_sad",
+  "kind": "music",
+  "title": "ph violin sad",
+  "style": "violin",
+  "moods": [
+    "sad",
+    "grief"
+  ],
+  "tags": [],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "music/ph_violin_sad.wav",
+  "sha256": "76752adc6ca1becca9cfa5f349ff06220da97fb8b35b456d8457de3d0b01fc84",
+  "duration_s": 48.0
+}

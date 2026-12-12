@@ -1,0 +1,28 @@
+{
+  "id": "ph_sfx_divine_shimmer",
+  "kind": "action",
+  "title": "ph sfx divine shimmer",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "divine",
+    "shimmer",
+    "magic",
+    "reveal"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/actions/ph_sfx_divine_shimmer.wav",
+  "sha256": "9f3f4511f140bf63d6776b88d253c8a87a670580fde19bd18a43e3085e1b0aef",
+  "duration_s": 4.0
+}

@@ -25,6 +25,11 @@
   python3 -m studio resume  <storyboard.json> [--from STEP]   continue an interrupted run (state in jobs.json)
   python3 -m studio status  <storyboard.json>     show step states, timings and peak RAM
   python3 -m studio produce <project.json> [--draft]   Phase 1 produce.py under the job lock + memory monitor
+Cinematic audio (narration cue sheet -> music, ambience, SFX, ducking, audio QC):
+  python3 -m studio assets  import|placeholders|check|list|search|credits   licensed sound library
+  python3 -m studio cues    <cuesheet.json> check|md|words                    narration cue sheet
+  python3 -m studio sound   <cuesheet.json> [--out DIR] [--t0 S --t1 S] [--qc]   stems + mix + master + timeline
+  python3 -m studio audioqc <sound dir>                                       clarity, SFX-over-speech, loudness
 Browser studio (M1, this computer only — http://127.0.0.1:8765):
   python3 -m studio ui [--port 8765] [--no-browser]   record narration, produce, preview, approve, download
 One video at a time (jobs in <data root>/jobs/active, see studio/jobs.py):
@@ -122,6 +127,22 @@ def main(argv: list[str]) -> None:
     if cmd == "ui":
         from studio.ui import server
         server.main(rest)
+        return
+    if cmd == "assets":
+        from studio import assets
+        assets.main(rest)
+        return
+    if cmd == "cues":
+        from studio.production import cuesheet
+        cuesheet.main(rest)
+        return
+    if cmd == "sound":
+        from studio.production import sounddesign
+        sounddesign.main(rest)
+        return
+    if cmd == "audioqc":
+        from studio.production import audioqc
+        audioqc.main(rest)
         return
     if cmd == "job":
         from studio import jobs

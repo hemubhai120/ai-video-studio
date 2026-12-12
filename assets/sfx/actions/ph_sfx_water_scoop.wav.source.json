@@ -1,0 +1,27 @@
+{
+  "id": "ph_sfx_water_scoop",
+  "kind": "action",
+  "title": "ph sfx water scoop",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "water",
+    "drink",
+    "scoop"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/actions/ph_sfx_water_scoop.wav",
+  "sha256": "421b95af8298e2e1c5a2cec43630ef46fb54a70de0f0af0acbb77ddd040a5213",
+  "duration_s": 1.4
+}

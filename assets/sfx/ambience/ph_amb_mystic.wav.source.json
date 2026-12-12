@@ -1,0 +1,27 @@
+{
+  "id": "ph_amb_mystic",
+  "kind": "ambience",
+  "title": "ph amb mystic",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "mystic",
+    "drone",
+    "supernatural"
+  ],
+  "licence": "generated-local",
+  "licence_name": "Original, generated on this machine",
+  "licence_note": "No third-party rights.",
+  "source_url": null,
+  "creator": "studio.production.synth (this machine)",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": null,
+  "imported": "2026-12-12",
+  "placeholder": true,
+  "notes": "PLACEHOLDER: simple local synthesis; replace with a licensed recording for the final mix. Regenerate with `python -m studio assets placeholders`.",
+  "file": "sfx/ambience/ph_amb_mystic.wav",
+  "sha256": "88c8e4ba9cb8dd3dcd0900ba4955424dcc84a3755c626688a1e649c21b74fdf2",
+  "duration_s": 30.0
+}
