@@ -22,8 +22,7 @@
    "identity": "Bhima, giant muscular Indian warrior, long wild hair, thick moustache, bare chest, saffron dhoti, gold armbands, huge golden gada mace resting on shoulder",
    "master_scene": "full body standing on rocks, forest at sunset",
    "seeds": [
-    211,
-    212
+    211
    ]
   },
   "arjuna": {
@@ -31,8 +30,7 @@
    "identity": "Arjuna, athletic Indian archer prince, gold headband, long hair, green shawl, white dhoti, gold arm guards, drawing a great golden Gandiva bow, quiver of arrows",
    "master_scene": "full body action pose, green forest",
    "seeds": [
-    221,
-    222
+    221
    ]
   },
   "nakula": {
@@ -40,8 +38,7 @@
    "identity": "Nakula, handsome young Indian prince, clean-shaven, wavy black hair, pearl head ornament, sky blue silk tunic, sword at waist, holding a horse whip, white horse beside him",
    "master_scene": "full body standing, forest clearing",
    "seeds": [
-    231,
-    232
+    231
    ]
   },
   "sahadeva": {
@@ -49,8 +46,7 @@
    "identity": "Sahadeva, young wise Indian prince, clean-shaven, wavy black hair, purple silk tunic, sword at waist, reading a palm-leaf astrology manuscript, star chart glow",
    "master_scene": "full body standing, forest clearing",
    "seeds": [
-    241,
-    242
+    241
    ]
   },
   "brahmin": {
@@ -58,8 +54,7 @@
    "identity": "old Indian Brahmin priest, white beard, shaved head with tuft, sacred thread, white dhoti, worried face, holding a small fire altar",
    "master_scene": "full body, forest hermitage",
    "seeds": [
-    251,
-    252
+    251
    ]
   },
   "deer": {
@@ -67,8 +62,7 @@
    "identity": "magical golden spotted stag with two wooden fire-sticks tangled in its antlers",
    "master_scene": "full body leaping through misty forest",
    "seeds": [
-    261,
-    262
+    261
    ],
    "no_sheet": true
   },
@@ -77,8 +71,7 @@
    "identity": "Yaksha, towering divine spirit, emerald green skin, glowing golden eyes, square jaw, short black beard, wild black hair, gold jewellery",
    "master_scene": "rising from a misty lake, teal aura, night",
    "seeds": [
-    271,
-    272
+    271
    ]
   },
   "dharma": {
@@ -86,8 +79,7 @@
    "identity": "Yama Dharmaraja, divine king, square jaw, short black beard, glowing golden eyes, emerald jewel, gold crown with small buffalo horns, gold armour, maroon robe, golden staff",
    "master_scene": "standing above a lake, divine light",
    "seeds": [
-    281,
-    282
+    281
    ]
   }
  }
