@@ -91,8 +91,11 @@ def main() -> None:
     for sid in ids:
         w, prompt, kp, seed, ips, cs = FIX[sid]
         src = SC / f"{sid}.png"
-        if src.exists() and not (SC / f"try1_{sid}.png").exists():
-            src.rename(SC / f"try1_{sid}.png")
+        if src.exists():
+            n = 1
+            while (SC / f"try{n}_{sid}.png").exists():
+                n += 1
+            src.rename(SC / f"try{n}_{sid}.png")
         k = who.index(w) if w in who else 0
         if kp and isinstance(kp[0], list):                     # several figures: one skeleton image each, merged
             import numpy as np
@@ -101,7 +104,7 @@ def main() -> None:
             pose = posed.skeleton(kp, (W, H), width=10) if kp else NO_POSE
         t = time.time()
         posed.generate(f"{prompt}, {STYLE}", SF.negative((sid, 0, 0, w)), pose, [eb[:, k:k + 1], ef[:, k:k + 1]],
-                       SC / f"{sid}.png", seed, ip_scales=ips, control_scale=cs, steps=24)
+                       SC / f"{sid}.png", seed, ip_scales=ips, control_scale=float(cs), steps=24)
         print(f"[fix] {sid} {time.time() - t:.0f}s", flush=True)
 
 
