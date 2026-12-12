@@ -35,7 +35,7 @@ PD = config.project_dir("ep2-yaksha-prashna")
 LD, CH, OUT = PD / "layers", PD / "characters/v2", PD / "ip_test"
 STYLE = "epic Indian mythology digital painting, painterly, detailed face"
 BG = "isolated on a plain flat light grey studio background"
-NEG = ("photo, photorealistic, 3d render, cartoon, text, watermark, deformed, extra limbs, extra fingers, bad hands, "
+NEG = ("cream dhoti, beige dhoti, blue trousers, raised arm, photo, photorealistic, 3d render, cartoon, text, watermark, deformed, extra limbs, extra fingers, bad hands, "
        "multiple people, scenery, landscape, water, lake, floor reflection, wall, bow in hand, sword, spear, weapon in hand, horse, cropped, out of frame")
 WHO = {  # approved v2 identity: costume text, items-removed cut-out, master image + face centre
     "nak": ("young prince Nakula, thin moustache, wavy shoulder-length black hair, sky blue tunic with gold trim and gold sash, white trousers, gold armlets",
@@ -44,13 +44,14 @@ WHO = {  # approved v2 identity: costume text, items-removed cut-out, master ima
             "sah_walk", "sahadeva/master_s241.png", (.50, .17)),
     "arj": ("Arjuna, short black beard, long black hair, gold headband, gold armour on chest and shoulders, green dhoti, gold arm guards, quiver of arrows on his back",
             "arj_bow", "arjuna/master_s221.png", (.58, .27)),
-    "bhi": ("Bhima, giant muscular man, thick black beard, long wild black hair, bare chest, saffron dhoti, gold armbands and gold necklace",
+    "bhi": ("Bhima in a bright saffron orange dhoti, giant muscular man, thick black beard, long wild black hair, bare chest, gold armbands and gold necklace",
             "bhi_angry", "bhima/master_s211.png", (.50, .14)),
     "yud": ("Yudhishthira, black beard, golden crown, ivory white and gold silk robes, gold necklaces",
             "yud_walk", "yudhishthira/master_s203.png", (.50, .22)),
 }
 # OpenPose COCO-18 keypoints
-KNEEL_REACH = [(.66, .30), (.58, .36), (.56, .37), (.66, .50), (.78, .70), (.60, .36), (.63, .49), (.66, .58),
+# usage: ip_test.py [FIGURE_ID ...] regenerates only those figures (e.g. nak_kneel arj_lie bhi_lie)
+KNEEL_REACH = [(.66, .30), (.58, .36), (.56, .37), (.70, .56), (.84, .86), (.60, .36), (.63, .49), (.66, .58),
                (.46, .60), (.40, .86), (.22, .88), (.49, .60), (.62, .68), (.62, .88), (.66, .28), None, (.60, .28), None]
 LIE = [(.13, .47), (.21, .52), (.22, .45), (.35, .42), (.47, .45), (.22, .60), (.33, .67), (.43, .69),
        (.51, .48), (.69, .46), (.87, .51), (.51, .58), (.68, .60), (.85, .63), (.12, .45), (.12, .49), (.16, .44), None]
@@ -60,12 +61,12 @@ GRIEF = [(.50, .17), (.50, .22), (.42, .23), (.40, .34), (.47, .19), (.58, .23),
          (.45, .50), (.44, .70), (.44, .90), (.55, .50), (.57, .70), (.58, .90), (.48, .16), (.52, .16), (.45, .15),
          (.55, .15)]
 FIGS = [  # id, who, action prompt, skeleton, size, flip, seed
-    ("nak_kneel", "nak", "kneeling on one knee, leaning forward, right hand reaching down to the ground, side view",
+    ("nak_kneel", "nak", "kneeling on one knee, leaning far forward, right arm stretched down, fingertips touching the ground in front, white trousers, side view",
      KNEEL_REACH, (1024, 1024), False, 801),
     ("nak_lie", "nak", "unconscious, lying flat on his back on the ground, eyes closed, side view, full body", LIE, (1216, 832), False, 810),
     ("sah_lie", "sah", "unconscious, lying flat on his back on the ground, eyes closed, side view, full body", LIE2, (1216, 832), True, 811),
-    ("arj_lie", "arj", "unconscious, lying flat on his back on the ground, eyes closed, side view, full body, empty hands", LIE2, (1216, 832), False, 812),
-    ("bhi_lie", "bhi", "unconscious, lying flat on his back on the ground, eyes closed, side view, full body, empty hands", LIE, (1216, 832), True, 813),
+    ("arj_lie", "arj", "unconscious, lying flat on his back, both arms resting at his sides, eyes closed, side view, full body", LIE, (1216, 832), False, 832),
+    ("bhi_lie", "bhi", "unconscious, lying flat on his back on the ground, eyes closed, side view, full body, empty hands", LIE, (1216, 832), True, 843),
     ("yud_grief", "yud", "grief-stricken, tears, head bowed, one hand pressed to his face, other hand reaching out, standing, full body",
      GRIEF, (832, 1216), False, 820),
 ]
@@ -83,13 +84,17 @@ def figures():
     OUT.mkdir(parents=True, exist_ok=True)
     posed.check_machine()
     emb = {}
-    for who in sorted({f[1] for f in FIGS}):
+    only = [a for a in sys.argv[1:] if not a.startswith("-")]
+    for who in sorted({f[1] for f in FIGS if not only or f[0] in only}):
         body, face = refs(who)
         body[0].save(OUT / f"ref_{who}_body.png")
         face[0].save(OUT / f"ref_{who}_face.png")
         emb[who] = posed.encode_refs([body, face])
         print(f"[ip] encoded {who}", flush=True)
+    only = [a for a in sys.argv[1:] if not a.startswith("-")]
     for fid, who, action, kp, size, flip, seed in FIGS:
+        if only and fid not in only:
+            continue
         posed.generate(f"{action}, {BG}, {WHO[who][0]}, {STYLE}", NEG, posed.skeleton(kp, size, flip), emb[who],
                        OUT / f"{fid}.png", seed, ip_scales=(0.55, 0.6), control_scale=1.0)
         import pose_layer
