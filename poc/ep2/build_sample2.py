@@ -122,12 +122,14 @@ def mist(fr: np.ndarray, t: float, amt: float) -> None:
 
 
 def _eyes() -> np.ndarray:
-    im = cv2.imread(str(B.PD / "characters/v2/yaksha/master_s271.png"))[200:420, 230:620, ::-1].astype(np.float32) / 255
-    im = cv2.resize(im, (1300, 733))
-    yy, xx = np.mgrid[0:733, 0:1300].astype(np.float32)
-    a = np.clip(1.25 - np.sqrt(((xx - 650) / 650) ** 2 + ((yy - 366) / 366) ** 2) * 1.25, 0, 1) ** 1.5
+    # approved Yaksha face (eyes to beard), scaled 2x only (less blur), sharpened, soft oval fade into the mist
+    im = cv2.imread(str(B.PD / "characters/v2/yaksha/master_s271.png"))[170:520, 210:640].astype(np.float32) / 255
+    im = cv2.resize(im, (860, 700), interpolation=cv2.INTER_LANCZOS4)
+    im = np.clip(im * 1.6 - cv2.GaussianBlur(im, (0, 0), 3) * .6, 0, 1)[..., ::-1]
+    yy, xx = np.mgrid[0:700, 0:860].astype(np.float32)
+    a = np.clip(1.3 - np.sqrt(((xx - 430) / 430) ** 2 + ((yy - 330) / 370) ** 2) * 1.3, 0, 1) ** 1.3
     o = np.zeros((H, W, 4), np.float32)
-    o[0:733, 310:1610, :3] = im; o[0:733, 310:1610, 3] = a
+    o[20:720, 530:1390, :3] = im; o[20:720, 530:1390, 3] = a
     return o
 
 
