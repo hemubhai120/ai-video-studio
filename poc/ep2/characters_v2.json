@@ -1,0 +1,19 @@
+{
+ "model": "ssd-1b",
+ "style": "epic Indian mythology digital painting, cinematic fantasy concept art, painterly, golden rim light, highly detailed",
+ "sheet_suffix": "turnaround sheet, front, three-quarter and side view, full body, grey background",
+ "sheet_style": "fantasy concept art painting",
+ "negative": "photo, photorealistic, 3d render, flat vector, chibi, cartoon, text, watermark, logo, signature, blurry, lowres, deformed, bad anatomy, extra limbs, extra fingers, two heads, cropped head, crowd, gore, blood, modern clothes",
+ "iconography_sources": ["Mahabharata Virata Parva sec. 43 (weapons of the Pandavas): https://sacred-texts.com/hin/m04/m04043.htm", "Gandiva: https://en.wikipedia.org/wiki/Gandiva"],
+ "characters": {
+  "yudhishthira": {"name": "Yudhishthira", "identity": "Yudhishthira, noble calm Indian king, kind eyes, neat black beard, gold crown band, royal blue silk shawl, cream dhoti, rudraksha beads, holding a tall golden spear", "master_scene": "full body standing, misty forest at sunrise", "seeds": [201, 202]},
+  "bhima": {"name": "Bhima", "identity": "Bhima, giant muscular Indian warrior, long wild hair, thick moustache, bare chest, saffron dhoti, gold armbands, huge golden gada mace resting on shoulder", "master_scene": "full body standing on rocks, forest at sunset", "seeds": [211, 212]},
+  "arjuna": {"name": "Arjuna", "identity": "Arjuna, athletic Indian archer prince, gold headband, long hair, green shawl, white dhoti, gold arm guards, drawing a great golden Gandiva bow, quiver of arrows", "master_scene": "full body action pose, green forest", "seeds": [221, 222]},
+  "nakula": {"name": "Nakula", "identity": "Nakula, handsome young Indian prince, clean-shaven, wavy black hair, pearl head ornament, sky blue silk tunic, sword at waist, holding a horse whip, white horse beside him", "master_scene": "full body standing, forest clearing", "seeds": [231, 232]},
+  "sahadeva": {"name": "Sahadeva", "identity": "Sahadeva, young wise Indian prince, clean-shaven, wavy black hair, purple silk tunic, sword at waist, reading a palm-leaf astrology manuscript, star chart glow", "master_scene": "full body standing, forest clearing", "seeds": [241, 242]},
+  "brahmin": {"name": "Brahmin", "identity": "old Indian Brahmin priest, white beard, shaved head with tuft, sacred thread, white dhoti, worried face, holding a small fire altar", "master_scene": "full body, forest hermitage", "seeds": [251, 252]},
+  "deer": {"name": "Deer", "identity": "magical golden spotted stag with two wooden fire-sticks tangled in its antlers", "master_scene": "full body leaping through misty forest", "seeds": [261, 262], "no_sheet": true},
+  "yaksha": {"name": "Yaksha", "identity": "Yaksha, towering divine spirit, emerald green skin, glowing golden eyes, square jaw, short black beard, wild black hair, gold jewellery", "master_scene": "rising from a misty lake, teal aura, night", "seeds": [271, 272]},
+  "dharma": {"name": "Dharma / Yama", "identity": "Yama Dharmaraja, divine king, square jaw, short black beard, glowing golden eyes, emerald jewel, gold crown with small buffalo horns, gold armour, maroon robe, golden staff", "master_scene": "standing above a lake, divine light", "seeds": [281, 282]}
+ }
+}

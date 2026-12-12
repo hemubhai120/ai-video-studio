@@ -26,7 +26,10 @@ from studio import config, runtime  # noqa: E402
 config.use_model_cache()  # HF_HOME must be set before diffusers/huggingface_hub are imported
 from studio.production import images  # noqa: E402
 
-SPEC = json.loads((Path(__file__).with_name("characters.json")).read_text(encoding="utf-8"))
+import os
+SPEC_FILE = os.environ.get("EP2_SPEC", "characters.json")   # e.g. characters_v2.json (iconic-props design)
+SPEC = json.loads((Path(__file__).with_name(SPEC_FILE)).read_text(encoding="utf-8"))
+VTAG = "" if SPEC_FILE == "characters.json" else Path(SPEC_FILE).stem.split("_")[-1]
 SLUG = "ep2-yaksha-prashna"
 NEED_GB = 7.0
 NEED_LOADED_GB = 2.5   # headroom once the model is resident
@@ -55,7 +58,7 @@ def main() -> None:
     ap.add_argument("--cfg", type=float, default=6.5)
     ap.add_argument("--check", action="store_true", help="only check every prompt fits 77 CLIP tokens")
     a = ap.parse_args()
-    out_root = config.project_dir(SLUG) / "characters"
+    out_root = config.project_dir(SLUG) / "characters" / VTAG
     ids = a.only or list(SPEC["characters"])
     kinds = ["master", "sheet"] if a.kind == "both" else [a.kind]
     if a.check:
