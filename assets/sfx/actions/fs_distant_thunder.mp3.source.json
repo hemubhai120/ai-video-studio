@@ -1,0 +1,28 @@
+{
+  "id": "fs_distant_thunder",
+  "kind": "action",
+  "title": "Distant Thunder 3",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "thunder",
+    "storm",
+    "sky"
+  ],
+  "licence": "cc0",
+  "licence_name": "CC0 1.0 (public domain dedication)",
+  "licence_note": "",
+  "source_url": "https://freesound.org/people/Fission9/sounds/581124",
+  "creator": "Fission9",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": "2026-12-12",
+  "imported": "2026-12-12",
+  "original_name": "fs_distant_thunder.mp3",
+  "notes": "Found via Openverse (api.openverse.org); file = Freesound HQ preview https://cdn.freesound.org/previews/581/581124_9395330-hq.mp3; CC0 1.0 confirmed on the Freesound page",
+  "placeholder": false,
+  "file": "sfx/actions/fs_distant_thunder.mp3",
+  "sha256": "8036733e48a347e0a36d249f4b783dafaf09d7a69ab3962f43e51ac8c0af796c",
+  "duration_s": 8.28
+}

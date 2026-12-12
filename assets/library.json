@@ -1,6 +1,279 @@
 {
   "version": 1,
   "assets": {
+    "fs_amb_forest_birds": {
+      "file": "sfx/ambience/fs_amb_forest_birds.mp3",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "forest",
+        "birds",
+        "day"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 366.024,
+      "sha256": "c330a07c96a03bcb72a40bdcce4676f55a3d5ade9c4c70afb8f13eaf2bcc341f",
+      "title": "Forest ambience with singing birds",
+      "creator": "priesjensen",
+      "source_url": "https://freesound.org/people/priesjensen/sounds/488328"
+    },
+    "fs_amb_gentle_wind": {
+      "file": "sfx/ambience/fs_amb_gentle_wind.mp3",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "wind",
+        "gust"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 41.184,
+      "sha256": "cf0ee0f0ac5a8b9e90e389de33446b7c70f0e18f162b86ae1ecc361199a87b8a",
+      "title": "Looping Gentle Wind Ambience on an Open Desert Plain.wav",
+      "creator": "dhallcomposer",
+      "source_url": "https://freesound.org/people/dhallcomposer/sounds/697217"
+    },
+    "fs_amb_lake_waves": {
+      "file": "sfx/ambience/fs_amb_lake_waves.mp3",
+      "kind": "ambience",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "lake",
+        "water",
+        "shore"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 126.144,
+      "sha256": "4d243c83a3d3d52db9154f7dabdfcaee3a2c95aa205be6e73dbe81679715bf11",
+      "title": "Lake waves.wav",
+      "creator": "arpeggio1980",
+      "source_url": "https://freesound.org/people/arpeggio1980/sounds/523392"
+    },
+    "fs_arrow_whoosh": {
+      "file": "sfx/actions/fs_arrow_whoosh.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "arrows",
+        "whoosh"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 2.832,
+      "sha256": "a77e3ea4724ef903981c7e26788fb291970b305adc23a2793f75d74e059e4a2d",
+      "title": "Arrow Whoosh 2 .R.wav",
+      "creator": "saturdaysoundguy",
+      "source_url": "https://freesound.org/people/saturdaysoundguy/sounds/391444"
+    },
+    "fs_body_fall_1": {
+      "file": "sfx/actions/fs_body_fall_1.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "fall",
+        "thud",
+        "collapse"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 1.608,
+      "sha256": "013d0976b6e73606c4d0c2cb9c10ad5a0caac60d179d2f3a8099b41699846856",
+      "title": "Body fall_01.wav",
+      "creator": "deleted_user_2104797",
+      "source_url": "https://freesound.org/people/deleted_user_2104797/sounds/346695"
+    },
+    "fs_body_fall_3": {
+      "file": "sfx/actions/fs_body_fall_3.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "fall",
+        "thud",
+        "collapse"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 1.992,
+      "sha256": "4e855acc04671b5d99a189b8951b0a7698f950b78d7e4f4ab3590c8c9c821809",
+      "title": "Body fall_03.wav",
+      "creator": "deleted_user_2104797",
+      "source_url": "https://freesound.org/people/deleted_user_2104797/sounds/346693"
+    },
+    "fs_distant_thunder": {
+      "file": "sfx/actions/fs_distant_thunder.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "thunder",
+        "storm",
+        "sky"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 8.28,
+      "sha256": "8036733e48a347e0a36d249f4b783dafaf09d7a69ab3962f43e51ac8c0af796c",
+      "title": "Distant Thunder 3",
+      "creator": "Fission9",
+      "source_url": "https://freesound.org/people/Fission9/sounds/581124"
+    },
+    "fs_footsteps_grass": {
+      "file": "sfx/actions/fs_footsteps_grass.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "footsteps",
+        "walk",
+        "grass"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 10.032,
+      "sha256": "6a1cee64c1afca2558713c5beb8cbce4664ffcf6be9abe7df9ecc29ec9a480fe",
+      "title": "Footsteps grass.wav",
+      "creator": "jedg",
+      "source_url": "https://freesound.org/people/jedg/sounds/505833"
+    },
+    "fs_longbow_release": {
+      "file": "sfx/actions/fs_longbow_release.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "bow",
+        "twang",
+        "release"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 0.552,
+      "sha256": "20a930640f49d86777253643f491b937cdea6b4d7d6716b1de089be8f70fa4cb",
+      "title": "Longbow Release 1.wav",
+      "creator": "saturdaysoundguy",
+      "source_url": "https://freesound.org/people/saturdaysoundguy/sounds/394178"
+    },
+    "fs_running_grass": {
+      "file": "sfx/actions/fs_running_grass.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "footsteps",
+        "run",
+        "grass"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 2.22,
+      "sha256": "358e2ae1574f2092ab4abd532910621d9e3e851ad44d849a2176c68d14e4aa9f",
+      "title": "running in grass",
+      "creator": "EvanSki",
+      "source_url": "https://freesound.org/people/EvanSki/sounds/411148"
+    },
+    "fs_shimmer": {
+      "file": "sfx/actions/fs_shimmer.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "divine",
+        "shimmer",
+        "magic",
+        "reveal"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 5.042,
+      "sha256": "b36e2f966b654f6c5a06ce2ec34b9ee3196a8af6cf587c48d877ea9b5b4d3dfc",
+      "title": "Shimmery.wav",
+      "creator": "opticaillusions",
+      "source_url": "https://freesound.org/people/opticaillusions/sounds/521886"
+    },
+    "fs_singing_bowl_soft": {
+      "file": "sfx/actions/fs_singing_bowl_soft.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "divine",
+        "bell",
+        "bowl",
+        "calm"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 21.144,
+      "sha256": "41e0b518d23dd9e46333f522c3c119af7adaa192dbbe50e0405a508596234d6d",
+      "title": "Singing Bowl - Soft Stick Meditative Hit",
+      "creator": "Rimych",
+      "source_url": "https://freesound.org/people/Rimych/sounds/616335"
+    },
+    "fs_water_splash_small": {
+      "file": "sfx/actions/fs_water_splash_small.mp3",
+      "kind": "action",
+      "style": null,
+      "moods": [],
+      "tags": [
+        "water",
+        "splash",
+        "drink"
+      ],
+      "licence": "cc0",
+      "attribution_required": false,
+      "attribution_text": "",
+      "content_id": "no",
+      "placeholder": false,
+      "duration_s": 1.392,
+      "sha256": "3eb0f9e902b1f5ac33d28db7e8aaed3182a5a4636159953ff0ad797540208e13",
+      "title": "Small Water Splash 1_2",
+      "creator": "Joao_Janz",
+      "source_url": "https://freesound.org/people/Joao_Janz/sounds/478704"
+    },
     "ph_amb_forest": {
       "file": "sfx/ambience/ph_amb_forest.wav",
       "kind": "ambience",

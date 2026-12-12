@@ -1,0 +1,28 @@
+{
+  "id": "fs_amb_lake_waves",
+  "kind": "ambience",
+  "title": "Lake waves.wav",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "lake",
+    "water",
+    "shore"
+  ],
+  "licence": "cc0",
+  "licence_name": "CC0 1.0 (public domain dedication)",
+  "licence_note": "",
+  "source_url": "https://freesound.org/people/arpeggio1980/sounds/523392",
+  "creator": "arpeggio1980",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": "2026-12-12",
+  "imported": "2026-12-12",
+  "original_name": "fs_amb_lake_waves.mp3",
+  "notes": "Found via Openverse (api.openverse.org); file = Freesound HQ preview https://cdn.freesound.org/previews/523/523392_2010973-hq.mp3; CC0 1.0 confirmed on the Freesound page",
+  "placeholder": false,
+  "file": "sfx/ambience/fs_amb_lake_waves.mp3",
+  "sha256": "4d243c83a3d3d52db9154f7dabdfcaee3a2c95aa205be6e73dbe81679715bf11",
+  "duration_s": 126.144
+}

@@ -1,0 +1,29 @@
+{
+  "id": "fs_singing_bowl_soft",
+  "kind": "action",
+  "title": "Singing Bowl - Soft Stick Meditative Hit",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "divine",
+    "bell",
+    "bowl",
+    "calm"
+  ],
+  "licence": "cc0",
+  "licence_name": "CC0 1.0 (public domain dedication)",
+  "licence_note": "",
+  "source_url": "https://freesound.org/people/Rimych/sounds/616335",
+  "creator": "Rimych",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": "2026-12-12",
+  "imported": "2026-12-12",
+  "original_name": "fs_singing_bowl_soft.mp3",
+  "notes": "Found via Openverse (api.openverse.org); file = Freesound HQ preview https://cdn.freesound.org/previews/616/616335_11045601-hq.mp3; CC0 1.0 confirmed on the Freesound page",
+  "placeholder": false,
+  "file": "sfx/actions/fs_singing_bowl_soft.mp3",
+  "sha256": "41e0b518d23dd9e46333f522c3c119af7adaa192dbbe50e0405a508596234d6d",
+  "duration_s": 21.144
+}

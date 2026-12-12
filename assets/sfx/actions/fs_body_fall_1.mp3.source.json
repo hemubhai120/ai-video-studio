@@ -1,0 +1,28 @@
+{
+  "id": "fs_body_fall_1",
+  "kind": "action",
+  "title": "Body fall_01.wav",
+  "style": null,
+  "moods": [],
+  "tags": [
+    "fall",
+    "thud",
+    "collapse"
+  ],
+  "licence": "cc0",
+  "licence_name": "CC0 1.0 (public domain dedication)",
+  "licence_note": "",
+  "source_url": "https://freesound.org/people/deleted_user_2104797/sounds/346695",
+  "creator": "deleted_user_2104797",
+  "attribution_required": false,
+  "attribution_text": "",
+  "content_id": "no",
+  "downloaded": "2026-12-12",
+  "imported": "2026-12-12",
+  "original_name": "fs_body_fall_1.mp3",
+  "notes": "Found via Openverse (api.openverse.org); file = Freesound HQ preview https://cdn.freesound.org/previews/346/346695_2104797-hq.mp3; CC0 1.0 confirmed on the Freesound page",
+  "placeholder": false,
+  "file": "sfx/actions/fs_body_fall_1.mp3",
+  "sha256": "013d0976b6e73606c4d0c2cb9c10ad5a0caac60d179d2f3a8099b41699846856",
+  "duration_s": 1.608
+}
