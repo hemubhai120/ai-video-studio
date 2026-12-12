@@ -31,11 +31,20 @@ MASTERS = {
     "sah_walk": ("sahadeva", "master_s241", (0, 832), (230, 60, 700, 1216), []),
 }
 TAG = {"nak": L.NK, "sah": L.SD, "arj": L.AR, "bhi": L.BH, "yud": L.YU}
+# story scenes: NO hand-held items (user: items only in the character introduction). Item pixels are erased
+# (boxes as fractions of the cut-out: x0, y0, x1, y1) and the figure is lightly re-painted "empty hands".
+CLEAN = {
+    "yud_walk": ([(0, 0, .31, 1), (.87, .42, 1, 1)], "standing, arms relaxed at his sides, empty hands", .45),
+    "bhi_angry": ([(0, .47, .19, .85)], "standing, fists clenched, empty hands", .42),
+    "arj_bow": ([(0, 0, .37, .47), (0, .44, .3, .62), (.66, .44, 1, .6), (.37, 0, .45, .16)], "standing, arms relaxed at his sides, empty hands, quiver of arrows on his back", .66),
+    "nak_walk": ([(0, .4, .27, 1), (0, 0, .26, .16)], "standing, arms relaxed at his sides, empty hands", .45),
+    "sah_walk": ([(.6, .26, 1, .44), (0, 0, .22, .17)], "standing, arms relaxed at his sides, empty hands", .45),
+}
 POSES = [  # id, from-cut, prompt, strength, rotate, canvas
     ("nak_kneel", "nak_walk", "kneeling on one knee, leaning forward, drinking water from cupped hands", .6, 0, (1024, 1024)),
     ("nak_lie", "nak_walk", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
     ("sah_lie", "sah_walk", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
-    ("arj_lie", "arj_bow", "unconscious, lying on the ground, eyes closed, bow beside him", .42, 90, (1216, 832)),
+    ("arj_lie", "arj_bow", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
     ("bhi_lie", "bhi_angry", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
     ("yud_kneel", "yud_walk", "grief-stricken, tears, crying, hands raised in despair, kneeling", .5, 0, (832, 1216)),
 ]
@@ -94,11 +103,29 @@ def main() -> None:
             if not a.only or lid in a.only:
                 grabcut(lid); print("[ep2] cut", lid, flush=True)
     with runtime.JobLock("ep2 sample layers"):
+        if a.step in ("clean", "all"):
+            for i, (lid, (boxes, pr, st)) in enumerate(CLEAN.items()):
+                if a.only and lid not in a.only:
+                    continue
+                src = OUT / f"{lid}_items_cut.png"
+                if not src.exists():
+                    (OUT / f"{lid}_cut.png").rename(src)          # keep the item version for the introduction
+                cut = Image.open(src).convert("RGBA"); arr = np.asarray(cut).copy(); h, w = arr.shape[:2]
+                for x0, y0, x1, y1 in boxes:
+                    arr[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w), 3] = 0
+                init = on_grey(Image.fromarray(arr), 0, (832, 1216)); init.save(OUT / f"{lid}_init.png")
+                t = time.time()
+                im = img2img(init, f"{TAG[lid[:3]]}, {pr}, {L.GREY}, {L.PST}", 600 + i, st)
+                im.save(OUT / f"{lid}.png")
+                al = pose_layer.matte(OUT / f"{lid}.png", mode="plain", keep_gaps=True)
+                ys, xs = np.nonzero(al > 10)
+                Image.fromarray(np.dstack([np.asarray(im), al])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(OUT / f"{lid}_cut.png")
+                print(f"[ep2] clean {lid} ({time.time()-t:.0f}s)", flush=True)
         if a.step in ("poses", "all"):
             for i, (pid, src, pr, st, rot, size) in enumerate(POSES):
                 if a.only and pid not in a.only:
                     continue
-                ok, av = runtime.wait_for_memory(7.0 if i == 0 else 2.5, wait_s=300)
+                ok, av = runtime.wait_for_memory(2.5, wait_s=300)
                 if not ok:
                     raise SystemExit(f"[ep2] only {av:.1f} GB free")
                 t = time.time()
