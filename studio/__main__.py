@@ -30,6 +30,8 @@ Cinematic audio (narration cue sheet -> music, ambience, SFX, ducking, audio QC)
   python3 -m studio cues    <cuesheet.json> check|md|words                    narration cue sheet
   python3 -m studio sound   <cuesheet.json> [--out DIR] [--t0 S --t1 S] [--qc]   stems + mix + master + timeline
   python3 -m studio audioqc <sound dir>                                       clarity, SFX-over-speech, loudness
+Layered stills (cut-outs on an empty plate: matte clean-up, contact shadow, water check, reflection):
+  python3 -m studio compose <layout.json> [-o frame.png]
 Browser studio (M1, this computer only — http://127.0.0.1:8765):
   python3 -m studio ui [--port 8765] [--no-browser]   record narration, produce, preview, approve, download
 One video at a time (jobs in <data root>/jobs/active, see studio/jobs.py):
@@ -139,6 +141,10 @@ def main(argv: list[str]) -> None:
     if cmd == "sound":
         from studio.production import sounddesign
         sounddesign.main(rest)
+        return
+    if cmd == "compose":
+        from studio.production import compositor
+        compositor.main(rest)
         return
     if cmd == "audioqc":
         from studio.production import audioqc

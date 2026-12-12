@@ -243,3 +243,9 @@ is never edited (only decoded/resampled; QC proves the voice stem equals the sou
   stays 18 dB above), stems + mix + master (-14 LUFS, -1 dBTP) + timeline.json/md.
 - `python -m studio audioqc <dir>`: narration integrity, clarity, SFX over speech, clipping, loudness,
   music continuity, licences. Tests: `tests/test_cinematic_audio.py` (synthetic fixtures only).
+
+## 11. Cinematic visuals (Phase 3: posed figures + compositor) — `docs/CINEMATIC_VISUALS.md`
+- `studio/production/posed.py`: SSD-1B + ControlNet OpenPose (skeleton from keypoints) + IP-Adapter Plus / Plus-Face
+  (identity from the APPROVED references; Apache-2.0 / MIT). Cloud only (refused < 14 GB RAM). Never redesign characters.
+- `studio/production/compositor.py` / `python -m studio compose <layout.json>`: cut-outs on an empty plate with matte
+  clean-up, contact + cast shadows, water check (a figure on water fails), reflections, colour match, crop/overlap checks.
