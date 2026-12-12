@@ -44,6 +44,9 @@ LIE = [(.13, .47), (.21, .52), (.22, .45), (.35, .42), (.47, .45), (.22, .60), (
 RUN = [(.55, .14), (.52, .22), (.45, .23), (.36, .32), (.30, .24), (.59, .22), (.66, .32), (.74, .26),
        (.47, .50), (.36, .66), (.24, .80), (.56, .50), (.66, .68), (.62, .90), (.54, .12), (.57, .12), None, (.59, .13)]
 
+KNEEL_NAMASTE = [(.50, .16), (.50, .25), (.42, .26), (.40, .40), (.49, .36), (.58, .26), (.60, .40), (.51, .36),
+                 (.45, .55), (.44, .78), (.40, .97), (.55, .55), (.58, .78), (.62, .97), (.48, .14), (.52, .14), (.45, .15), (.55, .15)]
+
 
 def place(kp, box):
     x0, y0, x1, y1 = box
@@ -62,6 +65,12 @@ FIX = {  # id: (who, prompt, skeleton in frame or None, seed, ip scales, control
             place(LIE, (.08, .30, .92, .90)), 2019, (0.3, 0.5), 1.0),
     "s20": ("sah", f"{S} running along the grassy lake shore, shocked face, full body, misty lake",
             place(RUN, (.28, .06, .72, .98)), 2020, (0.25, 0.55), 0.9),
+    "s23": (None, "two unconscious warriors lying flat on their backs side by side on a grassy lake shore, one in green dhoti with gold armour, one giant in saffron dhoti, eyes closed, mist",
+            [place(LIE, (.04, .22, .50, .62)), place(LIE, (.48, .48, .98, .92))], 2023, (0, 0), 1.0),
+    "s25": ("yud", f"{SF.Y} kneeling on the grassy lake shore, grief, tears, head bowed, his brothers lying on the grass around him, dusk",
+            place(KNEEL_NAMASTE, (.34, .06, .66, .98)), 2025, (0.25, 0.5), 0.9),
+    "s28": ("yud", f"{SF.Y} kneeling on the grassy lake shore with folded hands in namaste, humble, calm eyes, misty lake at dusk",
+            place(KNEEL_NAMASTE, (.34, .06, .66, .98)), 2028, (0.25, 0.5), 1.0),
 }
 NO_POSE = Image.new("RGB", (W, H), (0, 0, 0))
 
@@ -80,7 +89,11 @@ def main() -> None:
         if src.exists() and not (SC / f"try1_{sid}.png").exists():
             src.rename(SC / f"try1_{sid}.png")
         k = who.index(w) if w in who else 0
-        pose = posed.skeleton(kp, (W, H), width=10) if kp else NO_POSE
+        if kp and isinstance(kp[0], list):                     # several figures: one skeleton image each, merged
+            import numpy as np
+            pose = Image.fromarray(np.max([np.asarray(posed.skeleton(k_, (W, H), width=10)) for k_ in kp], axis=0))
+        else:
+            pose = posed.skeleton(kp, (W, H), width=10) if kp else NO_POSE
         t = time.time()
         posed.generate(f"{prompt}, {STYLE}", SF.negative((sid, 0, 0, w)), pose, [eb[:, k:k + 1], ef[:, k:k + 1]],
                        SC / f"{sid}.png", seed, ip_scales=ips, control_scale=cs, steps=24)
