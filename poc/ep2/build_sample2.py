@@ -281,7 +281,7 @@ def s_arjuna(t):                                                    # 92.83-96.2
     eyes(fr, t, .55, y=-90)
     mist(fr, t, .35)
     pull = .5 + .5 * math.cos(2 * math.pi * (t - 93.45) / .9)
-    place(fr, cut("arj_bow"), 820, 1100, 980, rot=2 * pull)
+    place(fr, cut("arj_bow_items"), 820, 1100, 980, rot=2 * pull)   # the narration says he shoots: bow only here
     arrows(fr, t, [93.45, 94.35, 95.25])
     return camera(fr, lerp(1.0, 1.05, ease((t - 92.83) / 3.4)))
 
