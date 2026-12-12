@@ -26,16 +26,17 @@ import scenes_full as SF  # noqa: E402
 from lib import studio as LS  # noqa: E402
 
 W, H, FW, FH, FY = 1080, 1920, 1080, 608, 640           # frame, foreground picture size and top
-TAIL = 6.0
 OUT = ROOT / "output"
 WD = OUT / "HKstories-ep2-yaksha-full_work"
 FLUTE = Path(BF.os.environ.get("CINEMATIC_WT", ROOT.parent / "cinematic-wt")) / "assets/music/ph_flute_peaceful.wav"
 YT = ["పూర్తి వీడియో మా YouTube ఛానెల్", "HKstories లో ఉంది —"]
-PARTS = {  # n: (start, end of narration, end-card lines)
-    1: (0.0, 111.72, [*YT, "తప్పకుండా చూడండి!", "", "పార్ట్ 2 కావాలంటే కామెంట్ చేయండి —", "ఇక్కడే అప్‌లోడ్ చేస్తాను!"]),
-    2: (111.72, 201.23, [*YT, "తప్పకుండా చూడండి!", "", "పార్ట్ 3 కావాలంటే కామెంట్ చేయండి —", "ఇక్కడే అప్‌లోడ్ చేస్తాను!"]),
-    3: (186.05, 277.37, [*YT, "తప్పకుండా చూడండి!", "", "మీరైతే ఎవరిని ఎంచుకునేవాళ్లు?", "కామెంట్‌లో చెప్పండి!"]),
+OUTRO = ROOT / "data/projects/ep2-yaksha-prashna/recordings/outro-1/source.wav"   # the user's outro voice-over
+PARTS = {  # n: (start, end of narration, outro range in OUTRO: cut inside its measured pauses)
+    1: (0.0, 111.72, (0.0, 16.95)),
+    2: (111.72, 201.23, (17.25, 34.70)),
+    3: (186.05, 277.37, (34.95, 42.83)),
 }
+PRE, POST = 0.45, 0.9                                        # gap before the outro voice, hold after it
 
 
 def clean_video() -> Path:
@@ -61,7 +62,12 @@ def clean_video() -> Path:
     return out
 
 
-def ass(n: int, a: float, b: float, lines: list[str], path: Path) -> None:
+def tail_len(n: int) -> float:
+    o0, o1 = PARTS[n][2]
+    return PRE + (o1 - o0) + POST
+
+
+def ass(n: int, a: float, b: float, path: Path) -> None:
     hdr = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {W}\nPlayResY: {H}\nWrapStyle: 0\n\n[V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Head,Noto Serif Telugu,72,&H0066D1FF,&H0066D1FF,&H00101010,&H96000000,-1,0,0,0,100,100,0,0,1,4,3,8,40,40,330,1
@@ -72,23 +78,17 @@ Style: EndHi,Noto Sans Telugu,62,&H0066D1FF,&H0066D1FF,&H00000000,&H96000000,-1,
 
 [Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
     tc = BF.tc
-    end = b - a + TAIL
+    end = b - a + tail_len(n)
     ev = [f"Dialogue: 2,{tc(0)},{tc(end)},Head,,0,0,0,,{{\\fad(500,0)}}యక్ష ప్రశ్నలు",
           f"Dialogue: 2,{tc(0)},{tc(end)},Part,,0,0,0,,{{\\fad(500,0)}}  పార్ట్ {n}  "]
     subs = [(s, e, t) for s, e, t in SF.SUBS if s >= a - 0.01 and s < b - 0.05 and not (s == 0.0)]
     for i, (s, e, t) in enumerate(subs):
         e2 = min(e + .15, subs[i + 1][0] - .02) if i + 1 < len(subs) else min(e + .15, b - a + a)
         ev.append(f"Dialogue: 1,{tc(s - a)},{tc(e2 - a)},Cap,,0,0,0,,{t}")
-    t0 = b - a + 0.3
-    y = H // 2 - 190
-    for k, line in enumerate(lines):
-        if line:
-            st = "EndHi" if k in (0, 1, 4) else "End"
-            ev.append(f"Dialogue: 3,{tc(t0 + .25 * k)},{tc(end)},{st},,0,0,0,,{{\\fad(400,0)\\pos({W // 2},{y + 88 * k})}}{line}")
     path.write_text(hdr + "\n".join(ev) + "\n", encoding="utf-8")
 
 
-def audio(a: float, b: float, path: Path) -> None:
+def audio(n: int, a: float, b: float, path: Path) -> None:
     m, sr = sf.read(str(BF.MIX), dtype="float32", always_2d=True)
     seg = m[int(a * sr):int(b * sr)].copy()
     k = int(.06 * sr)
@@ -98,12 +98,19 @@ def audio(a: float, b: float, path: Path) -> None:
     seg[-k2:] *= np.linspace(1, .55, k2)[:, None]           # the voice has ended here (sentence boundary)
     fl, fsr = sf.read(str(FLUTE), dtype="float32", always_2d=True)
     assert fsr == sr
-    n = int((TAIL + .1) * sr)
+    o0, o1 = PARTS[n][2]
+    tail = tail_len(n)
+    v = voice_part(o0, o1, sr)
+    nar = seg[-int(10 * sr):].mean(axis=1)
+    act = lambda x: np.sqrt(np.mean(x[np.abs(x) > 0.02] ** 2)) if (np.abs(x) > 0.02).any() else 1e-6  # noqa: E731
+    v *= act(nar) / act(v)                                   # same speaking level as the story narration (gain only)
+    n = int((tail + .1) * sr)
     fl = fl[:n] if len(fl) >= n else np.tile(fl, (n // len(fl) + 1, 1))[:n]
-    ref = seg[-int(1.5 * sr):]                               # match the bed level just before the cut, a bit fuller
-    fl *= (np.sqrt((ref ** 2).mean()) + 1e-6) / (np.sqrt((fl ** 2).mean()) + 1e-6) * 1.4
+    fl *= act(v) * 10 ** (-24 / 20) / (np.sqrt((fl ** 2).mean()) + 1e-6)   # soft bed, ~24 dB under the voice
     fl *= np.concatenate([np.linspace(.55, 1, int(.5 * sr)), np.ones(n - int(.5 * sr) - int(1.5 * sr)),
                           np.linspace(1, 0, int(1.5 * sr))])[:, None]
+    i0 = int(PRE * sr)
+    fl[i0:i0 + len(v)] += v[:, None]
     out = np.concatenate([seg, fl])
     peak = np.abs(out).max()
     if peak > 0.89:
@@ -111,16 +118,27 @@ def audio(a: float, b: float, path: Path) -> None:
     sf.write(str(path), out, sr, subtype="PCM_24")
 
 
+def voice_part(o0: float, o1: float, sr: int) -> np.ndarray:
+    """The outro section, resampled to the mix rate only (no edit, stretch or pitch change); 20 ms edge fades."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(OUTRO), "-af", f"atrim={o0}:{o1}", "-ac", "1",
+                          "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    v = np.frombuffer(raw, np.float32).copy()
+    k = int(.02 * sr)
+    v[:k] *= np.linspace(0, 1, k); v[-k:] *= np.linspace(1, 0, k)
+    return v
+
+
 def part(n: int, clean: Path) -> Path:
-    a, b, lines = PARTS[n]
+    a, b, _o = PARTS[n]
+    TAIL = tail_len(n)
     out = OUT / f"HKstories-ep2-yaksha-part{n}.mp4"
-    sa = WD / f"part{n}.ass"; ass(n, a, b, lines, sa)
-    wav = WD / f"part{n}.wav"; audio(a, b, wav)
+    sa = WD / f"part{n}.ass"; ass(n, a, b, sa)
+    wav = WD / f"part{n}.wav"; audio(n, a, b, wav)
     dur = b - a + TAIL
-    fc = (f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={TAIL},split[p][q];"
+    fc = (f"[0:v]trim=start={a:.3f}:end={min(b + TAIL, SF.SHOTS[-1][2]):.3f},setpts=PTS-STARTPTS,"
+          f"tpad=stop_mode=clone:stop_duration={TAIL},split[p][q];"
           f"[p]scale=-2:{H},crop={W}:{H},gblur=sigma=38,eq=brightness=-0.12:saturation=0.85[bg];"
           f"[q]scale={FW}:{FH}[fg];[bg][fg]overlay=0:{FY},"
-          f"drawbox=x=0:y=0:w={W}:h={H}:color=black@0.62:t=fill:enable='gte(t,{b - a:.2f})',"
           f"{LS.subs_filter(sa)},fade=t=in:st=0:d=0.4,fade=t=out:st={dur - .8:.2f}:d=0.8,format=yuv420p[v]")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(clean), "-i", str(wav), "-filter_complex", fc,
                     "-map", "[v]", "-map", "1:a", "-t", f"{dur:.3f}", "-r", "30", "-c:v", "libx264", "-preset", "medium",
