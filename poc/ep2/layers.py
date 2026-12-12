@@ -25,6 +25,6 @@ POSES = [
 PLATES = [
     ("bg_forest_lake", f"forest edge opening onto a pristine lake with lotus flowers, sunbeams, wide shot, empty, no people, {PSTL}", 421),
     ("bg_water_edge", f"edge of a calm forest lake at water level, lotus pads, reeds, clouds gathering, empty, no people, {PSTL}", 422),
-    ("bg_shore_wide", f"wide flat muddy lake shore in the foreground, misty lake behind, forest, dusk, empty, no people, {PSTL}", 423),
+    ("bg_shore_wide", f"large flat grassy lake bank filling the lower half of the image, calm misty lake behind, forest, dusk, empty, no people, {PSTL}", 433),
     ("bg_mist_sky", f"dark misty sky over a forest lake at dusk, swirling emerald green mist, eerie, empty, no people, {PSTL}", 424),
 ]

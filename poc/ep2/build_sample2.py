@@ -122,6 +122,16 @@ def mist(fr: np.ndarray, t: float, amt: float) -> None:
 
 
 def _eyes() -> np.ndarray:
+    im = cv2.imread(str(B.PD / "characters/v2/yaksha/master_s271.png"))[200:420, 230:620, ::-1].astype(np.float32) / 255
+    im = cv2.resize(im, (1300, 733))
+    yy, xx = np.mgrid[0:733, 0:1300].astype(np.float32)
+    a = np.clip(1.25 - np.sqrt(((xx - 650) / 650) ** 2 + ((yy - 366) / 366) ** 2) * 1.25, 0, 1) ** 1.5
+    o = np.zeros((H, W, 4), np.float32)
+    o[0:733, 310:1610, :3] = im; o[0:733, 310:1610, 3] = a
+    return o
+
+
+def _eyes_old() -> np.ndarray:
     o = np.zeros((H, W, 4), np.float32)
     for ex in (W / 2 - 170, W / 2 + 170):
         cv2.ellipse(o, (int(ex), 300), (120, 42), 0 if ex < W / 2 else 0, 0, 360, (1, .78, .22, 1), -1, cv2.LINE_AA)
@@ -173,14 +183,19 @@ def arrows(fr: np.ndarray, t: float, shots: list[float]) -> None:
 
 
 # ---------------------------------------------------------------- the fallen brothers: one fixed layout
-LAY = {"nak": ("nak_lie", 700, 880, 150), "sah": ("sah_lie", 1260, 900, 155),
-       "arj": ("arj_lie", 430, 1015, 175), "bhi": ("bhi_lie", 1480, 1035, 190)}
+LAY = {"nak": ("nak_lie", 640, 905, 430), "sah": ("sah_lie", 520, 1050, 450),   # (layer, x, ground y, body LENGTH)
+       "arj": ("arj_lie", 230, 985, 430), "bhi": ("bhi_lie", 930, 1010, 500)}
 STAND = {"arj": ("arj_bow", 430, 1015, 470), "bhi": ("bhi_angry", 1480, 1035, 520)}
 
 
 def lying(fr: np.ndarray, who: str, a: float = 1) -> None:
-    n, x, y, h = LAY[who]
-    place(fr, cut(n), x, y, h, a=a)
+    n, x, y, ln = LAY[who]
+    lay = cut(n)
+    h = ln * lay.shape[0] / lay.shape[1]
+    sh = np.zeros_like(fr); cv2.ellipse(sh, (int(x), int(y - 6)), (int(ln * .5), int(h * .22)), 0, 0, 360, (1, 1, 1), -1)
+    sh = cv2.GaussianBlur(sh, (0, 0), 12)[..., :1] * .45 * a
+    fr[:] = fr * (1 - sh)
+    place(fr, lay, x, y, h, a=a)
 
 
 def fall(fr: np.ndarray, t: float, who: str, t_start: float, dur: float = .8, stand=None) -> None:

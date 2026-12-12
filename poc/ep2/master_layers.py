@@ -41,12 +41,12 @@ CLEAN = {
     "sah_walk": ([(.6, .26, 1, .44), (0, 0, .22, .17)], "standing, arms relaxed at his sides, empty hands", .45),
 }
 POSES = [  # id, from-cut, prompt, strength, rotate, canvas
-    ("nak_kneel", "nak_walk", "kneeling on one knee, leaning forward, drinking water from cupped hands", .6, 0, (1024, 1024)),
-    ("nak_lie", "nak_walk", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
-    ("sah_lie", "sah_walk", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
-    ("arj_lie", "arj_bow", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
-    ("bhi_lie", "bhi_angry", "unconscious, lying on the ground, eyes closed", .42, 90, (1216, 832)),
-    ("yud_kneel", "yud_walk", "grief-stricken, tears, crying, hands raised in despair, kneeling", .5, 0, (832, 1216)),
+    ("nak_kneel", "nak_walk", "kneeling on one knee, leaning forward, drinking water from cupped hands", .78, 0, (1024, 1024)),
+    ("nak_lie", "nak_walk", "", 0, 90, (1216, 832)),
+    ("sah_lie", "sah_walk", "", 0, -90, (1216, 832)),
+    ("arj_lie", "arj_bow", "", 0, 90, (1216, 832)),
+    ("bhi_lie", "bhi_angry", "", 0, -90, (1216, 832)),
+    ("yud_kneel", "yud_walk", "kneeling on the ground, grief-stricken, crying, hands on his head", .76, 0, (832, 1216)),
 ]
 
 
@@ -129,6 +129,10 @@ def main() -> None:
                 if not ok:
                     raise SystemExit(f"[ep2] only {av:.1f} GB free")
                 t = time.time()
+                if st == 0:          # lying: the approved figure itself, rotated (exact identity)
+                    Image.open(OUT / f"{src}_cut.png").rotate(rot, expand=True).save(OUT / f"{pid}_cut.png")
+                    print(f"[ep2] pose {pid} (rotated approved cut-out)", flush=True)
+                    continue
                 init = on_grey(Image.open(OUT / f"{src}_cut.png").convert("RGBA"), rot, size)
                 init.save(OUT / f"{pid}_init.png")
                 im = img2img(init, f"{TAG[pid[:3]]}, {pr}, {L.GREY}, {L.PST}", 500 + i, st)
