@@ -15,14 +15,14 @@ SAMPLE = [
     ("k01", 63.30, 67.90, f"{N} stepping out of a forest to {LAKE}, sunbeams, wide shot", 301, "push-in", ""),
     ("k02", 67.90, 72.06, f"{N} kneeling at the edge of {LAKE}, reaching for water, dark clouds gathering", 302, "drift-right", ""),
     ("k03", 72.06, 79.78, "stormy sky over a misty forest lake, swirling dark clouds, a giant pair of glowing golden eyes in the clouds, no people", 303, "push-in", "flash"),
-    ("k04", 79.78, 84.53, f"close-up of {N} drinking water from cupped hands at a lake, ripples", 304, "push-in", ""),
+    ("k04", 79.78, 84.53, f"close-up of {N} kneeling, scooping lake water with bare cupped hands to his mouth, no cup, ripples", 314, "push-in", ""),
     ("k05", 84.53, 88.39, f"{N} collapsed lying unconscious on the shore of a misty lake", 305, "pull-out", "thud"),
     ("k06", 88.39, 92.83, f"{S} running along a misty lake shore, shocked, a body lying on the shore", 306, "drift-left", ""),
-    ("k07", 92.83, 96.20, f"{A} shooting golden arrows up into the misty sky above a lake, dynamic pose", 307, "rise", "arrows"),
+    ("k07", 92.83, 96.20, f"{A} drawing a huge golden longbow, arrow aimed at the stormy sky above a lake, archer pose", 317, "rise", "arrows"),
     ("k08", 96.20, 99.24, f"{B} roaring with clenched fists at a misty lake shore, angry", 308, "push-in", ""),
-    ("k09", 99.24, 104.78, "two warriors lying fallen on a misty lake shore, one in green with a golden bow, one giant in saffron dhoti", 309, "pull-out", "thud"),
+    ("k09", 99.24, 104.78, "two unconscious warriors lying flat on their backs on a muddy lake shore, one in green, one giant in saffron dhoti, mist, no boat", 319, "pull-out", "thud"),
     ("k10", 104.78, 107.91, f"{Y} walking out of a dark forest towards a misty lake, worried face", 310, "push-in", ""),
-    ("k11", 107.91, 111.92, f"{Y} kneeling in grief beside four princes lying lifeless on a misty lake shore, wide shot, dusk", 311, "pull-out", ""),
+    ("k11", 107.91, 111.92, f"close-up of {Y}, tears in his eyes, shocked grief, misty lake at dusk behind him", 331, "pull-out", ""),
 ]
 SUBS = [  # recorded wording, best reading (EP2_PREP_REPORT 2a) - clear passages only
     (63.55, 67.90, "నకులుడికి ఒక అందమైన సరస్సు కనిపించింది."),
