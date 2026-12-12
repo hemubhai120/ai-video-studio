@@ -126,8 +126,24 @@ def part(n: int, clean: Path) -> Path:
                     "-map", "[v]", "-map", "1:a", "-t", f"{dur:.3f}", "-r", "30", "-c:v", "libx264", "-preset", "medium",
                     "-crf", "18", "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                     "-ar", "48000", "-movflags", "+faststart", str(out)], check=True)
+    level(out)
     print(out, f"{dur:.1f}s")
     return out
+
+
+def level(out: Path, target: float = -14.0) -> None:
+    """Calm parts measure below -14 LUFS: gain + true-peak limiter on the audio only (video copied)."""
+    import re
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(out), "-vn", "-af", "loudnorm=print_format=summary",
+                        "-f", "null", "-"], capture_output=True, text=True).stderr
+    g = target - float(re.search(r"Input Integrated:\s+(-?[\d.]+)", r).group(1))
+    if abs(g) < 0.5:
+        return
+    tmp = out.with_name("tmp_" + out.name)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out), "-c:v", "copy", "-af",
+                    f"volume={g:.2f}dB,alimiter=limit=0.80:attack=2:release=60:level=disabled", "-c:a", "aac",
+                    "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(tmp)], check=True)
+    tmp.replace(out)
 
 
 def main() -> None:
