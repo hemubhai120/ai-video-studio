@@ -71,6 +71,9 @@ FIX = {  # id: (who, prompt, skeleton in frame or None, seed, ip scales, control
             place(KNEEL_NAMASTE, (.34, .06, .66, .98)), 2025, (0.25, 0.5), 0.9),
     "s28": ("yud", f"{SF.Y} kneeling on the grassy lake shore with folded hands in namaste, humble, calm eyes, misty lake at dusk",
             place(KNEEL_NAMASTE, (.34, .06, .66, .98)), 2028, (0.25, 0.5), 1.0),
+    "s38": (None, "four princes lying unconscious in a row on a grassy lake shore, one in sky blue, one in purple, one in green with gold armour, one giant in saffron, peaceful, soft golden light, mist",
+            [place(LIE, (.02, .20, .40, .48)), place(LIE, (.52, .22, .96, .50)), place(LIE, (.04, .56, .46, .88)),
+             place(LIE, (.50, .58, .98, .94))], 2038, (0, 0), 0.9),
 }
 NO_POSE = Image.new("RGB", (W, H), (0, 0, 0))
 
