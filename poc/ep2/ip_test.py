@@ -99,15 +99,45 @@ def figures():
         Image.fromarray(np.dstack([np.asarray(im), a])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(OUT / f"{fid}_cut.png")
 
 
+def rematte(fid):
+    """Remove floor/shadow patches the plain matte kept: background modelled per row from the image borders
+    (warm grey with a floor gradient); a pixel is background if its colour matches the row's background
+    (or is a darker shadow of the same colour). Keeps the largest figure blob."""
+    import cv2
+    im = np.asarray(Image.open(OUT / f"{fid}.png").convert("RGB"))
+    lab = cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32)
+    border = np.concatenate([lab[:, :24], lab[:, -24:]], axis=1)
+    bg = np.median(border, axis=1)[:, None, :]                    # per row
+    d_ab = np.linalg.norm(lab[..., 1:] - bg[..., 1:], axis=2)
+    dL = lab[..., 0] - bg[..., 0]
+    is_bg = (d_ab < 9) & (dL > -70) & (dL < 45)                    # same colour: floor, its shadow or light patch
+    fg = (~is_bg).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lab_, st, _ = cv2.connectedComponentsWithStats(fg)
+    keep = (lab_ == 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
+    holes = cv2.floodFill(keep.copy() * 255, None, (0, 0), 128)[1]
+    keep = np.where(holes == 0, 1, keep)                          # fill enclosed holes
+    import pose_layer
+    a = np.minimum(pose_layer.matte(OUT / f"{fid}.png", mode="plain", keep_gaps=True), keep * 255)
+    a = cv2.GaussianBlur(a, (0, 0), 0.8)
+    ys, xs = np.nonzero(a > 10)
+    Image.fromarray(np.dstack([im, a])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(OUT / f"{fid}_cut.png")
+
+
 def compose():
-    lay1 = {"size": [1920, 1080], "plate": str(LD / "bg_forest_lake.png"), "plate_crop": [0, 140, 1344, 896],
-            "water": {"auto": True, "horizon": 0.45}, "light": {"from": [0.4, -1.0]},
-            "layers": [{"id": "nakula", "cut": str(OUT / "nak_kneel_cut.png"), "anchor": [560, 905], "height": 640,
+    for f in FIGS:
+        rematte(f[0])
+    # the only bank in this plate is the mossy tongue on the left (plate x 0-500, edge at y ~405);
+    # Nakula kneels at its tip, hand reaching to the water on the right
+    lay1 = {"size": [1920, 1080], "plate": str(LD / "bg_forest_lake.png"), "plate_crop": [0, 180, 704, 576],
+            "water": {"polygons": [[[0, 616], [1920, 616], [1920, 1080], [0, 1080]], [[1370, 500], [1920, 500], [1920, 616], [1370, 616]]]},
+            "light": {"from": [0.3, -1.0]},
+            "layers": [{"id": "nakula", "cut": str(OUT / "nak_kneel_cut.png"), "anchor": [1130, 600], "height": 560,
                         "contact": "feet", "reflection": True}]}
     lay2 = {"size": [1920, 1080], "plate": str(PD / "cn_test/bg_bank.png"), "light": {"from": [-0.5, -1.0]},
             "water": {"polygons": [[[560, 760], [1300, 740], [1900, 770], [1900, 900], [1250, 935], [700, 920], [400, 900], [420, 850]],
                                    [[0, 600], [1920, 600], [1920, 680], [0, 680]]]},
-            "layers": [{"id": "yudhishthira", "cut": str(OUT / "yud_grief_cut.png"), "anchor": [1560, 720], "height": 560},
+            "layers": [{"id": "yudhishthira", "cut": str(OUT / "yud_grief_cut.png"), "anchor": [1560, 720], "height": 540},
                        {"id": "arjuna", "cut": str(OUT / "arj_lie_cut.png"), "anchor": [430, 735], "width": 520, "contact": "body"},
                        {"id": "nakula", "cut": str(OUT / "nak_lie_cut.png"), "anchor": [1060, 725], "width": 470, "contact": "body"},
                        {"id": "sahadeva", "cut": str(OUT / "sah_lie_cut.png"), "anchor": [520, 1040], "width": 540, "contact": "body"},
