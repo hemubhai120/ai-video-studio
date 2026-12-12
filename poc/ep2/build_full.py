@@ -55,12 +55,16 @@ Style: Tag,Noto Sans,24,&H40FFFFFF,&H40FFFFFF,&H00000000,&H00000000,0,0,0,0,100,
           f"Dialogue: 2,{tc(1.0)},{tc(5.7)},Sub,,0,0,0,,{{\\fad(600,500)\\pos({W // 2},{H // 2 + 85})}}మహాభారతం · అరణ్య పర్వం",
           f"Dialogue: 0,{tc(0.3)},{tc(5.7)},Tag,,0,0,0,,{{\\fad(400,400)}}Illustrations: AI-generated artwork (not real footage)",
           f"Dialogue: 2,{tc(273.0)},{tc(end)},Title,,0,0,0,,{{\\fad(500,800)\\pos({W // 2},{H // 2 - 40})}}HKstories"]
-    ev += [f"Dialogue: 1,{tc(a)},{tc(b + .15)},Cap,,0,0,0,,{t}" for a, b, t in SF.SUBS[1:]]   # line 1 = the title card
+    subs = SF.SUBS[1:]                                         # line 1 = the title card
+    ends = [min(b + .15, subs[i + 1][0] - .02) if i + 1 < len(subs) else b + .15 for i, (a, b, t) in enumerate(subs)]
+    ev += [f"Dialogue: 1,{tc(a)},{tc(e)},Cap,,0,0,0,,{t}" for (a, b, t), e in zip(subs, ends)]   # never two lines at once
     out.write_text(hdr + "\n".join(ev) + "\n", encoding="utf-8")
 
 
 def write_srt(out: Path) -> None:
-    out.write_text("\n".join(f"{i}\n{srt_tc(a)} --> {srt_tc(b + .15)}\n{t}\n" for i, (a, b, t) in enumerate(SF.SUBS, 1)),
+    S = SF.SUBS
+    ends = [min(b + .15, S[i + 1][0] - .02) if i + 1 < len(S) else b + .15 for i, (a, b, t) in enumerate(S)]
+    out.write_text("\n".join(f"{i}\n{srt_tc(a)} --> {srt_tc(e)}\n{t}\n" for i, ((a, b, t), e) in enumerate(zip(S, ends), 1)),
                    encoding="utf-8")
 
 
