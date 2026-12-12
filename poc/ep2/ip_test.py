@@ -104,7 +104,7 @@ def figures():
         Image.fromarray(np.dstack([np.asarray(im), a])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(OUT / f"{fid}_cut.png")
 
 
-def rematte(fid):
+def rematte(fid, light_tol=45):
     """Remove floor/shadow patches the plain matte kept: background modelled per row from the image borders
     (warm grey with a floor gradient); a pixel is background if its colour matches the row's background
     (or is a darker shadow of the same colour). Keeps the largest figure blob."""
@@ -115,7 +115,7 @@ def rematte(fid):
     bg = np.median(border, axis=1)[:, None, :]                    # per row
     d_ab = np.linalg.norm(lab[..., 1:] - bg[..., 1:], axis=2)
     dL = lab[..., 0] - bg[..., 0]
-    is_bg = (d_ab < 9) & (dL > -70) & (dL < 45)                    # same colour: floor, its shadow or light patch
+    is_bg = (d_ab < 9) & (dL > -70) & (dL < light_tol)                    # same colour: floor, its shadow or light patch
     fg = (~is_bg).astype(np.uint8)
     fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     n, lab_, st, _ = cv2.connectedComponentsWithStats(fg)
@@ -129,8 +129,35 @@ def rematte(fid):
     Image.fromarray(np.dstack([im, a])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(OUT / f"{fid}_cut.png")
 
 
+def grabcut_matte(fid, kp, size, flip):
+    """GrabCut seeded by the pose skeleton (limbs = certain figure, image border = certain background).
+    For figures whose clothes are as light as the grey background (Nakula's white trousers)."""
+    import cv2
+    im = np.asarray(Image.open(OUT / f"{fid}.png").convert("RGB"))
+    H, W = im.shape[:2]
+    mask = np.full((H, W), cv2.GC_PR_BGD, np.uint8)
+    sk = np.asarray(posed.skeleton(kp, (W, H), flip, width=34)).any(axis=2)
+    ys, xs = np.nonzero(sk)
+    pad = int(0.08 * max(H, W))
+    mask[max(ys.min() - pad, 0):ys.max() + pad, max(xs.min() - pad, 0):xs.max() + pad] = cv2.GC_PR_FGD
+    mask[sk] = cv2.GC_FGD
+    b = 12
+    mask[:b], mask[-b:], mask[:, :b], mask[:, -b:] = cv2.GC_BGD, cv2.GC_BGD, cv2.GC_BGD, cv2.GC_BGD
+    bgm, fgm = np.zeros((1, 65)), np.zeros((1, 65))
+    cv2.grabCut(cv2.cvtColor(im, cv2.COLOR_RGB2BGR), mask, None, bgm, fgm, 6, cv2.GC_INIT_WITH_MASK)
+    a = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    n, lab_, st, _ = cv2.connectedComponentsWithStats(a)
+    a = np.where(lab_ == 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA])), 255, 0).astype(np.uint8)
+    a = cv2.GaussianBlur(a, (0, 0), 1.0)
+    ys, xs = np.nonzero(a > 10)
+    Image.fromarray(np.dstack([im, a])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(OUT / f"{fid}_cut.png")
+
+
 def compose():
     for f in FIGS:
+        if f[0] == "nak_kneel":
+            grabcut_matte(f[0], f[3], f[4], f[5])
+            continue
         rematte(f[0])
     # the only bank in this plate is the mossy tongue on the left (plate x 0-500, edge at y ~405);
     # Nakula kneels at its tip, hand reaching to the water on the right
