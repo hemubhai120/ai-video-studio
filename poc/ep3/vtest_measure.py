@@ -90,6 +90,16 @@ def main() -> None:
     with zipfile.ZipFile(sys.argv[1]) as z:
         z.extractall(out)
     runs = json.loads((out / "results.json").read_text())
+    # attempt ledger: every run counts (done, error or out of memory); max 2 per clip, enforced by the notebook
+    ledger_f = PD / "vtest/attempts.json"
+    ledger = json.loads(ledger_f.read_text()) if ledger_f.exists() else {c["id"]: 0 for c in CFG["clips"]}
+    seen = json.loads((PD / "vtest/attempts_seen.json").read_text()) if (PD / "vtest/attempts_seen.json").exists() else []
+    for r in runs:
+        key = f"{r['clip']}#{r['attempt']}#{r.get('seed')}"
+        if key not in seen:
+            seen.append(key); ledger[r["clip"]] = ledger.get(r["clip"], 0) + 1
+    ledger_f.write_text(json.dumps(ledger, indent=1)); (PD / "vtest/attempts_seen.json").write_text(json.dumps(seen))
+    print("attempt ledger:", ledger)
     ref_faces = {w: Image.open(PD / "scenes" / f"ref_{w}_face.png").convert("RGB") for w in ("yama", "savf", "sat")}
     # each reference upright and rotated +-90 deg (a lying character's face is sideways in the frame)
     ref_emb = {w: embed([im, im.rotate(90, expand=True), im.rotate(-90, expand=True)]) for w, im in ref_faces.items()}

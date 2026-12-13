@@ -237,6 +237,57 @@ The second T4 is not used. It does not add memory for one model.
 
 No full Episode 3 render is part of this PoC.
 
+### 6.4 Audit of `kaggle/ep3_vace_poc.ipynb` against the measured Kaggle session (2026-12-13)
+
+**Measured on Kaggle** (as reported by the user; the `hk_env_check.json` file itself was not received in this session):
+- 2 × Tesla T4, 15.64 GB each;
+- fp16 works;
+- 33.7 GB RAM;
+- model-cache and output disks sufficient;
+- Hugging Face and PyPI reachable;
+- 19.04 GB model download reachable.
+
+**Settings**
+
+| Item | Setting |
+|---|---|
+| Model | `Wan-AI/Wan2.1-VACE-1.3B-diffusers`, pinned commit `ec4d2cb062b548996b179d493fdd05340de702a1`, Apache-2.0 |
+| Files downloaded | only `model_index.json`, `scheduler/`, `text_encoder/`, `tokenizer/`, `transformer/`, `vae/` = 19.04 GB. README and `assets/` are excluded. |
+| Where | model files in `/tmp/hk_models` (the folder the hardware check measured); outputs in `/kaggle/working/ep3_vtest/` + `ep3_vtest_results.zip` |
+| Library | `diffusers==0.43.0`, the version the call pattern was tested with here (tiny random-weight model), + `ftfy`, `imageio-ffmpeg`. torch and transformers are Kaggle's own. |
+| Text encoder (umT5-XXL, 11.4 GB) | CPU only, bf16, used once per prompt, then deleted. Prompts are zero-padded to 512 tokens, as the pipeline does. |
+| Video transformer | GPU 0 only, fp16 (the T4 has no native bf16), about 3.6 GB of weights |
+| VAE | GPU 0, fp32, 0.5 GB; tiling off |
+| Scheduler | the model's own UniPC, flow_shift 3.0 (480p setting) |
+| Generation | 832×480, 81 frames (5.06 s at 16 fps), 30 steps, guidance 5.0, first frame fixed (black mask), 2 identity reference images, fixed seeds per attempt (41/42, 51/52, 61/62) |
+| GPU memory, estimated | weights about 4.1 GB + VACE hint tensors about 1.7 GB + activations and VAE work about 2–4 GB = **about 8–10 GB of 15.64 GB**. Measured per clip: `vram_after_load_gb`, `peak_vram_gb`, `peak_vram_reserved_gb`. |
+| Second T4 | not used. It cannot add memory to one model. |
+
+**Locks, tested here with dummy inputs (no GPU, no model):**
+- Default `DOWNLOAD_APPROVED = False`: refused before any install or download. The download, encode, load and generate cells each re-check the lock.
+- Attempt limit, counted across sessions: the ledger in `clips.json` (kept by Claude) plus this session's `results.json`.
+  - attempt 1 runs only for clips not yet tried;
+  - attempt 2 is refused without attempt 1, and allowed after it;
+  - a third attempt is refused;
+  - a failed run (error or out of memory) also counts.
+- Episode 3 only: any extra or different clip is refused, and any reference other than Yama, Savitri (forest) and Satyavan is refused.
+
+**Added in this audit:**
+- a Gate 1 test of attention at the real sequence length (35,880 tokens), run before any download;
+- pinned commit, `allow_patterns`, pinned diffusers;
+- memory logging;
+- the cross-session attempt ledger;
+- a memory-fragmentation setting.
+
+**Remaining risks:**
+1. fp16 overflow inside the video model on the T4 (untested). It is detected (`nan_or_blank`) and counts as an attempt.
+2. `diffusers==0.43.0` may not match Kaggle's preinstalled torch or transformers. If so, the install cell fails **before** the download. It does not cost an attempt, but internet and quota time are used.
+3. The model in `/tmp` is lost when the session ends. Attempt 2 in a new session downloads it again (free, about 19 GB).
+4. Always attach the **newest** `hk-ep3-vtest` Dataset version from Claude: the attempt ledger lives there.
+5. Kaggle's GPU quota is limited per week. Budget about 1.5–2 GPU-hours for the 3 clips (download + 3 × 8–15 min, estimated).
+6. Quality and identity are still unproven at 480p, and two-person clips are the hardest.
+
+
 ## 7. Risks and licensing limitations
 
 - **Trials are not free access.** Runway's 125 credits are one-time; Kling's daily web credits expire and are non-commercial; the Gemini app's Veo use is not for commercial publishing. Using free-plan output on a monetised channel can break those terms.

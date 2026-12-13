@@ -2,7 +2,8 @@
 """Pack the Kaggle input for the Ep3 AI-video PoC — ONLY user-approved first frames.
 
   python3 poc/ep3/vtest_pack.py c1_follow=v1a c2_lifeforce=v2b c3_wake=v3a
-  -> output/HKstories-ep3-vtest-kaggle-input.zip  (frames/ 832x480, refs/ approved Ep3 masters, clips.json)
+  -> output/HKstories-ep3-vtest-kaggle-input.zip  (frames/ 832x480, refs/ approved Ep3 masters, clips.json
+     with attempts_used = the cross-session attempt ledger <data>/projects/ep3-savitri/vtest/attempts.json)
 Upload the zip to Kaggle as a private Dataset named 'hk-ep3-vtest'.
 """
 from __future__ import annotations
@@ -31,6 +32,8 @@ def main() -> None:
         sys.exit(f"give an approved frame for every clip: {', '.join(f'{k}=<{"|".join(c['frame_options'])}>' for k, c in clips.items())}")
     w, h = CFG["size"]; out = ROOT / "output/HKstories-ep3-vtest-kaggle-input.zip"
     man = dict(CFG); man["clips"] = []
+    ledger = PD / "vtest/attempts.json"          # attempts used so far (updated by vtest_measure.py)
+    man["attempts_used"] = json.loads(ledger.read_text()) if ledger.exists() else {cid: 0 for cid in clips}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         def put(name, im):
             b = io.BytesIO(); im.save(b, "PNG"); z.writestr(name, b.getvalue())
