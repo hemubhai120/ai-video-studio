@@ -1,6 +1,6 @@
 # HKstories: direct AI video generation, feasibility report and proof-of-concept plan
 
-Date: 2026-12-13. This is a research report only. Nothing was downloaded, no paid request was sent, no account was opened and no protected branch was changed.
+Date: 2026-12-13, **revision 2** (Kaggle T4 x2 hardware check, small-model selection, image recovery: sections 4–6). This is a research report only. Nothing was downloaded, no paid request was sent, no account was opened and no protected branch was changed.
 
 **Source status.** Prices and limits below come mostly from third-party pages (API resellers, blogs). Several official pages, such as `ai.google.dev`, cannot be reached from this cloud session. Every number is marked **(3rd-party)** or **(official)**. Check the provider's own pricing page on the day you pay; these numbers change monthly.
 
@@ -69,7 +69,7 @@ Other models I checked and set aside (no real advantage for this use case):
 
 **Truly free, with no expiry:**
 - the current local pipeline: SSD-1B images + parallax, $0;
-- Wan 2.2 TI2V-5B / Wan 2.1 1.3B on Kaggle's free T4 GPU quota.
+- a small open model (Wan 2.1 VACE 1.3B; see revision 2, section 4) on Kaggle's free T4 GPU quota. The Wan 2.2 TI2V-5B estimate below is **superseded**: it is not credible on a T4.
 
 The Kaggle quota is a weekly allowance that Kaggle can change; it is not a contract. It needs a phone-verified Kaggle account. Rough estimate for TI2V-5B on a T4: 10–20 min per 5 s 720p clip, because the T4 is slower than the consumer GPUs in published benchmarks. That gives about **90–180 clips per week**, before failed attempts. This is **not measured yet**; the PoC would measure it.
 
@@ -85,25 +85,25 @@ The Kaggle quota is a weekly allowance that Kaggle can change; it is not a contr
 | Seedance 2.0 720p | ≈ $0.80–1.00 | ≈ $20–25 |
 | Veo 3.1 Fast (6 s billed) | ≈ $1.20–1.80 | ≈ $30–45 |
 | Veo 3.1 Standard | ≈ $4.80 | ≈ $120 |
-| Wan 2.2 on Kaggle | $0 | $0 (≈ 1–2 weeks of free GPU quota) |
+| Wan 2.1 VACE 1.3B on Kaggle (revision 2) | $0 | $0 (≈ 1–2 weeks of free GPU quota) |
 
 Failed attempts usually cost money on paid APIs. Kling's API is reported not to charge for *failed* jobs (errors), but a finished clip that looks wrong is still charged.
 
 ---
 
-## 4. Recommended architecture
+## 3b. Recommended architecture (unchanged: hybrid D built on B; the local model is now Wan 2.1 VACE 1.3B, see section 4)
 
 | Option | Verdict |
 |---|---|
 | **A. Direct text-to-video** | **Not recommended.** It has no character identity, so Nakula looks different in every clip. It is also the most expensive per usable shot. |
 | **B. Reference-image-to-video** | **Recommended core.** The approved character masters become the first frame or the references. Identity comes from the image; the prompt only describes one simple action. |
-| **C. Local open-source** | **Yes, but on Kaggle, not here or on the laptop.** Wan 2.2 TI2V-5B (Apache-2.0) is the only good model that is free for commercial use and fits a free 16 GB GPU. |
+| **C. Local open-source** | **Yes, but on Kaggle, not here or on the laptop.** Revision 2: Wan 2.2 TI2V-5B does **not** credibly fit a T4 (section 4.1); the selected model is **Wan 2.1 VACE 1.3B** (Apache-2.0, 480p). |
 | **D. Hybrid (AI video + existing Blender/HyperFrames/parallax)** | **Recommended overall.** Use AI video only for the shots that *need* real character action (drinking, emerging, walking after Yama). Keep parallax stills for establishing shots, dialogue holds and wide scenes; keep HyperFrames for cards. This controls cost and shot count. |
 
 **Recommendation: D built on B.**
 
 1. **First frame:** a good still for each action shot (current SSD-1B + IP-Adapter, or better, FLUX.1-schnell on the same Kaggle session) with *one* character per frame where possible.
-2. **Video:** 5 s from that frame with **Wan 2.2 TI2V-5B on Kaggle (free)**. Only if it fails the quality bar, and only with your approval, compare the same frame on **one** paid service. On paper the best value is Kling 3.0 720p or Vidu Q3 reference; Veo 3.1 is the quality ceiling but about 5× the price.
+2. **Video:** 5 s from that frame with **Wan 2.1 VACE 1.3B on Kaggle (free, 480p; revision 2)**. Only if it fails the quality bar, and only with your approval, compare the same frame on **one** paid service. On paper the best value is Kling 3.0 720p or Vidu Q3 reference; Veo 3.1 is the quality ceiling but about 5× the price.
 3. **Assembly:** here, unchanged.
    - Mute the clips.
    - Time them to the narration lines (`timing.json`): trim, never stretch the voice.
@@ -112,55 +112,94 @@ Failed attempts usually cost money on paid APIs. Kling's API is reported not to 
 
 ---
 
-## 5. Three-clip proof of concept
+## 4. Revision 2: can it run on the free Kaggle GPU? (Kaggle hardware check, 2026-12-13)
 
-**Clips** (5 s each, one simple action, 720p, 16:9, 16–24 fps, generated audio discarded):
+This section supersedes the Kaggle assumptions in sections 2–3. Those sections assumed a single T4 and Wan 2.2 TI2V-5B. You pointed out that Kaggle retired the P100 on 15 Sep 2026 and now offers **GPU T4 x2**. That date matches Google Cloud's P100 end of support; I found no Kaggle announcement for it, only a third-party blog. Each card in T4 x2 is a 16 GB Turing GPU (compute capability 7.5).
 
-| # | Shot | First frame | Action prompt (short) |
-|---|---|---|---|
-| 1 | Nakula at the lake | Nakula standing at the lake shore (Ep2 reference) | "walks to the water's edge, kneels, cups water in both hands and lifts it toward his mouth; camera static" |
-| 2 | Yaksha emerging | Calm lake with mist (scene plate) + Yaksha reference | "a towering figure slowly rises out of the lake, water streaming off him, ripples spreading; camera static" |
-| 3 | Savitri following Yama | Savitri (forest) behind Yama on a forest path | "Yama walks away along the path; Savitri follows a few steps behind; slow tracking shot" |
+### 4.1 Wan 2.2 TI2V-5B on Kaggle T4 x2: **not credible**. Not selected, not downloaded.
 
-**Important: the Ep2 references were deleted in the cleanup you approved.** Nakula and Yaksha masters can be regenerated exactly from `poc/ep2/characters_v2.json` (Nakula seed 231, Yaksha seed 271) with `poc/ep2/gen_refs.py`, about 5 min of CPU, or you can send me the images you approved. Ep3 Savitri/Yama masters still exist (`savitri_forest_ip/master_s303.png`, `yama_user/master_user.png`).
-
-**Measurement** (filled in for every attempt; 2 attempts maximum per clip per model, then report the limitation):
-
-| Measure | How |
+| Check | Finding (source) |
 |---|---|
-| Face consistency at start / middle / end | Frames at 0 %, 50 %, 100 %. Face-embedding similarity to the master (InsightFace/ArcFace on Kaggle, or the IP-Adapter image encoder here), plus my visual check and yours. Pass if the score stays within 15 % of frame 0 and you recognise the character. |
-| Costume and body | Side-by-side contact sheet (master vs 3 frames): crown, colours, jewellery, items (veena, noose), body build. |
-| Natural movement | Watched at full speed: no melting limbs, no extra fingers or legs, no sliding feet, no flicker. Scored 1–5. |
-| Action actually performed | Yes/no per required beat (kneel; hands to mouth; rises from water; Savitri walks behind Yama). Camera moves alone do not count. |
-| Generation time | Wall clock per clip from the notebook log (GPU type noted). |
-| Real cost per successful clip | (total spent) ÷ (clips that pass every measure). For Kaggle: $0 + GPU minutes used. |
+| Official VRAM requirement | `generate.py --task ti2v-5B … --offload_model True --convert_model_dtype --t5_cpu` "can run on a GPU with at least **24 GB** VRAM" (official Wan2.2 README). One T4 has 16 GB. |
+| Do two T4s add up to 32 GB? | **No.** Each process sees its own 16 GB. Splitting the work needs a supported multi-GPU mode (below). |
+| Supported multi-GPU mode | Official repo: `torchrun … --dit_fsdp --t5_fsdp --ulysses_size N` (FSDP shards the weights across cards, Ulysses splits the sequence). For the 5B model the official table runs multi-GPU *with* `--offload_model True --convert_model_dtype --t5_cpu`, so it was not designed to fit in less memory per card. Their multi-GPU tests used 4–8 large GPUs, and FlashAttention-3 on Hopper. |
+| **Blocker: attention kernel** | The official model calls `flash_attention()` directly (`wan/modules/model.py`). Without FlashAttention-3 it `assert FLASH_ATTN_2_AVAILABLE`, and `flash_attn` is in `requirements.txt`. FlashAttention-2 supports **Ampere/Ada/Hopper only**; the T4 (Turing) is not supported (FlashAttention README). So the official single- and multi-GPU path **cannot run on a T4 without patching the model code**. Patching it is unsupported, so I did not plan it. |
+| Blocker: number format | The official command converts the model to bf16. **bf16 is not native on Turing** (FlashAttention README; T4 = compute 7.5). fp16 would be needed, and it is untested for this model. |
+| Diffusers route (uses PyTorch SDPA, which works on T4) | `WanImageToVideoPipeline` supports TI2V-5B, but it is **single-GPU only**: the official model cards list "Diffusers + Multi-GPU Inference" as not done. On one T4 it would need heavy CPU offload. Repo download **34.2 GB** (transformer 20.0 GB stored as fp32, text encoder 11.4 GB, VAE 2.8 GB; Hugging Face metadata, read today). Community claims of "runs on 16 GB" are unverified, and other community figures say about 28 GB in fp16. |
+| Verdict | **Not a credible free option.** Worth trying only after a 1.3B model works, as a single-T4 diffusers stretch test, and only if the environment check shows enough disk and RAM. |
 
-The output is one contact sheet + one 15 s stitched preview per model + a results table.
+### 4.2 Smaller open models that fit on ONE 16 GB T4
+
+Licences and download sizes below were read today from each Hugging Face model page (metadata API; no weights downloaded).
+
+| Model | True image-to-video? | VRAM (source) | Download | Licence | Runs on T4? |
+|---|---|---|---|---|---|
+| **Wan 2.1 VACE 1.3B** (`Wan-AI/Wan2.1-VACE-1.3B-diffusers`) | **Yes, via conditioning.** VACE supports "Image/Video to Video (first frame, last frame…)" and "Subject to Video (faces, characters)" (diffusers docs). You give the first frame with a black mask and white masks for the frames to generate, plus optional `reference_images`. It is not a dedicated I2V model, so identity may weaken toward the end of the clip. | 8.19 GB is the official figure for the **T2V-1.3B** base at 480p with `--offload_model --t5_cpu` on a 4090. VACE adds control blocks, so expect about 10–12 GB (community 8–12 GB; to be measured). | **19.0 GB** (text encoder 11.4, transformer 7.2 as fp32, VAE 0.5) | **Apache-2.0**: commercial use allowed | **Likely.** Official diffusers class `WanVACEPipeline` uses PyTorch attention (no FlashAttention needed); fp16 + CPU offload of the text encoder. 480p (832×480), 81 frames = 5 s at 16 fps. |
+| **Wan 2.1 Fun V1.1 1.3B InP** (`alibaba-pai`) | **Yes, dedicated start/end-frame model** ("supports first- and last-frame prediction", model card) | Similar to the above (1.3B); offload modes documented | **19.8 GB** (adds a 4.8 GB CLIP image encoder) | **Apache-2.0** | **Likely**, but it runs through Alibaba-PAI's own VideoX-Fun code, not diffusers, which is more setup risk. Backup choice. |
+| Wan 2.1 T2V 1.3B | **No: text-to-video only.** The official Wan 2.1 I2V models are 14B only. | 8.19 GB | 28.9 GB (diffusers repo, fp32 text encoder) | Apache-2.0 | Runs, but cannot start from our character image, so **rejected** (no identity). |
+| Wan 2.2 TI2V-5B (single T4) | Yes | 24 GB official | 34.2 GB | Apache-2.0 | Doubtful (4.1) |
+| Wan 2.1 I2V 14B / Wan 2.2 A14B | Yes | far above 16 GB | 90 GB+ | Apache-2.0 | No |
+| LTX-Video 2B (0.9.x) | Yes | low (about 8–12 GB, community) | 4.5–6.3 GB per checkpoint | **LTX-Video Open Weights License** (custom; commercial use with conditions) | Technically likely, but the licence is not Apache and needs your review. Kept as a fallback only if both Wan 1.3B options fail. |
+| CogVideoX-5B-I2V | Yes | about 16 GB+ with offload | 21.6 GB | **CogVideoX License** (custom) | Borderline VRAM + custom licence: **rejected** |
+
+### 4.3 Selection
+
+**Selected: Wan 2.1 VACE 1.3B (diffusers `WanVACEPipeline`), fp16, one T4, 832×480, 81 frames (5 s at 16 fps).**
+- Backup: Wan 2.1 Fun V1.1 1.3B InP.
+- The second T4 is not needed. It could at most run a second clip in parallel; it does not enlarge memory.
+
+Honest limits of the selected model:
+- It is a **small 480p model**. Faces will be softer than our 1344×768 stills, and identity can drift by the end of 5 s.
+- The output needs upscaling to 1080p (FFmpeg lanczos; no new model).
+- Two-person action (clip 3) is its weakest case.
+- Expect about **5–15 min per clip on a T4**. This is an estimate: the official figure is about 4 min on an RTX 4090, and a T4 is several times slower. The notebook will measure it.
 
 ---
 
-## 6. Exact setup steps (nothing has been done; each step waits for your OK)
+## 5. Approved Nakula and Yaksha images: recovery result
 
-**Step 0, here, free, no download:** regenerate the Nakula/Yaksha masters from seeds (or you upload them). Make the three first-frame images at 1280×720.
-
-**Step 1, Kaggle, free (needs your Kaggle account; I cannot reach Kaggle from this session):**
-1. kaggle.com → sign in → Settings → verify your phone number (this enables the GPU and internet in notebooks).
-2. Create Notebook → Session options: Accelerator **GPU T4 x2** (one is used), Internet **On**.
-3. Upload the notebook I will write (`kaggle/wan22_poc.ipynb`) and add the three first-frame PNGs as a Kaggle Dataset (private).
-4. The notebook will:
-   - `pip install` diffusers/transformers;
-   - download **Wan2.2-TI2V-5B-Diffusers** (about 20 GB, Apache-2.0) into Kaggle's own disk, not your laptop and not this container;
-   - generate each clip with a fixed seed, using CPU offload to fit 16 GB;
-   - save MP4 + timing log + face-similarity scores to `/kaggle/working`.
-5. Download the outputs zip and upload it here. I then build the contact sheets and the stitched preview with FFmpeg and fill in the results table.
-   - No API keys or tokens are put in the notebook. If Hugging Face asks for a login for this model (it normally doesn't), you add your token as a Kaggle *Secret*, never in a cell.
-
-**Step 2, optional and paid, only after Step 1 results and your explicit approval for a named service and an amount:**
-1. You create the account and buy the smallest pack yourself (e.g. Kling API trial pack ≈ $9.80, or a Vidu/Runway credit pack).
-2. You store the key with the session's secure credential form, never in chat or in git.
-3. I run the *same* three first frames, at most 2 attempts each, and add them to the same table.
+- **Original master files: not recoverable.**
+  - Git history: no character images were ever committed. The repository holds only 2 images in its whole history, neither of them a character.
+  - Disk, uploads and scratch: no copies. Only the generation logs remain (Nakula master seed 231, Yaksha master seed 271).
+  - `data/projects/ep2-yaksha-prashna/characters/v2` was deleted in the cleanup you approved.
+- **Recovered instead: the approved look, taken from your published, approved Ep2 final video** (`output/HKstories-ep2-yaksha-full.mp4`, kept). Nothing was regenerated.
+  - Frames were taken from the Nakula shots s15, s16, s18 and the Yaksha shots s29, s34, s37 of that video.
+  - Saved in `output/HKstories-ep2-recovered-frames/`, with a contact sheet at `output/HKstories-ep2-recovered-nakula-yaksha.jpg`.
+  - These frames carry the burned-in Telugu caption (bottom) and the HKstories logo (top right). A first frame for the video model would be cropped above the caption, or the clean scene frame chosen by you.
+  - Shot **s16 (Nakula kneeling at the lake)** and **s29 (Yaksha rising from the lake)** are almost exactly the first frames needed for PoC clips 1 and 2.
+- **No images were recreated.** If you prefer clean images without captions, recreating the masters from seeds 231/271 is possible (about 5 min of CPU each). It would be shown to you for approval first.
+- Ep3 Savitri (forest) and Yama references still exist (`savitri_forest_ip/master_s303.png`, `yama_user/master_user.png`). Clip 3 needs one new first frame with both of them, which would be shown to you for approval before any video run.
 
 ---
+
+## 6. Three-clip PoC plan (revised) and setup steps
+
+**Clips** (5 s each, 832×480, fp16, one T4; generated audio: none, these models make no sound):
+
+| # | First frame | Action prompt |
+|---|---|---|
+| 1 | Ep2 s16 frame (Nakula kneeling at the lake, caption cropped) | "he leans down, cups water in both hands and lifts it to his mouth to drink; ripples; camera static" |
+| 2 | Ep2 s29 frame, or the calm-lake frame s26, with the Yaksha as `reference_images` | "a towering green spirit slowly rises out of the lake, water streaming off him, mist; camera static" |
+| 3 | New Ep3 still (Yama walking ahead, Savitri behind), **for your approval first** | "Yama walks away along the forest path; Savitri follows a few steps behind; slow tracking shot" |
+
+**Measurements** are unchanged from the first version:
+- face similarity at the start, middle and end (and visual review by you);
+- costume and items;
+- natural movement (1–5);
+- whether the action is performed (yes/no);
+- wall-clock time per clip;
+- cost per good clip ($0, plus GPU minutes used).
+
+At most 2 attempts per clip; if it still fails, the limit is reported.
+
+**Steps:**
+
+| Step | What | Status |
+|---|---|---|
+| 0 | `kaggle/hk_env_check.ipynb`. It checks GPU type, VRAM, fp16/bf16 behaviour, PyTorch attention, peer access between the two T4s, CPU RAM, disk space, library versions and whether the three candidate model pages are reachable (metadata only). It writes `hk_env_check.json` with a verdict per candidate. **It downloads no weights, installs nothing, and needs no token.** Tested here without a GPU: it runs to the end and correctly reports "BLOCKED". | **Ready now** |
+| 1 | You run step 0 on Kaggle (Settings → phone verification; New Notebook → File → Import notebook; Accelerator **GPU T4 x2**; Internet **On**; Run All) and send me the JSON. | Waiting for you |
+| 2 | If the verdict for VACE 1.3B is "OK to try": I write `kaggle/wan_vace_poc.ipynb`. It downloads **19.0 GB** to Kaggle's disk (not your laptop, not this container) and generates the 3 clips. | **Needs your approval** (model download + generation) |
+| 3 | You upload the outputs zip here. I measure, build contact sheets and a stitched preview, and report. | Later |
 
 ## 7. Risks and licensing limitations
 
@@ -214,6 +253,21 @@ The output is one contact sheet + one 15 s stitched preview per model + a result
   - [WaveSpeed: Seedance 2.0](https://www.wavespeed.ai/blog/posts/introducing-bytedance-seedance-2-0-image-to-video-on-wavespeedai/)
   - [Dreamina: Seedance pricing](https://dreamina.capcut.com/seedance/seedance-2-0-pricing)
   - [DEV: Seedance cost breakdown](https://dev.to/lee_315dd1e13420e63e2b813/video-generation-pricing-fully-itemized-what-a-second-of-seedance-20-actually-costs-2min)
+- Revision 2 (Kaggle and small models):
+  - [Wan2.2-TI2V-5B model card](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) (official: 24 GB requirement, multi-GPU flags)
+  - [Wan2.2 attention.py](https://github.com/Wan-Video/Wan2.2/blob/main/wan/modules/attention.py) and [requirements.txt](https://github.com/Wan-Video/Wan2.2/blob/main/requirements.txt) (official)
+  - [FlashAttention README](https://github.com/Dao-AILab/flash-attention) (official: Turing/T4 not supported, bf16 needs Ampere+)
+  - [Wan2.1-VACE-1.3B](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B) and [-diffusers](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers) (official)
+  - [Wan2.1-T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) (official: 8.19 GB)
+  - [Diffusers Wan docs](https://github.com/huggingface/diffusers/blob/main/docs/source/en/api/pipelines/wan.md) (official: VACE first-frame/subject conditioning)
+  - [Wan2.1-Fun-V1.1-1.3B-InP](https://huggingface.co/alibaba-pai/Wan2.1-Fun-V1.1-1.3B-InP)
+  - [LTX-Video licences](https://huggingface.co/Lightricks/LTX-Video)
+  - [CogVideoX-5b-I2V licence](https://huggingface.co/THUDM/CogVideoX-5b-I2V/blob/main/LICENSE)
+  - [Google Cloud P100 end of support](https://docs.cloud.google.com/compute/docs/eol/p100-eos)
+  - [Colab vs Kaggle 2026 (3rd-party, P100 retirement claim)](https://aiagentskit.com/blog/google-colab-vs-kaggle-notebooks-free-gpu/)
+  - [willitrunai: Wan 2.2 TI2V 5B VRAM](https://willitrunai.com/video-models/wan-video-2-2-ti2v-5b)
+  - [aifilms: VACE overview](https://studio.aifilms.ai/blog/vace-wan-2-1-open-source-all-in-one-video-editing)
+  - [runpod-wan-5b (diffusers ≥ 0.36 for TI2V-5B)](https://github.com/ic4pi/runpod-wan-5b)
 - Wan / open models:
   - [computingforgeeks: run Wan locally](https://computingforgeeks.com/run-wan-video-generation-locally/)
   - [localaimaster: Wan guide](https://localaimaster.com/blog/wan-video-generation-guide)
