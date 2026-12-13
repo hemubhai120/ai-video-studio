@@ -254,7 +254,7 @@ No full Episode 3 render is part of this PoC.
 | Model | `Wan-AI/Wan2.1-VACE-1.3B-diffusers`, pinned commit `ec4d2cb062b548996b179d493fdd05340de702a1`, Apache-2.0 |
 | Files downloaded | only `model_index.json`, `scheduler/`, `text_encoder/`, `tokenizer/`, `transformer/`, `vae/` = 19.04 GB. README and `assets/` are excluded. |
 | Where | model files in `/tmp/hk_models` (the folder the hardware check measured); outputs in `/kaggle/working/ep3_vtest/` + `ep3_vtest_results.zip` |
-| Library | `diffusers==0.43.0`, the version the call pattern was tested with here (tiny random-weight model), + `ftfy`, `imageio-ffmpeg`. torch and transformers are Kaggle's own. |
+| Library | Kaggle's **preinstalled** diffusers 0.42.0 (reported by the hardware check), torch 2.11.0+cu130 and transformers, all unchanged. The exact call pattern was tested here on diffusers 0.42.0 and 0.43.0 with a tiny random-weight model. Only `imageio-ffmpeg` (video writer, `--no-deps`) is added; if that fails, diffusers falls back to OpenCV (tested). |
 | Text encoder (umT5-XXL, 11.4 GB) | CPU only, bf16, used once per prompt, then deleted. Prompts are zero-padded to 512 tokens, as the pipeline does. |
 | Video transformer | GPU 0 only, fp16 (the T4 has no native bf16), about 3.6 GB of weights |
 | VAE | GPU 0, fp32, 0.5 GB; tiling off |
@@ -274,14 +274,14 @@ No full Episode 3 render is part of this PoC.
 
 **Added in this audit:**
 - a Gate 1 test of attention at the real sequence length (35,880 tokens), run before any download;
-- pinned commit, `allow_patterns`, pinned diffusers;
+- pinned commit, `allow_patterns`, a diffusers version check (no reinstall);
 - memory logging;
 - the cross-session attempt ledger;
 - a memory-fragmentation setting.
 
 **Remaining risks:**
 1. fp16 overflow inside the video model on the T4 (untested). It is detected (`nan_or_blank`) and counts as an attempt.
-2. `diffusers==0.43.0` may not match Kaggle's preinstalled torch or transformers. If so, the install cell fails **before** the download. It does not cost an attempt, but internet and quota time are used.
+2. Installing diffusers 0.43.0 was **dropped**: it requires huggingface-hub ≥ 1.32 and safetensors ≥ 0.8, which pip would upgrade inside Kaggle's image and could break its preinstalled transformers. If Kaggle changes its image and the version is no longer 0.42.0 or 0.43.0, the notebook stops **before** the download (no attempt used).
 3. The model in `/tmp` is lost when the session ends. Attempt 2 in a new session downloads it again (free, about 19 GB).
 4. Always attach the **newest** `hk-ep3-vtest` Dataset version from Claude: the attempt ledger lives there.
 5. Kaggle's GPU quota is limited per week. Budget about 1.5–2 GPU-hours for the 3 clips (download + 3 × 8–15 min, estimated).

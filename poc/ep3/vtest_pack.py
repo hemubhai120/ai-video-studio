@@ -36,6 +36,7 @@ def main() -> None:
     man["attempts_used"] = json.loads(ledger.read_text()) if ledger.exists() else {cid: 0 for cid in clips}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         def put(name, im):
+            if name in z.namelist(): return   # a reference shared by two clips is stored once
             b = io.BytesIO(); im.save(b, "PNG"); z.writestr(name, b.getvalue())
         for cid, c in clips.items():
             fid = choice[cid]
