@@ -64,6 +64,8 @@ FX = {  # environmental animation overlay (screen blend): particles = rising gol
     "a37": "mist", "a38": "motes", "a39": "motes", "a43": "mist", "a44": "mist", "a45": "motes", "a46": "motes",
     "a48": "motes", "a51": "motes", "a52": "motes", "a53": "motes", "a62": "motes"}
 FLASH = {"a30", "a48"}
+SUBST = {"a21": "a01 (couple with wedding garlands)", "a22": "a14 (Dyumatsena at the hermitage)",
+         "a29": "approved frame v3c (Satyavan lying beside the seated Savitri)", "a55": "a41 (Dyumatsena with his sight and crown restored)"}
 MUSIC = [("L01", "violin", "sad", -18), ("L05", "veena", "peaceful", -18), ("L11", "violin", "sad", -18),
          ("L15", "flute", "peaceful", -19), ("L18", "orchestral", "tense", -20), ("L26", "violin", "sad", -18),
          ("L29", "veena", "mystical", -18), ("L41", "flute", "peaceful", -18), ("L45", "violin", "peaceful", -18),
@@ -224,6 +226,7 @@ def plan() -> list[dict]:
         L = LN[s["line"]]
         lines = [l for l in TIM["lines"] if l["start"] < s["t1"] - .05 and l["end"] > s["t0"] + .05]
         tech = ANIM.get(s["id"], "parallax")
+        subst = SUBST.get(s["id"])
         gen = EP / "generated_clips" / f"{s['id']}.mp4"
         m = at(MUSIC, s["line"]); amb = at(AMB, s["line"])[0]
         refs = sorted({REFFILE[w][0] for w in ([s["who"]] if s["who"] else [])} |
@@ -238,7 +241,7 @@ def plan() -> list[dict]:
             "narration_te": [l["text"] for l in lines], "start": s["t0"], "end": s["t1"], "duration": s["dur"],
             "characters": present(s), "references": refs, "starting_frame": start,
             "action": {"parallax": f"{s['prompt']}", **{k: TECH[k] for k in TECH if k != "parallax"}}.get(tech),
-            "technique": TECH[tech] + (" + environmental animation: " + FX[s["id"]] if s["id"] in FX else "")
+            "technique": (f"[picture reused: {subst}] " if subst else "") + TECH[tech] + (" + environmental animation: " + FX[s["id"]] if s["id"] in FX else "")
                          + (" | REPLACED by AI video clip" if gen.exists() else ""),
             "camera": {"push-in": "slow depth push-in", "pull-out": "slow depth pull-out", "drift-left": "lateral drift left (parallax)",
                        "drift-right": "lateral drift right (parallax)", "rise": "vertical rise (parallax)"}.get(s["move"], s["move"])
