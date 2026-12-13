@@ -5,8 +5,9 @@
   -> <data>/projects/ep3-savitri/vtest/results/  (contact sheets, scores.json, REPORT.md)
 
 Automatic numbers (aids, not the verdict; the user's visual review decides):
-  face_sim_*   cosine similarity of the largest detected face (OpenCV Haar cascade, bundled) to the APPROVED
-               Ep3 reference face crops, using the already-cached OpenCLIP ViT-H image encoder (IP-Adapter, MIT).
+  face_sim_*   best-match similarity: the frame is scanned with square windows and each window is compared with the
+               APPROVED Ep3 reference face crop (already-cached OpenCLIP ViT-H image encoder, IP-Adapter, MIT);
+               the best window's cosine similarity is reported (no face-detector model needed).
                Reported at start / middle / end; a drop of > 15 % from the start frame is flagged.
   motion       mean absolute frame-to-frame change (0-255); < 1.0 means the clip is nearly a still picture.
 Action accuracy, costume, natural movement and emotion are judged by eye from the contact sheet (checklist from
@@ -31,20 +32,43 @@ from studio.production import posed  # noqa: E402
 
 PD = config.project_dir("ep3-savitri")
 CFG = json.loads((Path(__file__).with_name("vtest_clips.json")).read_text())
-FACE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
 
-def largest_face(im: Image.Image) -> Image.Image | None:
-    g = cv2.cvtColor(np.asarray(im.convert("RGB")), cv2.COLOR_RGB2GRAY)
-    f = FACE.detectMultiScale(g, 1.1, 4, minSize=(24, 24))
-    if len(f) == 0:
-        return None
-    x, y, w, h = max(f, key=lambda r: r[2] * r[3]); m = int(0.25 * w)
-    return im.crop((max(0, x - m), max(0, y - m), x + w + m, y + h + m))
+def windows(im: Image.Image) -> tuple[list[Image.Image], list[tuple]]:
+    """Square windows of two sizes over the frame (about 160 crops for 832x480)."""
+    crops, boxes = [], []
+    for side in (round(im.height * .2), round(im.height * .32)):
+        step = max(8, int(side * .6))
+        for y in range(0, im.height - side + 1, step):
+            for x in range(0, im.width - side + 1, step):
+                boxes.append((x, y, x + side, y + side)); crops.append(im.crop(boxes[-1]))
+    return crops, boxes
+
+
+def best_match(im: Image.Image, refs: dict) -> dict:
+    crops, boxes = windows(im.convert("RGB"))
+    e = np.concatenate([embed(crops[i:i + 32]) for i in range(0, len(crops), 32)])
+    out = {}
+    for who, r in refs.items():
+        s = (e @ r.T).max(axis=1); k = int(np.argmax(s)); out[who] = (round(float(s[k]), 3), boxes[k])
+    return out
+
+
+_ENC = None
 
 
 def embed(imgs: list[Image.Image]) -> np.ndarray:
-    e = posed.encode_refs([imgs])[0].float().reshape(len(imgs), -1).numpy()
+    """Normalised CLIP image embeddings (projection space) from the cached IP-Adapter image encoder (no download)."""
+    global _ENC
+    import torch
+    from huggingface_hub import snapshot_download
+    from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+    if _ENC is None:
+        root = snapshot_download(posed.MODELS["image-encoder"]["repo"], allow_patterns=["models/image_encoder/*"])
+        _ENC = (CLIPVisionModelWithProjection.from_pretrained(Path(root) / "models/image_encoder").eval(), CLIPImageProcessor())
+    enc, proc = _ENC
+    with torch.no_grad():
+        e = enc(proc(images=imgs, return_tensors="pt").pixel_values).image_embeds.float().numpy()
     return e / np.linalg.norm(e, axis=1, keepdims=True)
 
 
@@ -67,7 +91,8 @@ def main() -> None:
         z.extractall(out)
     runs = json.loads((out / "results.json").read_text())
     ref_faces = {w: Image.open(PD / "scenes" / f"ref_{w}_face.png").convert("RGB") for w in ("yama", "savf", "sat")}
-    ref_emb = dict(zip(ref_faces, embed(list(ref_faces.values()))))
+    # each reference upright and rotated +-90 deg (a lying character's face is sideways in the frame)
+    ref_emb = {w: embed([im, im.rotate(90, expand=True), im.rotate(-90, expand=True)]) for w, im in ref_faces.items()}
     clips = {c["id"]: c for c in CFG["clips"]}
     rows = []
     for r in runs:
@@ -75,17 +100,13 @@ def main() -> None:
         if r.get("status") == "done":
             base = f"{r['clip']}_a{r['attempt']}"
             frames = {t: Image.open(out / f"{base}_{t}.png") for t in ("start", "middle", "end")}
-            faces = {t: largest_face(im) for t, im in frames.items()}
-            found = {t: f for t, f in faces.items() if f is not None}
-            if found:
-                e = dict(zip(found, embed(list(found.values()))))
-                for who in clips[r["clip"]]["refs"]:
-                    row[f"face_sim_{who}"] = {t: round(float(e[t] @ ref_emb[who]), 3) if t in e else None
-                                              for t in ("start", "middle", "end")}
-                main_sim = row[f"face_sim_{clips[r['clip']]['refs'][0]}"]   # main character of the clip
-                s, last = main_sim.get("start"), main_sim.get("end")
-                row["face_drift_flag"] = bool(s and last and last < 0.85 * s)
-            row["faces_detected"] = {t: faces[t] is not None for t in faces}
+            want = {w: ref_emb[w] for w in clips[r["clip"]]["refs"]}
+            m = {t: best_match(im, want) for t, im in frames.items()}
+            for who in want:
+                row[f"face_sim_{who}"] = {t: m[t][who][0] for t in m}
+                row[f"face_box_{who}"] = {t: m[t][who][1] for t in m}
+            main_sim = row[f"face_sim_{clips[r['clip']]['refs'][0]}"]   # main character of the clip
+            row["face_drift_flag"] = bool(main_sim["end"] < 0.85 * main_sim["start"])
             row["motion"] = motion(out / r["file"])
             row["nearly_static"] = row["motion"] < 1.0
             sheet = out / f"{base}_sheet.jpg"

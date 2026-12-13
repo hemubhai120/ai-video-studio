@@ -125,8 +125,8 @@ def plates() -> None:
 def orb(img: Image.Image, xy: tuple[int, int], r: int) -> Image.Image:
     """Soft golden glow (the life force) at the chest: drawn light, not a character change."""
     glow = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(glow)
-    for i, a in ((4.0, 40), (2.4, 80), (1.4, 150), (1.0, 235)):
-        d.ellipse([xy[0] - r * i, xy[1] - r * i, xy[0] + r * i, xy[1] + r * i], fill=(255, 214, 120, a))
+    for i, a in ((4.5, 70), (2.6, 120), (1.5, 200), (0.9, 255)):
+        d.ellipse([xy[0] - r * i, xy[1] - r * i, xy[0] + r * i, xy[1] + r * i], fill=(255, 236, 170, a))
     return Image.alpha_composite(img.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(r * .8))).convert("RGB")
 
 
@@ -134,18 +134,27 @@ def compose() -> None:
     from studio.production import compositor as C
     light = {"from": [-0.5, -1.0], "shadow_opacity": 0.4, "shadow_length": 0.3, "color_match": 0.35}
     L = lambda i, a, h, c="feet": {"id": i, "cut": f"{i}_cut.png", "anchor": a, "height": h, "contact": c, "reflection": False}  # noqa: E731
+    sat = Image.open(OUT / "sat_lie_r_cut.png"); sat_len = lambda h: round(sat.width * h / sat.height)  # noqa: E731
+    l2 = sat_len(300); ax2 = l2 // 2 - 40          # v2: the cut end of the legs (master ends at the knees) is off-frame
+    head2 = ax2 + l2 // 2
+    l3 = sat_len(290); ax3 = 790; crop3 = ax3 - l3 // 2 + 20   # v3: closer framing that starts after the cut end
     lays = {
-        "v1c": {"plate": "bg_path.png", "layers": [L("yama_walk", [700, 760], 470), L("savf_walk", [1180, 960], 620)]},
-        "v2c": {"plate": "bg_floor.png", "layers": [L("yama_reach", [1220, 930], 760), dict(L("sat_lie_r", [720, 990], 300, "body"))]},
-        "v3c": {"plate": "bg_moon.png", "layers": [L("savf_sit", [1150, 960], 560), dict(L("sat_lie_r", [790, 990], 290, "body"))]},
+        "v1c": {"plate": "bg_path.png", "layers": [dict(L("yama_walk", [760, 760], 470), flip=True, bg_colour=[150, 118, 82]),
+                                                   L("savf_walk", [1180, 960], 620)]},
+        "v2c": {"plate": "bg_floor.png", "layers": [dict(L("yama_reach", [head2 + 360, 930], 760), bg_colour=[127, 104, 88]),
+                                                   L("sat_lie_r", [ax2, 990], 300, "body")], "orb": (head2 - round(l2 * .36), 870)},
+        "v3c": {"plate": "bg_moon.png", "layers": [L("savf_sit", [1150, 960], 560), L("sat_lie_r", [ax3, 990], 290, "body")],
+                "crop": (crop3, 1080 - round((1920 - crop3) * 9 / 16), 1920, 1080)},
     }
     for fid, spec in lays.items():
         lay = {"size": [1920, 1080], "plate": spec["plate"], "light": light, "water": None, "haze": 0.1, "grain": 0.02,
                "layers": spec["layers"]}
         (OUT / f"{fid}_layout.json").write_text(json.dumps(lay, indent=1))
         img, rep = C.compose(lay, OUT)
-        if fid == "v2c":
-            img = orb(img, (890, 860), 16)
+        if spec.get("orb"):
+            img = orb(img, spec["orb"], 24)
+        if spec.get("crop"):
+            img = img.crop(spec["crop"])
         img.resize((1344, 768), Image.LANCZOS).save(FR / f"{fid}.png")
         (OUT / f"{fid}_report.json").write_text(json.dumps(rep, indent=1, default=str))
         print(f"[vtest] composed {fid}: issues {[i.get('message') for i in rep.get('issues', [])]}", flush=True)

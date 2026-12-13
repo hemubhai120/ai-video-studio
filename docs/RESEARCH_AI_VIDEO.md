@@ -167,11 +167,27 @@ Honest limits of the selected model:
 - Scene stills: **10 scene images exist** (a01–a05, a07–a11), plus 14 reference crops (`ref_*_body/face.png`). An earlier status said "24 scenes"; that number wrongly counted the reference crops. This is the correct figure.
 - None of the existing scenes shows the three test actions. The matching shots in the shot list (a33/a34 Yama walking and Savitri following, a53 Satyavan waking) have not been generated yet.
 
-**New starting frames for the three tests** (Ep3 art style; same method as the Ep3 scenes: SSD-1B + IP-Adapter from the approved Ep3 references; `poc/ep3/gen_vtest_frames.py`):
-- Two options per clip (v1a/v1b, v2a/v2b, v3a/v3b), in `<data>/projects/ep3-savitri/vtest/frames/`.
-- Contact sheet: `output/HKstories-ep3-vtest-frames.jpg`.
-- **They need your approval before any video generation.** Only approved frames are packed for Kaggle (`poc/ep3/vtest_pack.py`).
-- During video generation the approved Ep3 masters are also passed to the model as identity references: Yama + forest Savitri for clip 1, Yama + Satyavan for clip 2, Satyavan + forest Savitri for clip 3.
+**New starting frames for the three tests.** All are in the Ep3 art style and made only from approved Ep3 references. Sheet: `output/HKstories-ep3-vtest-frames.jpg`.
+
+**Method 1, direct** (v1a/b, v2a/b, v3a/b; `poc/ep3/gen_vtest_frames.py`, the same method as the Ep3 scenes): **failed for all three tests.** Every image shows one character only:
+- Yama alone in v1 and v2;
+- Satyavan alone in v3.
+
+This is the known limit: one identity reference applies to the whole image, and SSD-1B cannot place two people or a lying person reliably. I made one try with 2 seeds per clip; I did not retry further with this method.
+
+**Method 2, layered** (v1c, v2c, v3c; `poc/ep3/vtest_layers.py`). **Recommended.**
+- Each character is drawn separately with pose control (ControlNet OpenPose, already downloaded) and the identity reference of that character only.
+- **Satyavan lying is his approved master itself**, cut out and rotated, so his identity is exact. The master ends at the knees, so his legs run off the frame edge.
+- Empty background plates are generated in the same style. Everything is put together with the existing compositor, which adds shadows and colour matching.
+- The life force in v2c is a drawn glow on Satyavan's chest.
+
+Known flaws of the layered frames, to judge by eye:
+- Savitri's walking saree has a green panel; the approved forest saree is plain ochre-red.
+- Yama walking glances back over his shoulder instead of facing fully away.
+- The cut-out edges are visible on close inspection.
+- The plates are slightly more "illustrated" in style than the figures.
+
+**They need your approval before any video generation.** Only approved frames are packed for Kaggle (`poc/ep3/vtest_pack.py`). During video generation the approved Ep3 masters are also passed to the model as identity references: Yama + forest Savitri for clip 1, Yama + Satyavan for clip 2, Satyavan + forest Savitri for clip 3.
 
 ---
 
@@ -197,11 +213,11 @@ The second T4 is not used. It does not add memory for one model.
 
 | # | Test | First frame | Identity references | Pass if (judged by eye, plus the numbers below) |
 |---|---|---|---|---|
-| 1 | Savitri follows Yamudu along the forest path | v1a or v1b (your choice) | Yama, forest Savitri | both walk (legs move, bodies advance); Savitri stays behind Yama; both faces and costumes unchanged |
-| 2 | Yamudu takes Satyavan's life force | v2a or v2b | Yama, Satyavan | a glowing orb clearly rises from Satyavan's chest and goes to Yama; Yama's face, crown and robes unchanged |
-| 3 | Satyavan wakes up beside Savitri | v3a or v3b | Satyavan, forest Savitri | he opens his eyes and lifts his head; Savitri reacts with emotion; both identities kept |
+| 1 | Savitri follows Yamudu along the forest path | v1c (recommended) or v1a/v1b | Yama, forest Savitri | both walk (legs move, bodies advance); Savitri stays behind Yama; both faces and costumes unchanged |
+| 2 | Yamudu takes Satyavan's life force | v2c (recommended) or v2a/v2b | Yama, Satyavan | a glowing orb clearly rises from Satyavan's chest and goes to Yama; Yama's face, crown and robes unchanged |
+| 3 | Satyavan wakes up beside Savitri | v3c (recommended) or v3a/v3b | Satyavan, forest Savitri | he opens his eyes and lifts his head; Savitri reacts with emotion; both identities kept |
 
-**What is reported for every attempt** (`poc/ep3/vtest_measure.py`, which runs here with no downloads; it reuses the already-cached image encoder and OpenCV's bundled face detector):
+**What is reported for every attempt** (`poc/ep3/vtest_measure.py`, which runs here with no downloads; it scans each frame for the best match to each approved reference face using the already-cached image encoder, with no face-detector model):
 - **Face consistency:** face similarity to the approved reference at the start, middle and end frames. A drop of more than 15 % from the start is flagged. You also review the contact sheet.
 - **Action accuracy:** the per-clip checklist above, plus a motion score (a near-static clip is flagged).
 - **Video quality:** your review (sharpness, artefacts, natural movement 1–5), plus resolution, fps and NaN/blank detection.
