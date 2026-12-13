@@ -1,0 +1,9 @@
+{
+ "sav":  ["savitri/master_s302.png",          [0.50, 0.20], 0.30, 0.25, 0.55],
+ "savf": ["savitri_forest_ip/master_s303.png", [0.50, 0.22], 0.30, 0.25, 0.55],
+ "sat":  ["satyavan/master_s312.png",          [0.50, 0.22], 0.24, 0.30, 0.50],
+ "ash":  ["ashvapati/master_s323.png",         [0.50, 0.25], 0.22, 0.30, 0.50],
+ "dyu":  ["dyumatsena/master_s331.png",        [0.49, 0.38], 0.20, 0.35, 0.50],
+ "nar":  ["narada/master_s342.png",            [0.50, 0.22], 0.24, 0.30, 0.50],
+ "yama": ["yama/master_s351.png",              [0.50, 0.26], 0.24, 0.40, 0.55]
+}
