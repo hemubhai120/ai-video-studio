@@ -1,0 +1,47 @@
+{
+ "model": "ssd-1b",
+ "style": "epic Indian mythology digital painting, cinematic fantasy concept art, painterly, golden rim light, highly detailed",
+ "sheet_suffix": "turnaround sheet, front, three-quarter and side view, full body, grey background",
+ "sheet_style": "fantasy concept art painting",
+ "negative": "photo, photorealistic, 3d render, flat vector, chibi, cartoon, text, watermark, logo, signature, blurry, lowres, deformed, bad anatomy, extra limbs, extra fingers, two heads, cropped head, crowd, gore, blood, modern clothes, weapon",
+ "source": "Mahabharata, Vana Parva, Pativrata-mahatmya (K. M. Ganguli translation, Project Gutenberg #15474)",
+ "reuse": {"yama": "ep2-yaksha-prashna/characters/v2/dharma/master_s281.png (same god as Ep2, for continuity)"},
+ "characters": {
+  "savitri": {
+   "name": "Savitri (princess)",
+   "identity": "Savitri, beautiful young Indian princess, radiant face, large lotus eyes, long black braid with jasmine, red bindi, golden silk saree with red border, gold jewellery",
+   "master_scene": "full body standing, royal palace garden at golden hour",
+   "seeds": [301, 302]
+  },
+  "savitri_forest": {
+   "name": "Savitri (hermitage)",
+   "identity": "Savitri, beautiful young Indian woman, radiant face, large lotus eyes, long black braid, simple plain ochre red cotton saree, no jewellery, serene determined expression",
+   "master_scene": "full body standing, forest hermitage at sunrise",
+   "seeds": [301, 302]
+  },
+  "satyavan": {
+   "name": "Satyavan",
+   "identity": "Satyavan, handsome young Indian prince living as hermit, kind gentle face, clean-shaven, long black hair tied up, simple saffron cotton dhoti, bare chest, rudraksha beads",
+   "master_scene": "full body standing, sunlit forest",
+   "seeds": [311, 312]
+  },
+  "ashvapati": {
+   "name": "Ashvapati",
+   "identity": "King Ashvapati, dignified middle-aged Indian king, grey-streaked beard, tall jewelled golden crown, royal blue silk robes, pearl necklaces",
+   "master_scene": "full body standing in royal court with pillars",
+   "seeds": [321]
+  },
+  "dyumatsena": {
+   "name": "Dyumatsena (blind king)",
+   "identity": "Dyumatsena, old blind Indian king living as hermit, white beard, long white hair in topknot, closed eyes, simple white cotton robes, calm dignified face",
+   "master_scene": "full body seated on kusha grass mat under sala tree, forest hermitage",
+   "seeds": [331]
+  },
+  "narada": {
+   "name": "Narada",
+   "identity": "Narada, divine sage, youthful glowing face, white beard, hair in tall topknot, saffron robe, tulsi garland, veena slung on his back",
+   "master_scene": "full body standing on soft clouds, golden light",
+   "seeds": [341]
+  }
+ }
+}
