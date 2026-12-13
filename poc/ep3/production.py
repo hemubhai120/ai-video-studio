@@ -674,8 +674,8 @@ def shorts() -> None:
         mix = WK / f"cues_part{n}_sound/master.wav"; out = od / f"HKstories-ep3-savitri-part{n}.mp4"
         tail = length - outro_o
         fc = (f"[0:v]tpad=stop_mode=clone:stop_duration=0.6,trim=0:{outro_o:.3f},setpts=PTS-STARTPTS,setsar=1,fps={FPS},settb=1/{FPS}[st];"
-              f"[1:v]scale={PW}:{PH}:force_original_aspect_ratio=increase,crop={PW}:{PH},zoompan=z='1+0.0006*on':d={int(tail * FPS) + 2}:s={PW}x{PH}:fps={FPS},"
-              f"eq=brightness=-0.25,trim=0:{tail:.3f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p,settb=1/{FPS}[en];[st][en]xfade=transition=fade:duration=0.5:offset={outro_o - .5:.3f}[p];"
+              f"[1:v]scale={PW}:{PH}:force_original_aspect_ratio=increase,crop={PW}:{PH},zoompan=z='1+0.0006*on':d={int((tail + 1) * FPS)}:s={PW}x{PH}:fps={FPS},"
+              f"eq=brightness=-0.25,trim=0:{tail + 0.5:.3f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p,settb=1/{FPS}[en];[st][en]xfade=transition=fade:duration=0.5:offset={outro_o - .5:.3f}[p];"
               f"color=c=0x0b0b10:s={VW}x{VH}:r={FPS}:d={length}[bg];[bg][p]overlay=0:{PY}:shortest=1,{LS.subs_filter(ass)},"
               f"fade=t=in:st=0:d=0.4,fade=t=out:st={length - 1:.2f}:d=1,format=yuv420p[v]")
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(pic), "-i", str(end_img), "-i", str(mix),
