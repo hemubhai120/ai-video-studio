@@ -51,9 +51,9 @@ HL = ["సావిత్రి", "సావిత్రీ", "యముడు",
       "పాశంతో", "ఒక్కసారే", "విధినే", "ప్రాణాన్ని", "ప్రాణం", "నాలుగు", "వంద", "కళ్లు"]
 
 # ---- parts (the approved script's 3-part design; outros L51-L55 recorded by the user) ----
-PARTS = {1: {"lines": ("L01", "L18"), "outro": ("L51", "L52"), "head": "పార్ట్ 1 · ఎంపిక"},
-         2: {"lines": ("L18", "L36"), "outro": ("L53", "L54"), "head": "పార్ట్ 2 · యముడి వెంట"},
-         3: {"lines": ("L36", "L50"), "outro": ("L55", "L55"), "head": "పార్ట్ 3 · నాలుగో వరం"}}
+PARTS = {1: {"lines": ("L01", "L18"), "outro": ("L51", "L52"), "head": "పార్ట్ 1 – ఎంపిక"},
+         2: {"lines": ("L18", "L36"), "outro": ("L53", "L54"), "head": "పార్ట్ 2 – యముడి వెంట"},
+         3: {"lines": ("L36", "L50"), "outro": ("L55", "L55"), "head": "పార్ట్ 3 – నాలుగో వరం"}}
 
 # ---- per-shot direction beyond scenes_full (action, motion technique, FX, sound) ----
 ANIM = {"a03": "follow", "a34": "follow", "a44": "follow", "a33": "lifeforce", "a51": "release", "a53": "wake"}
@@ -87,6 +87,11 @@ TECH = {"parallax": "2.5D depth parallax of a generated illustration (camera mov
         "lifeforce": "moving cut-out layers + drawn light: the life force rises from Satyavan, bound by a rope of light to Yama, who turns to leave",
         "release": "moving cut-out layers + drawn light: the rope of light dissolves and the life force returns to Satyavan",
         "wake": "cut-out layers + light: dawn light returns, Satyavan's figure stirs; dissolves into the waking illustration"}
+
+
+def ffprobe(p) -> dict:
+    return json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(p)],
+                                     capture_output=True, text=True, check=True).stdout)
 
 
 def lines_between(a: str, b: str) -> list[dict]:
@@ -519,7 +524,7 @@ def clips() -> None:
                 if ANIM[sid] == "wake":       # stirring layers -> dissolve into the waking illustration
                     a = src; b = WK / "tmp_a53.mp4"
                     parallax.render(SC / f"{sid}.png", b, duration=dur, w=W, h=H, move=s["move"], strength=.05)
-                    la = float(LS.ffprobe(a)["format"]["duration"])
+                    la = float(ffprobe(a)["format"]["duration"])
                     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(a), "-i", str(b), "-filter_complex",
                                     f"[0:v][1:v]xfade=transition=fade:duration=0.8:offset={la - .8:.3f},trim=0:{dur:.3f}[v]",
                                     "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", str(WK / "tmp_wake.mp4")], check=True)
@@ -621,14 +626,14 @@ def chain(ids: list[str], durs: list[float], folder: Path, out: Path, length: fl
 
 def full() -> Path:
     S = shots(); end = LN["L50"]["end"]
-    mix = WK / "cues_full_sound/master.wav"; mlen = float(LS.ffprobe(mix)["format"]["duration"])
+    mix = WK / "cues_full_sound/master.wav"; mlen = float(ffprobe(mix)["format"]["duration"])
     length = round(end + LEAD + 1.5, 3)
     pic = chain([s["id"] for s in S], [s["dur"] + (LEAD if k == 0 else 0) for k, s in enumerate(S)], WK / "c16", WK / "full_pic.mp4", end + LEAD)
     ass = WK / "full.ass"; title_t = {k: LN["L04"][k] + LEAD for k in ("start", "end")}
     ev = [f"Dialogue: 0,{tc(0.0)},{tc(length)},Brand,,0,0,0,,HKstories",
           f"Dialogue: 0,{tc(0.3)},{tc(7.0)},Tag,,0,0,0,,{{\\fad(400,400)}}Illustrations: AI-generated artwork (not real footage) · Narration: AI voice",
           f"Dialogue: 2,{tc(title_t['start'])},{tc(title_t['end'] + .3)},Title,,0,0,0,,{{\\fad(500,500)\\pos({W // 2},{H // 2 - 70})}}{TITLE}",
-          f"Dialogue: 2,{tc(title_t['start'] + .4)},{tc(title_t['end'] + .3)},Sub,,0,0,0,,{{\\fad(500,500)\\pos({W // 2},{H // 2 + 70})}}మహాభారతం · అరణ్య పర్వం"]
+          f"Dialogue: 2,{tc(title_t['start'] + .4)},{tc(title_t['end'] + .3)},Sub,,0,0,0,,{{\\fad(500,500)\\pos({W // 2},{H // 2 + 70})}}మహాభారతం – అరణ్య పర్వం"]
     ev += [f"Dialogue: 1,{tc(a)},{tc(b)},Cap,,0,0,0,,{hl(t)}" for a, b, t in caption_events("full") if not (title_t['start'] - .01 <= a < title_t['end'])]
     ass.write_text(ASS_HDR.format(w=W, h=H, cap=50, al=2, ml=170, mv=64, ts=130, ss=54) + "\n".join(ev) + "\n", encoding="utf-8")
     od = EP / "full_video"; od.mkdir(parents=True, exist_ok=True); out = od / "HKstories-ep3-savitri-full.mp4"
@@ -681,7 +686,7 @@ def shorts() -> None:
 
 # ---------------- QC on the exported files ----------------
 def qc_file(p: Path, w: int, h: int, expect: float) -> dict:
-    pr = LS.ffprobe(p); v = next(s for s in pr["streams"] if s["codec_type"] == "video"); a = next(s for s in pr["streams"] if s["codec_type"] == "audio")
+    pr = ffprobe(p); v = next(s for s in pr["streams"] if s["codec_type"] == "video"); a = next(s for s in pr["streams"] if s["codec_type"] == "audio")
     dur = float(pr["format"]["duration"])
     r = {"file": str(p.relative_to(EP)), "size_mb": round(p.stat().st_size / 1e6, 1), "video": f"{v['codec_name']} {v.get('profile')} {v['width']}x{v['height']} {v['r_frame_rate']} {v['pix_fmt']}",
          "audio": f"{a['codec_name']} {a['sample_rate']} Hz {a['channels']} ch", "duration": round(dur, 3),
