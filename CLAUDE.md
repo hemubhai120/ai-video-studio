@@ -29,6 +29,11 @@ it here, and add a check to `scripts/test_studio.sh`).
   records source + licence in `<file>.source.json`. Do not download copyrighted
   films/music/TV to reuse.
 - Don't claim something worked without running and checking it.
+- **Storage rule (user, 2026-12-13): keep data for at most TWO projects** — the current one and the one
+  before it. Before starting a new project, delete the media/work data of every older project (data root
+  `projects/`, `renders/`, `jobs/`, caches, and `output/` renders), keeping only the previous project's final
+  video(s). Never delete models (`data/models`), the sound library (`data/library`), tools, or code. List what
+  will be deleted and get the user's OK first.
 - Renders go to `output/` (gitignored). Commit project.json files and scripts,
   not renders or large media (suggest Git LFS for big media if the user wants it in git).
 
