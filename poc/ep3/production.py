@@ -530,28 +530,30 @@ def clips() -> None:
                                     "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", str(WK / "tmp_wake.mp4")], check=True)
                     src = WK / "tmp_wake.mp4"
             else:
-                src = WK / "tmp_px.mp4"
-                parallax.render(SC / f"{sid}.png", src, duration=dur, w=W, h=H, move=s["move"], strength=.05)
+                src = WK / "raw16" / f"{sid}.mp4"; src.parent.mkdir(exist_ok=True)
+                if not src.exists():
+                    parallax.render(SC / f"{sid}.png", src, duration=dur, w=W, h=H, move=s["move"], strength=.05)
             vf = f"[0:v]fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},tpad=stop_mode=clone:stop_duration=5,trim=0:{dur:.3f},setpts=PTS-STARTPTS"
             inputs = ["-i", str(src)]
             if sid in FX and not gen.exists():
                 inputs += ["-i", str(fx_layer(FX[sid], 12, W, H, dfx / f"{FX[sid]}_16.mp4"))]
                 op = .55 if FX[sid] == "motes" else .35
-                vf += f"[b];[1:v]fps={FPS},trim=0:{dur:.3f},setpts=PTS-STARTPTS,format=yuv420p[f];[b]format=yuv420p[b2];[b2][f]blend=all_mode=screen:all_opacity={op}"
+                vf += f"[b];[1:v]fps={FPS},trim=0:{dur:.3f},setpts=PTS-STARTPTS,format=gbrp[f];[b]format=gbrp[b2];[b2][f]blend=all_mode=screen:all_opacity={op},format=yuv420p"   # RGB blend: no colour cast
             subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", vf + "[v]", "-map", "[v]", "-r", str(FPS),
                             "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", str(c16)], check=True)
         cv = dv / f"{sid}.mp4"
         if not cv.exists():
             mode = vertical_mode(s)
             if mode["mode"] == "focus" and not gen.exists():
-                tmp = WK / "tmp_v.mp4"
-                parallax.render(_vertical_src(s, mode), tmp, duration=dur, w=PW, h=PH, move=s["move"], strength=.05)
+                tmp = WK / "rawv" / f"{sid}.mp4"; tmp.parent.mkdir(exist_ok=True)
+                if not tmp.exists():
+                    parallax.render(_vertical_src(s, mode), tmp, duration=dur, w=PW, h=PH, move=s["move"], strength=.05)
                 vf = f"[0:v]null"
                 inputs = ["-i", str(tmp)]
                 if sid in FX:
                     inputs += ["-i", str(fx_layer(FX[sid], 12, PW, PH, dfx / f"{FX[sid]}_v.mp4"))]
                     op = .55 if FX[sid] == "motes" else .35
-                    vf += f"[b];[1:v]trim=0:{dur:.3f},setpts=PTS-STARTPTS[f];[b][f]blend=all_mode=screen:all_opacity={op}"
+                    vf += f"[b];[1:v]trim=0:{dur:.3f},setpts=PTS-STARTPTS,format=gbrp[f];[b]format=gbrp[b2];[b2][f]blend=all_mode=screen:all_opacity={op},format=yuv420p"
             else:                              # full 16:9 picture over its own blurred, darkened enlargement
                 inputs = ["-i", str(c16)]
                 vf = (f"[0:v]split[a][b];[a]scale={PW}:{PH}:force_original_aspect_ratio=increase,crop={PW}:{PH},boxblur=24:2,"
@@ -671,12 +673,12 @@ def shorts() -> None:
         ass.write_text(ASS_HDR.format(w=VW, h=VH, cap=56, al=8, ml=60, mv=PY + PH + 40, ts=110, ss=50) + "\n".join(ev) + "\n", encoding="utf-8")
         mix = WK / f"cues_part{n}_sound/master.wav"; out = od / f"HKstories-ep3-savitri-part{n}.mp4"
         tail = length - outro_o
-        fc = (f"[0:v]tpad=stop_mode=clone:stop_duration=0.6,trim=0:{outro_o:.3f},setpts=PTS-STARTPTS[st];"
+        fc = (f"[0:v]tpad=stop_mode=clone:stop_duration=0.6,trim=0:{outro_o:.3f},setpts=PTS-STARTPTS,setsar=1,fps={FPS},settb=1/{FPS}[st];"
               f"[1:v]scale={PW}:{PH}:force_original_aspect_ratio=increase,crop={PW}:{PH},zoompan=z='1+0.0006*on':d={int(tail * FPS) + 2}:s={PW}x{PH}:fps={FPS},"
-              f"eq=brightness=-0.25,trim=0:{tail:.3f},setpts=PTS-STARTPTS[en];[st][en]xfade=transition=fade:duration=0.5:offset={outro_o - .5:.3f}[p];"
+              f"eq=brightness=-0.25,trim=0:{tail:.3f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p,settb=1/{FPS}[en];[st][en]xfade=transition=fade:duration=0.5:offset={outro_o - .5:.3f}[p];"
               f"color=c=0x0b0b10:s={VW}x{VH}:r={FPS}:d={length}[bg];[bg][p]overlay=0:{PY}:shortest=1,{LS.subs_filter(ass)},"
               f"fade=t=in:st=0:d=0.4,fade=t=out:st={length - 1:.2f}:d=1,format=yuv420p[v]")
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(pic), "-loop", "1", "-i", str(end_img), "-i", str(mix),
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(pic), "-i", str(end_img), "-i", str(mix),
                         "-filter_complex", fc, "-map", "[v]", "-map", "2:a", "-af", f"apad,atrim=0:{length},afade=t=out:st={length - 1:.2f}:d=1",
                         "-t", f"{length}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-profile:v", "high",
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(out)], check=True)
