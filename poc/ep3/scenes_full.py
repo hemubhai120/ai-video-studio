@@ -7,7 +7,7 @@ hand-held items except Narada's veena and Yama's mace (user's reference images);
 who = IP-Adapter identity reference id (see gen_scenes.EXTRA) or None.
 """
 SAV = "Savitri, young Indian princess, long black braid with jasmine, golden silk saree with red border, gold jewellery"
-SAVF = "Savitri, young Indian woman, long black braid, plain ochre red cotton saree, no jewellery"
+SAVF = "Savitri, young Indian woman, soft feminine face, long black braid, red and golden-yellow saree, simple gold earrings"   # = corrected master (master_s303_lipfix)
 SAT = "Satyavan, young Indian man, clean-shaven, black hair tied up, saffron cotton dhoti, bare chest, rudraksha beads"
 ASH = "King Ashvapati, majestic king, black beard, tall jewelled golden crown, crimson and gold silk robes, gold necklaces"
 DYU = "old blind king Dyumatsena, white beard, white hair topknot, eyes closed, white cotton robes"
@@ -19,7 +19,7 @@ SHOTS = [
     # hook
     ("a01", "L01", 0, .5, None, "young Indian couple in simple clothes standing face to face at sunset in a forest clearing, silhouettes, wedding flower garlands, golden backlight", 3001, "push-in", "title"),
     ("a02", "L01", .5, 1, "savf", f"close-up of {SAVF}, tears in her eyes, quiet resolve, forest at dusk", 3002, "push-in", ""),
-    ("a03", "L02", 0, 1, None, "a young woman in an ochre red saree walking behind a tall dark-skinned god in black and gold robes with horned golden crown along a dark misty forest path, seen from behind, eerie light", 3003, "drift-right", ""),
+    ("a03", "L02", 0, 1, None, "a young woman in a red and golden-yellow saree walking behind a tall dark-skinned god in black and gold robes with horned golden crown along a dark misty forest path, seen from behind, eerie light", 3003, "drift-right", ""),
     ("a04", "L03", 0, .5, "yama", f"{YAMA}, standing above a misty forest lake, divine light, majestic", 3004, "rise", ""),
     ("a05", "L03", .5, 1, "yama", f"{YAMA} looking down with a faint gentle smile at a young woman with folded hands, misty forest, twilight", 3005, "push-in", ""),
     ("a06", None, 0, 0, None, "", 0, "", ""),  # placeholder removed below
@@ -46,7 +46,7 @@ SHOTS = [
     ("a24", "L17", 0, 1, "savf", f"{SAVF} sitting cross-legged in meditation before a small sacred fire, fasting, night, hermitage", 3024, "push-in", "glow"),
     ("a25", "L18", 0, 1, None, "ominous blood red sunrise over a deep forest, mist, crows flying, no people", 3025, "rise", ""),
     # forest
-    ("a26", "L19", 0, 1, "sat", f"{SAT} walking out of a hermitage into the forest, a young woman in ochre saree following him, morning", 3026, "drift-right", ""),
+    ("a26", "L19", 0, 1, "sat", f"{SAT} walking out of a hermitage into the forest, a young woman in a red and golden-yellow saree following him, morning", 3026, "drift-right", ""),
     ("a27", "L20", 0, 1, "savf", f"close-up of {SAVF}, smiling softly with tears in her eyes, forest flowers", 3027, "push-in", ""),
     ("a28", "L21", 0, 1, "sat", f"{SAT} sitting against a tree trunk, both hands on his forehead in pain, exhausted, fallen branches, forest", 3028, "push-in", ""),
     ("a29", "L22", 0, 1, "savf", f"{SAVF} sitting on the forest floor under a big tree, a young man lying with his head on her lap, eyes closed, dappled light", 3029, "pull-out", ""),
@@ -76,7 +76,7 @@ SHOTS = [
     ("a51", "L41", 0, 1, "yama", f"{YAMA} smiling, a soft golden rope of light dissolving into sparkles, a small glowing orb floating free", 3051, "rise", "shimmer"),
     ("a52", "L42", 0, 1, "yama", f"{YAMA} blessing with raised palm, fading into golden light, forest", 3052, "pull-out", "glow"),
     # revival
-    ("a53", "L43", 0, 1, "sat", f"{SAT} waking up, opening his eyes, his head on the lap of a young woman in ochre saree, moonlit forest", 3053, "push-in", "bell"),
+    ("a53", "L43", 0, 1, "sat", f"{SAT} waking up, opening his eyes, his head on the lap of a young woman in a red and golden-yellow saree, moonlit forest", 3053, "push-in", "bell"),
     ("a54", "L44", 0, .5, None, "a young couple walking hand in hand through a moonlit forest towards a hermitage with a glowing fire", 3054, "drift-right", ""),
     ("a55", "L44", .5, 1, "dyu", f"{DYU} with eyes open, joyful, embracing his son, sages around a fire, hermitage at night", 3055, "push-in", ""),
     # moral
@@ -103,4 +103,6 @@ def negative(shot) -> str:
     neg = NEG_BASE if who in ITEMS_OK else f"{NEG_BASE}, {NO_ITEMS}"
     if sid not in ("a59", "a60"):
         neg += ", modern clothes"
+    if who in ("sav", "savf"):
+        neg += ", moustache, mustache, facial hair, beard shadow, stubble, masculine face"
     return neg
