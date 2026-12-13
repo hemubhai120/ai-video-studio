@@ -4,6 +4,6 @@
  "sat": ["satyavan/master_s312.png", [0.5, 0.22], 0.24, 0.3, 0.5],
  "ash": ["ashvapati/master_s323.png", [0.5, 0.25], 0.22, 0.3, 0.5],
  "dyu": ["dyumatsena/master_s331.png", [0.49, 0.38], 0.2, 0.35, 0.5],
- "nar": ["narada_user/master_user.png", [0.47, 0.15], 0.22, 0.4, 0.55],
+ "nar": ["narada_v4/master_s346.png", [0.5, 0.21], 0.2, 0.45, 0.55],
  "yama": ["yama_user/master_user.png", [0.62, 0.21], 0.22, 0.4, 0.55]
 }
