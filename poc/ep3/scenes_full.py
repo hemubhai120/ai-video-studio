@@ -11,7 +11,7 @@ SAVF = "Savitri, young Indian woman, long black braid, plain ochre red cotton sa
 SAT = "Satyavan, young Indian man, clean-shaven, black hair tied up, saffron cotton dhoti, bare chest, rudraksha beads"
 ASH = "King Ashvapati, majestic king, black beard, tall jewelled golden crown, crimson and gold silk robes, gold necklaces"
 DYU = "old blind king Dyumatsena, white beard, white hair topknot, eyes closed, white cotton robes"
-NAR = "sage Narada, handsome young sage, white vaishnava tilak, topknot with flowers, orange silk robes, jasmine garlands, rudraksha beads, holding a wooden veena"
+NAR = "sage Narada, old divine sage, long white beard, white hair topknot, saffron and gold robes, tulasi beads, holding a wooden veena"
 YAMA = "Yama, god of death, dark brown skin, thick curled moustache, golden crown with buffalo horns, black and gold royal robes, gold jewellery"
 FOREST = "deep Indian forest"
 

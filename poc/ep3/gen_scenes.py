@@ -39,7 +39,8 @@ def refs(who):
 def main() -> None:
     only = set(sys.argv[1:])
     OUT.mkdir(parents=True, exist_ok=True)
-    todo = [s for s in SF.SHOTS if (not only or s[0] in only) and (only or not (OUT / f"{s[0]}.png").exists())]
+    force = os.environ.get("FORCE") == "1"   # FORCE=1: redo listed shots even if they exist
+    todo = [s for s in SF.SHOTS if (not only or s[0] in only) and (force or not (OUT / f"{s[0]}.png").exists())]
     if not todo:
         print("nothing to do"); return
     names = sorted({s[4] for s in todo if s[4]})
