@@ -1,0 +1,19 @@
+{
+ "_note": "Ep3 AI-video PoC (Savitri and Yamudu only). Prompts for Wan 2.1 VACE 1.3B. First frames must be approved by the user before packing. Max 2 attempts per clip.",
+ "size": [832, 480], "num_frames": 81, "fps": 16, "steps": 30, "guidance": 5.0,
+ "negative": "static image, frozen, blurred details, subtitles, text, watermark, logo, worst quality, low quality, jpeg artifacts, ugly, deformed, disfigured, bad anatomy, extra fingers, poorly drawn hands, poorly drawn face, extra limbs, fused fingers, three legs, walking backwards, face morphing, identity change, costume change, extra people, modern clothes",
+ "clips": [
+  {"id": "c1_follow", "title": "Savitri follows Yamudu along the forest path",
+   "frame_options": ["v1a", "v1b"], "refs": ["yama", "savf"], "seeds": [41, 42],
+   "prompt": "Yama, the god of death, dark brown skin, golden crown with buffalo horns, black and gold royal robes, walks slowly along a misty forest path; a young Indian woman with a long black braid in a plain ochre red cotton saree follows a few steps behind him. Both keep walking forward with a natural steady gait, robes and saree swaying, mist drifting between the trees, twilight light, epic Indian mythology painting, slow tracking camera.",
+   "checks": ["Yama walks (legs move, body advances)", "Savitri walks behind him", "Yama face/crown/robes unchanged", "Savitri face/saree unchanged"]},
+  {"id": "c2_lifeforce", "title": "Yamudu takes Satyavan's life force",
+   "frame_options": ["v2a", "v2b"], "refs": ["yama", "sat"], "seeds": [51, 52],
+   "prompt": "Yama, the god of death, dark brown skin, golden crown with buffalo horns, black and gold royal robes, stands calmly over a young man lying motionless on the forest floor. A small glowing orb of golden light slowly rises out of the young man's chest and floats up towards Yama's open hand, joined by a thin rope of golden light. Divine glow, soft particles of light, Yama stays calm and dignified, epic Indian mythology painting, static camera.",
+   "checks": ["glowing orb clearly rises from the chest", "orb travels to Yama", "Yama face/crown/robes unchanged", "young man stays still"]},
+  {"id": "c3_wake", "title": "Satyavan wakes up beside Savitri",
+   "frame_options": ["v3a", "v3b"], "refs": ["sat", "savf"], "seeds": [61, 62],
+   "prompt": "In a moonlit forest, a young Indian man with black hair tied up, clean-shaven, bare chest with rudraksha beads, lies with his head on the lap of a young Indian woman in a plain ochre red cotton saree. He slowly opens his eyes and lifts his head; she smiles with tears of joy and gently touches his face. Gentle natural movement, warm emotion, epic Indian mythology painting, static camera.",
+   "checks": ["Satyavan opens his eyes", "he lifts his head / moves", "Savitri reacts with emotion", "both faces and costumes unchanged"]}
+ ]
+}

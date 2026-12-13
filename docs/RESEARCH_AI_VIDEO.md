@@ -1,6 +1,6 @@
 # HKstories: direct AI video generation, feasibility report and proof-of-concept plan
 
-Date: 2026-12-13, **revision 2** (Kaggle T4 x2 hardware check, small-model selection, image recovery: sections 4–6). This is a research report only. Nothing was downloaded, no paid request was sent, no account was opened and no protected branch was changed.
+Date: 2026-12-13, **revision 3** (revision 2: Kaggle T4 x2 hardware check and small-model selection, section 4; revision 3: Episode 3-only PoC, sections 5–6. Episode 2 is closed and not part of the PoC). This is a research report only. Nothing was downloaded, no paid request was sent, no account was opened and no protected branch was changed.
 
 **Source status.** Prices and limits below come mostly from third-party pages (API resellers, blogs). Several official pages, such as `ai.google.dev`, cannot be reached from this cloud session. Every number is marked **(3rd-party)** or **(official)**. Check the provider's own pricing page on the day you pay; these numbers change monthly.
 
@@ -95,7 +95,7 @@ Failed attempts usually cost money on paid APIs. Kling's API is reported not to 
 
 | Option | Verdict |
 |---|---|
-| **A. Direct text-to-video** | **Not recommended.** It has no character identity, so Nakula looks different in every clip. It is also the most expensive per usable shot. |
+| **A. Direct text-to-video** | **Not recommended.** It has no character identity, so Savitri or Yama would look different in every clip. It is also the most expensive per usable shot. |
 | **B. Reference-image-to-video** | **Recommended core.** The approved character masters become the first frame or the references. Identity comes from the image; the prompt only describes one simple action. |
 | **C. Local open-source** | **Yes, but on Kaggle, not here or on the laptop.** Revision 2: Wan 2.2 TI2V-5B does **not** credibly fit a T4 (section 4.1); the selected model is **Wan 2.1 VACE 1.3B** (Apache-2.0, 480p). |
 | **D. Hybrid (AI video + existing Blender/HyperFrames/parallax)** | **Recommended overall.** Use AI video only for the shots that *need* real character action (drinking, emerging, walking after Yama). Keep parallax stills for establishing shots, dialogue holds and wide scenes; keep HyperFrames for cards. This controls cost and shot count. |
@@ -156,50 +156,70 @@ Honest limits of the selected model:
 
 ---
 
-## 5. Approved Nakula and Yaksha images: recovery result
+## 5. Episode 3 inputs (revision 3: Episode 2 removed from the PoC)
 
-- **Original master files: not recoverable.**
-  - Git history: no character images were ever committed. The repository holds only 2 images in its whole history, neither of them a character.
-  - Disk, uploads and scratch: no copies. Only the generation logs remain (Nakula master seed 231, Yaksha master seed 271).
-  - `data/projects/ep2-yaksha-prashna/characters/v2` was deleted in the cleanup you approved.
-- **Recovered instead: the approved look, taken from your published, approved Ep2 final video** (`output/HKstories-ep2-yaksha-full.mp4`, kept). Nothing was regenerated.
-  - Frames were taken from the Nakula shots s15, s16, s18 and the Yaksha shots s29, s34, s37 of that video.
-  - Saved in `output/HKstories-ep2-recovered-frames/`, with a contact sheet at `output/HKstories-ep2-recovered-nakula-yaksha.jpg`.
-  - These frames carry the burned-in Telugu caption (bottom) and the HKstories logo (top right). A first frame for the video model would be cropped above the caption, or the clean scene frame chosen by you.
-  - Shot **s16 (Nakula kneeling at the lake)** and **s29 (Yaksha rising from the lake)** are almost exactly the first frames needed for PoC clips 1 and 2.
-- **No images were recreated.** If you prefer clean images without captions, recreating the masters from seeds 231/271 is possible (about 5 min of CPU each). It would be shown to you for approval first.
-- Ep3 Savitri (forest) and Yama references still exist (`savitri_forest_ip/master_s303.png`, `yama_user/master_user.png`). Clip 3 needs one new first frame with both of them, which would be shown to you for approval before any video run.
+**Episode 2 is completed and closed.** The PoC no longer uses any Episode 2 asset, reference or test.
+- The two Ep2 frame-extraction files made in revision 2 (`output/HKstories-ep2-recovered-frames/`, `output/HKstories-ep2-recovered-nakula-yaksha.jpg`) were my own test copies and have been deleted.
+- The completed Ep2 project and its final videos were not touched.
+
+**Existing Episode 3 work (kept as is):**
+- Approved character references: princess Savitri, forest Savitri, Satyavan, Ashvapati, Dyumatsena, Narada (v4) and Yama (from your reference image).
+- Scene stills: **10 scene images exist** (a01–a05, a07–a11), plus 14 reference crops (`ref_*_body/face.png`). An earlier status said "24 scenes"; that number wrongly counted the reference crops. This is the correct figure.
+- None of the existing scenes shows the three test actions. The matching shots in the shot list (a33/a34 Yama walking and Savitri following, a53 Satyavan waking) have not been generated yet.
+
+**New starting frames for the three tests** (Ep3 art style; same method as the Ep3 scenes: SSD-1B + IP-Adapter from the approved Ep3 references; `poc/ep3/gen_vtest_frames.py`):
+- Two options per clip (v1a/v1b, v2a/v2b, v3a/v3b), in `<data>/projects/ep3-savitri/vtest/frames/`.
+- Contact sheet: `output/HKstories-ep3-vtest-frames.jpg`.
+- **They need your approval before any video generation.** Only approved frames are packed for Kaggle (`poc/ep3/vtest_pack.py`).
+- During video generation the approved Ep3 masters are also passed to the model as identity references: Yama + forest Savitri for clip 1, Yama + Satyavan for clip 2, Satyavan + forest Savitri for clip 3.
 
 ---
 
-## 6. Three-clip PoC plan (revised) and setup steps
+## 6. Ep3 three-clip PoC (revision 3) and setup steps
 
-**Clips** (5 s each, 832×480, fp16, one T4; generated audio: none, these models make no sound):
+### 6.1 Can Wan 2.1 VACE 1.3B realistically run on one free T4? Yes, on paper. To be confirmed by the hardware check.
 
-| # | First frame | Action prompt |
+| Item | Estimate | Basis |
 |---|---|---|
-| 1 | Ep2 s16 frame (Nakula kneeling at the lake, caption cropped) | "he leans down, cups water in both hands and lifts it to his mouth to drink; ripples; camera static" |
-| 2 | Ep2 s29 frame, or the calm-lake frame s26, with the Yaksha as `reference_images` | "a towering green spirit slowly rises out of the lake, water streaming off him, mist; camera static" |
-| 3 | New Ep3 still (Yama walking ahead, Savitri behind), **for your approval first** | "Yama walks away along the forest path; Savitri follows a few steps behind; slow tracking shot" |
+| Video transformer | about **3.6 GB** in fp16 on the GPU | 7.15 GB fp32 file = about 1.8 B parameters (HF metadata) |
+| Text encoder (umT5-XXL) | **never on the GPU.** About 11.4 GB in **CPU RAM** (bf16), used once per prompt (about 1–3 min in total), then freed | umT5 is known to be unstable in fp16, so it runs on the CPU |
+| VAE | about 0.5 GB fp32 + decode workspace | HF metadata |
+| Working memory, 832×480, 81 frames | a few GB. PyTorch's memory-efficient attention works on the T4; FlashAttention is not needed | 21 latent frames × 30 × 52 ≈ 33 k tokens, + 2 reference frames |
+| **Expected peak VRAM** | **about 8–11 GB of 16 GB** | official 8.19 GB for the base 1.3B at 480p, plus VACE blocks |
+| CPU RAM | about 12–15 GB peak of the about 29–30 GB Kaggle gives (the check notebook measures it) | |
+| Disk | 19.0 GB model + about 1 GB outputs, on `/tmp`. The notebook refuses to run with less than 25 GB free | |
+| Time per 5 s clip | about **8–15 min** at 30 steps (estimate: the official figure is about 4 min on an RTX 4090; a T4 is several times slower) | measured by the notebook |
+| Risks | fp16 numerical overflow in the video model (the notebook detects NaN/blank output); identity drift by the end of the clip; two-person scenes | |
 
-**Measurements** are unchanged from the first version:
-- face similarity at the start, middle and end (and visual review by you);
-- costume and items;
-- natural movement (1–5);
-- whether the action is performed (yes/no);
-- wall-clock time per clip;
-- cost per good clip ($0, plus GPU minutes used).
+The second T4 is not used. It does not add memory for one model.
 
-At most 2 attempts per clip; if it still fails, the limit is reported.
+### 6.2 The three tests (5 s = 81 frames at 16 fps, 832×480, no audio; prompts in `poc/ep3/vtest_clips.json`)
 
-**Steps:**
+| # | Test | First frame | Identity references | Pass if (judged by eye, plus the numbers below) |
+|---|---|---|---|---|
+| 1 | Savitri follows Yamudu along the forest path | v1a or v1b (your choice) | Yama, forest Savitri | both walk (legs move, bodies advance); Savitri stays behind Yama; both faces and costumes unchanged |
+| 2 | Yamudu takes Satyavan's life force | v2a or v2b | Yama, Satyavan | a glowing orb clearly rises from Satyavan's chest and goes to Yama; Yama's face, crown and robes unchanged |
+| 3 | Satyavan wakes up beside Savitri | v3a or v3b | Satyavan, forest Savitri | he opens his eyes and lifts his head; Savitri reacts with emotion; both identities kept |
+
+**What is reported for every attempt** (`poc/ep3/vtest_measure.py`, which runs here with no downloads; it reuses the already-cached image encoder and OpenCV's bundled face detector):
+- **Face consistency:** face similarity to the approved reference at the start, middle and end frames. A drop of more than 15 % from the start is flagged. You also review the contact sheet.
+- **Action accuracy:** the per-clip checklist above, plus a motion score (a near-static clip is flagged).
+- **Video quality:** your review (sharpness, artefacts, natural movement 1–5), plus resolution, fps and NaN/blank detection.
+- **Generation time** and **peak VRAM**: measured in the notebook.
+- **Actual cost:** **$0 / ₹0** (free Kaggle GPU), with the GPU minutes used.
+- **Maximum two attempts per clip.** The notebook refuses a third. If a clip fails twice, the limitation is reported and that shot stays a parallax still.
+
+### 6.3 Steps
 
 | Step | What | Status |
 |---|---|---|
-| 0 | `kaggle/hk_env_check.ipynb`. It checks GPU type, VRAM, fp16/bf16 behaviour, PyTorch attention, peer access between the two T4s, CPU RAM, disk space, library versions and whether the three candidate model pages are reachable (metadata only). It writes `hk_env_check.json` with a verdict per candidate. **It downloads no weights, installs nothing, and needs no token.** Tested here without a GPU: it runs to the end and correctly reports "BLOCKED". | **Ready now** |
-| 1 | You run step 0 on Kaggle (Settings → phone verification; New Notebook → File → Import notebook; Accelerator **GPU T4 x2**; Internet **On**; Run All) and send me the JSON. | Waiting for you |
-| 2 | If the verdict for VACE 1.3B is "OK to try": I write `kaggle/wan_vace_poc.ipynb`. It downloads **19.0 GB** to Kaggle's disk (not your laptop, not this container) and generates the 3 clips. | **Needs your approval** (model download + generation) |
-| 3 | You upload the outputs zip here. I measure, build contact sheets and a stitched preview, and report. | Later |
+| 0 | **`kaggle/hk_env_check.ipynb`** (unchanged). It reads the GPU, VRAM, fp16/bf16, attention, RAM, disk and library versions; no downloads. | **Ready – please run** |
+| 1 | You approve one starting frame per clip (`output/HKstories-ep3-vtest-frames.jpg`). | Waiting for you |
+| 2 | I pack the approved frames + Ep3 references: `python3 poc/ep3/vtest_pack.py c1_follow=… c2_lifeforce=… c3_wake=…` → `output/HKstories-ep3-vtest-kaggle-input.zip` (a few MB). You upload it to Kaggle as a private Dataset `hk-ep3-vtest`. | After steps 0–1 |
+| 3 | **`kaggle/ep3_vace_poc.ipynb`** (Ep3 only).<br>• Gate 1 checks the hardware again.<br>• Gate 2 stops unless you set `DOWNLOAD_APPROVED = True`.<br>• It downloads the 19.0 GB model to Kaggle's disk only and runs attempt 1 for the three clips.<br>• Attempt 2 runs only for the clips you list in `RETRY`.<br>• It writes `ep3_vtest_results.zip`.<br>Tested here with a tiny random-weight VACE model (no download): the first-frame + mask + reference inputs and the pre-computed prompts work with diffusers' `WanVACEPipeline`. | **Prepared, locked** until the hardware check passes and you approve the download |
+| 4 | You upload the results zip. `python3 poc/ep3/vtest_measure.py <zip>` scores it; I report with contact sheets. | Later |
+
+No full Episode 3 render is part of this PoC.
 
 ## 7. Risks and licensing limitations
 
