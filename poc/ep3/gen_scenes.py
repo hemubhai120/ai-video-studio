@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 os.environ.setdefault("HKSTORIES_DATA", str(ROOT / "data")); os.environ.setdefault("HF_HUB_OFFLINE", "1")
 WT = Path(os.environ.get("CINEMATIC_WT", ROOT.parent / "cinematic-wt"))
-for p in (Path(__file__).parent, WT, ROOT):
+for p in (ROOT, WT, Path(__file__).parent):
     sys.path.insert(0, str(p))
 from PIL import Image  # noqa: E402
 from studio import config  # noqa: E402
