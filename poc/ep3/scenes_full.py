@@ -9,17 +9,17 @@ who = IP-Adapter identity reference id (see gen_scenes.EXTRA) or None.
 SAV = "Savitri, young Indian princess, long black braid with jasmine, golden silk saree with red border, gold jewellery"
 SAVF = "Savitri, young Indian woman, long black braid, plain ochre red cotton saree, no jewellery"
 SAT = "Satyavan, young Indian man, clean-shaven, black hair tied up, saffron cotton dhoti, bare chest, rudraksha beads"
-ASH = "King Ashvapati, grey-streaked beard, jewelled golden crown, royal blue silk robes"
+ASH = "King Ashvapati, majestic king, black beard, tall jewelled golden crown, crimson and gold silk robes, gold necklaces"
 DYU = "old blind king Dyumatsena, white beard, white hair topknot, eyes closed, white cotton robes"
-NAR = "sage Narada, white beard, tall topknot, saffron robe, tulsi garland"
-YAMA = "Yama, god of death, dark skin, gold crown with small horns, gold armour, maroon red robe, black beard, glowing"
+NAR = "sage Narada, handsome young sage, clean-shaven, tall topknot with flowers, yellow silk dhoti, tulasi beads, golden veena on his shoulder"
+YAMA = "Yama, god of death, dark blue-black skin, tall golden crown, red silk dhoti and red shawl, gold ornaments, curled moustache"
 FOREST = "deep Indian forest"
 
 SHOTS = [
     # hook
     ("a01", "L01", 0, .5, None, "young Indian couple in simple clothes standing face to face at sunset in a forest clearing, silhouettes, wedding flower garlands, golden backlight", 3001, "push-in", "title"),
     ("a02", "L01", .5, 1, "savf", f"close-up of {SAVF}, tears in her eyes, quiet resolve, forest at dusk", 3002, "push-in", ""),
-    ("a03", "L02", 0, 1, None, "a young woman in an ochre red saree walking behind a tall glowing divine king in a maroon robe along a dark misty forest path, seen from behind, eerie light", 3003, "drift-right", ""),
+    ("a03", "L02", 0, 1, None, "a young woman in an ochre red saree walking behind a tall glowing dark-skinned god in red robes along a dark misty forest path, seen from behind, eerie light", 3003, "drift-right", ""),
     ("a04", "L03", 0, .5, "yama", f"{YAMA}, standing above a misty forest lake, divine light, majestic", 3004, "rise", ""),
     ("a05", "L03", .5, 1, "yama", f"{YAMA} looking down with a faint gentle smile at a young woman with folded hands, misty forest, twilight", 3005, "push-in", ""),
     ("a06", None, 0, 0, None, "", 0, "", ""),  # placeholder removed below
@@ -31,7 +31,7 @@ SHOTS = [
     ("a11", "L07", 0, 1, "ash", f"{ASH} smiling gently at his daughter, a princess in golden saree with folded hands, royal court with pillars", 3011, "drift-left", ""),
     # the choice
     ("a12", "L08", 0, .5, "sav", f"{SAV} riding in an ornate golden chariot along a forest road, old ministers walking beside, morning", 3012, "drift-right", ""),
-    ("a13", "L08", .5, 1, "nar", f"{NAR} seated in a royal court beside a king in blue robes, glowing, a princess bowing before them", 3013, "push-in", ""),
+    ("a13", "L08", .5, 1, "nar", f"{NAR} seated in a royal court beside a king in crimson robes, glowing, a princess bowing before them", 3013, "push-in", ""),
     ("a14", "L09", 0, .5, "dyu", f"{DYU} seated on a kusha grass mat under a sala tree, forest hermitage, his wife beside him, peaceful", 3014, "drift-left", ""),
     ("a15", "L09", .5, 1, "sat", f"portrait of {SAT}, kind gentle smile, sunlit forest", 3015, "push-in", ""),
     ("a16", "L10", 0, 1, "nar", f"{NAR} speaking with a warm smile, divine glow, royal court", 3016, "push-in", ""),
@@ -81,7 +81,7 @@ SHOTS = [
     ("a55", "L44", .5, 1, "dyu", f"{DYU} with eyes open, joyful, embracing his son, sages around a fire, hermitage at night", 3055, "push-in", ""),
     # moral
     ("a56", "L45", 0, 1, "savf", f"{SAVF} standing serene with folded hands, morning sun, forest", 3056, "push-in", ""),
-    ("a57", "L46", 0, 1, "savf", f"{SAVF} and a glowing divine king in maroon robe facing each other peacefully, golden light, wide shot", 3057, "pull-out", ""),
+    ("a57", "L46", 0, 1, "savf", f"{SAVF} and a dark-skinned god in red robes facing each other peacefully, golden light, wide shot", 3057, "pull-out", ""),
     ("a58", "L47", 0, 1, "savf", f"{SAVF} with a young husband and old parents together, happy family, forest hermitage, warm light", 3058, "drift-left", ""),
     ("a59", "L48", 0, .5, None, "modern Indian mother in a simple saree sitting alone on a bench in a hospital corridor at night, waiting, hopeful, painterly", 3059, "push-in", ""),
     ("a60", "L48", .5, 1, None, "modern Indian woman comforting her two children at home, warm lamp light, strength, painterly", 3060, "drift-right", ""),
@@ -96,7 +96,7 @@ NO_ITEMS = "weapon, sword, axe, spear, bow, staff, rope in hand, holding objects
 
 
 def negative(shot) -> str:
-    sid, who = shot[0], shot[3]
+    sid = shot[0]
     neg = f"{NEG_BASE}, {NO_ITEMS}"
     if sid not in ("a59", "a60"):
         neg += ", modern clothes"

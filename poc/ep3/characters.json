@@ -5,43 +5,73 @@
  "sheet_style": "fantasy concept art painting",
  "negative": "photo, photorealistic, 3d render, flat vector, chibi, cartoon, text, watermark, logo, signature, blurry, lowres, deformed, bad anatomy, extra limbs, extra fingers, two heads, cropped head, crowd, gore, blood, modern clothes, weapon",
  "source": "Mahabharata, Vana Parva, Pativrata-mahatmya (K. M. Ganguli translation, Project Gutenberg #15474)",
- "reuse": {"yama": "ep2-yaksha-prashna/characters/v2/dharma/master_s281.png (same god as Ep2, for continuity)"},
+ "reuse": {
+  "yama": "ep2-yaksha-prashna/characters/v2/dharma/master_s281.png (same god as Ep2, for continuity)"
+ },
  "characters": {
   "savitri": {
    "name": "Savitri (princess)",
    "identity": "Savitri, beautiful young Indian princess, radiant face, large lotus eyes, long black braid with jasmine, red bindi, golden silk saree with red border, gold jewellery",
    "master_scene": "full body standing, royal palace garden at golden hour",
-   "seeds": [301, 302]
+   "seeds": [
+    301,
+    302
+   ]
   },
   "savitri_forest": {
    "name": "Savitri (hermitage)",
    "identity": "Savitri, beautiful young Indian woman, radiant face, large lotus eyes, long black braid, simple plain ochre red cotton saree, no jewellery, serene determined expression",
    "master_scene": "full body standing, forest hermitage at sunrise",
-   "seeds": [301, 302]
+   "seeds": [
+    301,
+    302
+   ]
   },
   "satyavan": {
    "name": "Satyavan",
    "identity": "Satyavan, handsome young Indian prince living as hermit, kind gentle face, clean-shaven, long black hair tied up, simple saffron cotton dhoti, bare chest, rudraksha beads",
    "master_scene": "full body standing, sunlit forest",
-   "seeds": [311, 312]
+   "seeds": [
+    311,
+    312
+   ]
   },
   "ashvapati": {
    "name": "Ashvapati",
-   "identity": "King Ashvapati, dignified middle-aged Indian king, grey-streaked beard, tall jewelled golden crown, royal blue silk robes, pearl necklaces",
-   "master_scene": "full body standing in royal court with pillars",
-   "seeds": [321]
+   "identity": "King Ashvapati of Madra, majestic Indian emperor in his forties, black beard, tall jewelled golden crown, heavy gold necklaces and armlets, royal crimson and gold silk robes, seated on a golden lion throne",
+   "master_scene": "royal throne hall with pillars and lamps",
+   "seeds": [
+    322,
+    323
+   ]
   },
   "dyumatsena": {
    "name": "Dyumatsena (blind king)",
    "identity": "Dyumatsena, old blind Indian king living as hermit, white beard, long white hair in topknot, closed eyes, simple white cotton robes, calm dignified face",
    "master_scene": "full body seated on kusha grass mat under sala tree, forest hermitage",
-   "seeds": [331]
+   "seeds": [
+    331
+   ]
   },
   "narada": {
    "name": "Narada",
-   "identity": "Narada, divine sage, youthful glowing face, white beard, hair in tall topknot, saffron robe, tulsi garland, veena slung on his back",
-   "master_scene": "full body standing on soft clouds, golden light",
-   "seeds": [341]
+   "identity": "Narada, handsome young divine sage, radiant smile, clean-shaven, tall topknot with flowers, tilak, tulasi beads, yellow silk dhoti, golden veena on his shoulder",
+   "master_scene": "full body, on clouds, golden light",
+   "seeds": [
+    342,
+    343
+   ],
+   "iconography": "veena ('Veena-panih') and khartal; youthful in 19th-c. paintings; Vaishnava marks (Wikipedia 'Narada'; Google Arts & Culture)"
+  },
+  "yama": {
+   "name": "Yama",
+   "identity": "Yama, god of death, dark blue-black skin, stern handsome face, curled moustache, tall golden crown, red silk dhoti and red shawl, gold ornaments, rope noose in hand, black buffalo beside him",
+   "master_scene": "full body, misty dark forest",
+   "seeds": [
+    351,
+    352
+   ],
+   "iconography": "storm-cloud dark/blue skin, red garments, crown, noose (pasha), staff/mace (danda), buffalo mount (Wikipedia 'Yama'); Mahabharata: red attire, diadem, darkish, red eyes, noose"
   }
  }
 }
