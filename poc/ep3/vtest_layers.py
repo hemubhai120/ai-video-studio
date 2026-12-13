@@ -130,23 +130,29 @@ def orb(img: Image.Image, xy: tuple[int, int], r: int) -> Image.Image:
     return Image.alpha_composite(img.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(r * .8))).convert("RGB")
 
 
-def compose() -> None:
+def compose(savf_fix: bool = False) -> None:
+    """savf_fix: use the face-fixed Savitri layers (savf_facefix.py) and write v1c_lipfix/v3c_lipfix (+ v2c unchanged)."""
     from studio.production import compositor as C
     light = {"from": [-0.5, -1.0], "shadow_opacity": 0.4, "shadow_length": 0.3, "color_match": 0.35}
     L = lambda i, a, h, c="feet": {"id": i, "cut": f"{i}_cut.png", "anchor": a, "height": h, "contact": c, "reflection": False}  # noqa: E731
+    SW, SS = ("savf_walk_facefix", "savf_sit_facefix") if savf_fix else ("savf_walk", "savf_sit")
     sat = Image.open(OUT / "sat_lie_r_cut.png"); sat_len = lambda h: round(sat.width * h / sat.height)  # noqa: E731
     l2 = sat_len(300); ax2 = l2 // 2 - 40          # v2: the cut end of the legs (master ends at the knees) is off-frame
     head2 = ax2 + l2 // 2
     l3 = sat_len(290); ax3 = 790; crop3 = ax3 - l3 // 2 + 20   # v3: closer framing that starts after the cut end
     lays = {
         "v1c": {"plate": "bg_path.png", "layers": [dict(L("yama_walk", [760, 760], 470), flip=True, bg_colour=[150, 118, 82]),
-                                                   L("savf_walk", [1180, 960], 620)]},
+                                                   L(SW, [1180, 960], 620)]},
         "v2c": {"plate": "bg_floor.png", "layers": [dict(L("yama_reach", [head2 + 360, 930], 760), bg_colour=[127, 104, 88]),
                                                    L("sat_lie_r", [ax2, 990], 300, "body")], "orb": (head2 - round(l2 * .36), 870)},
-        "v3c": {"plate": "bg_moon.png", "layers": [L("savf_sit", [1150, 960], 560), L("sat_lie_r", [ax3, 990], 290, "body")],
+        "v3c": {"plate": "bg_moon.png", "layers": [L(SS, [1150, 960], 560), L("sat_lie_r", [ax3, 990], 290, "body")],
                 "crop": (crop3, 1080 - round((1920 - crop3) * 9 / 16), 1920, 1080)},
     }
     for fid, spec in lays.items():
+        if savf_fix and fid == "v2c":
+            continue                      # no Savitri in v2c: unchanged
+        if savf_fix:
+            fid = f"{fid}_lipfix"         # never overwrite the approved frames
         lay = {"size": [1920, 1080], "plate": spec["plate"], "light": light, "water": None, "haze": 0.1, "grain": 0.02,
                "layers": spec["layers"]}
         (OUT / f"{fid}_layout.json").write_text(json.dumps(lay, indent=1))
@@ -167,6 +173,8 @@ def main() -> None:
         figures()
     if a.step in ("plates", "all"):
         plates()
+    if a.step == "compose-savf-fix":
+        compose(savf_fix=True)
     if a.step in ("compose", "all"):
         compose()
 
